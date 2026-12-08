@@ -50,6 +50,18 @@ export const RHYTHM = {
   leadInSec: 0.6,
 };
 
+/**
+ * Hero artwork (PNG files in public/assets). The PNGs are 64x64 with the character filling the
+ * full height; the rooms are built around a ~24-32 px hero, so they are drawn at half size.
+ * `body` is the physics hitbox in world pixels (independent of the art).
+ */
+export const HERO_ART = {
+  scale: 0.5,
+  body: { w: 12, h: 30 },
+  /** Hitbox used with the procedural fallback sprite (16x24 frames). */
+  fallbackBody: { w: 8, h: 21 },
+};
+
 export const PLAYER = {
   maxSpeed: 150,
   accelGround: 1400,

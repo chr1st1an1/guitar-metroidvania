@@ -384,7 +384,7 @@ export class TestRoomScene extends Phaser.Scene {
         this.killWave(w, false);
         if (this.hintCooldown <= 0) {
           const msg = this.hasDistortion ? 'HOLD J, RELEASE ON-BEAT!' : 'ARMORED... FIND DISTORTION';
-          this.floatText(this.player.x, this.player.y - 44, msg, PALETTE.purpleLight);
+          this.floatText(this.player.x, this.player.y - this.player.heightPx - 18, msg, PALETTE.purpleLight);
           this.hintCooldown = 2.5;
         }
         break;
@@ -436,7 +436,7 @@ export class TestRoomScene extends Phaser.Scene {
     this.groove.penalize(HURT.gainLoss);
     this.synth.playHurt();
     this.cameras.main.shake(120, 0.006);
-    this.floatText(this.player.x, this.player.y - 30, label, PALETTE.blood);
+    this.floatText(this.player.x, this.player.y - this.player.heightPx - 6, label, PALETTE.blood);
     this.chargeStart = null;
   }
 
@@ -472,12 +472,12 @@ export class TestRoomScene extends Phaser.Scene {
     const s = ready ? 0.7 + phase * 0.6 : 0.5 + (held / PLAYER.chargeSec) * 0.3;
     this.aura
       .setVisible(held > 0.08)
-      .setPosition(this.player.x, this.player.y - 12)
+      .setPosition(this.player.x, this.player.y - this.player.heightPx / 2)
       .setScale(s)
       .setTint(ready ? PALETTE.fire : PALETTE.purpleLight)
       .setAlpha(ready ? 1 - phase * 0.7 : 0.6);
     if (ready && Math.random() < 0.35) {
-      this.sparks(this.player.x + Phaser.Math.Between(-8, 8), this.player.y - Phaser.Math.Between(4, 22), PALETTE.fireLight, 1, 20);
+      this.sparks(this.player.x + Phaser.Math.Between(-8, 8), this.player.y - Phaser.Math.Between(4, this.player.heightPx), PALETTE.fireLight, 1, 20);
     }
   }
 
@@ -509,7 +509,7 @@ export class TestRoomScene extends Phaser.Scene {
     if (charged && on) this.cameras.main.shake(140, 0.006);
     else if (on) this.cameras.main.shake(60, 0.002);
     if (charged && !on && this.hintCooldown <= 0) {
-      this.floatText(this.player.x, this.player.y - 44, 'RELEASE ON THE BEAT!', PALETTE.steelLight);
+      this.floatText(this.player.x, this.player.y - this.player.heightPx - 18, 'RELEASE ON THE BEAT!', PALETTE.steelLight);
       this.hintCooldown = 2;
     }
   }
@@ -517,7 +517,7 @@ export class TestRoomScene extends Phaser.Scene {
   private spawnWave(kind: WaveKind, damage: number, breaker: boolean): void {
     const p = this.player;
     const key = `wave-${kind}`;
-    const w = this.waves.create(p.x + p.facing * 10, p.y - 12, key) as Phaser.Physics.Arcade.Image;
+    const w = this.waves.create(p.x + p.facing * 10, p.y - p.heightPx / 2, key) as Phaser.Physics.Arcade.Image;
     w.setDepth(35).setFlipX(p.facing < 0);
     const body = w.body as Phaser.Physics.Arcade.Body;
     body.setAllowGravity(false);
@@ -586,7 +586,7 @@ export class TestRoomScene extends Phaser.Scene {
     this.killWave(w, false);
     if (this.hintCooldown <= 0) {
       const msg = this.hasDistortion ? 'HOLD J, RELEASE ON-BEAT!' : 'TOO WEAK... NEED MORE GAIN';
-      this.floatText(this.player.x, this.player.y - 44, msg, PALETTE.purpleLight);
+      this.floatText(this.player.x, this.player.y - this.player.heightPx - 18, msg, PALETTE.purpleLight);
       this.hintCooldown = 2.5;
     }
   }
@@ -644,7 +644,7 @@ export class TestRoomScene extends Phaser.Scene {
     const text = on ? (charged ? 'POWER CHORD!' : 'ON-BEAT!') : 'OFF-BEAT';
     // Only one judgement label above the hero at a time.
     this.judgeText?.destroy();
-    this.judgeText = this.floatText(this.player.x, this.player.y - 30, text, on ? (charged ? PALETTE.purpleLight : PALETTE.fire) : PALETTE.steel);
+    this.judgeText = this.floatText(this.player.x, this.player.y - this.player.heightPx - 6, text, on ? (charged ? PALETTE.purpleLight : PALETTE.fire) : PALETTE.steel);
   }
 
   private floatText(x: number, y: number, text: string, tint: number, scale = 1): Phaser.GameObjects.BitmapText {

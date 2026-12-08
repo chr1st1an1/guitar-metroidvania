@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH, PALETTE } from '../config';
 import { getSynth } from '../audio/GuitarSynth';
+import { configureHeroSprites, preloadHeroSprites, resolveHeroLook } from '../gfx/HeroSprites';
 import { generateTextures } from '../gfx/Textures';
 import { createPixelFont, pixelText } from '../gfx/PixelFont';
 
@@ -13,7 +14,12 @@ export class BootScene extends Phaser.Scene {
     super('Boot');
   }
 
+  preload(): void {
+    preloadHeroSprites(this);
+  }
+
   create(): void {
+    configureHeroSprites(this);
     generateTextures(this);
     createPixelFont(this);
 
@@ -22,7 +28,9 @@ export class BootScene extends Phaser.Scene {
     const H = GAME_HEIGHT;
     pixelText(this, cx, H * 0.24, 'RIFF ABYSS', PALETTE.fire).setOrigin(0.5).setScale(3);
     pixelText(this, cx, H * 0.36, 'A RHYTHM METROIDVANIA', PALETTE.purpleLight).setOrigin(0.5);
-    this.add.image(cx, H * 0.53, 'hero', 'attack').setScale(2);
+    const hero = resolveHeroLook(this, 'attack', 'attack');
+    // 48 px tall on the title screen whichever art is in use.
+    this.add.image(cx, H * 0.53, hero.key, hero.frame).setScale(48 / this.textures.getFrame(hero.key, hero.frame).height);
     const prompt = pixelText(this, cx, H * 0.72, 'PRESS ANY KEY OR CLICK TO ROCK', PALETTE.chrome).setOrigin(0.5);
     pixelText(this, cx, H * 0.88, 'BEST WITH HEADPHONES', PALETTE.steel).setOrigin(0.5);
     this.tweens.add({ targets: prompt, alpha: 0.2, duration: 500, yoyo: true, repeat: -1 });

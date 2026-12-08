@@ -17,6 +17,8 @@ npm run build     # tsc --noEmit + vite build
 ## Architektura
 
 ```
+public/
+  assets/                 # grafiki PNG (serwowane jako /assets/...): hero_idle, hero_run, hero_attack
 src/
   main.ts                 # konfiguracja Phaser.Game
   config.ts               # stałe (rozdzielczość, paleta, tuning)
@@ -35,6 +37,7 @@ src/
   gfx/
     Textures.ts           # proceduralne generowanie sprite'ów pixel art
     PixelFont.ts          # proceduralny font bitmapowy 5x7
+    HeroSprites.ts        # ładowanie PNG bohatera z public/assets + fallback na sprite proceduralny
   scenes/
     BootScene.ts          # generowanie tekstur, ekran "kliknij aby zacząć" (odblokowanie AudioContext)
     TestRoomScene.ts      # pokój testowy (Świat 1)
@@ -53,7 +56,10 @@ src/
    przesterowana (WaveShaper) przy trafieniu w rytm. **Nie używaj zewnętrznych plików MP3/WAV/OGG.**
 4. **Grafika proceduralna:** tymczasowe sprite'y generuj przez `Phaser.GameObjects.Graphics` /
    Canvas → `generateTexture`. Paleta: czerń, stal, purpura, ogień (patrz `PALETTE` w `src/config.ts`).
-   Nie dodawaj zewnętrznych plików graficznych, dopóki nie zostanie to uzgodnione.
+   Wyjątek uzgodniony: bohater używa grafik PNG z `public/assets/` (`hero_idle/run/attack.png`, 64×64,
+   wyświetlane w skali `HERO_ART.scale`); proceduralny sprite zostaje jako fallback, gdy plik się nie wczyta.
+   Każdy nowy plik graficzny ładuj w `preload()`, z filtrem NEAREST i z fallbackiem. Innych plików graficznych
+   nie dodawaj, dopóki nie zostanie to uzgodnione.
 5. **Wrogowie w rytmie:** logikę wroga trzymaj w `src/core/` jako klasę bez Phasera, wywoływaną zdarzeniami
    rytmu (`RhythmEngine.createStepPoller` + `DrumPattern`); encja w `src/entities/` jedynie animuje jej decyzje.
    Nie przesuwaj wrogów w rytmie na podstawie `delta` klatki.
