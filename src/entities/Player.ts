@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { HURT, PLAYER } from '../config';
+import { resolveHeroLook, type HeroLook, type HeroPose } from '../gfx/HeroSprites';
 import type { HeroFrame } from '../gfx/Textures';
 
 export interface MoveInput {
@@ -22,6 +23,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private jumpHeldLast = false;
   private stun = 0;
   private invuln = 0;
+  private look: HeroLook | null = null;
   onLand?: (impactSpeed: number) => void;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
@@ -30,14 +32,18 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     scene.physics.add.existing(this);
     this.setOrigin(0.5, 1);
     const body = this.arcadeBody;
-    body.setSize(8, 21);
-    body.setOffset(4, 3);
+    this.applyLook(resolveHeroLook(scene, 'idle', 'idle0'));
     body.setMaxVelocityY(PLAYER.maxFall);
     body.setCollideWorldBounds(true);
   }
 
   get arcadeBody(): Phaser.Physics.Arcade.Body {
     return this.body as Phaser.Physics.Arcade.Body;
+  }
+
+  /** Height of the hitbox in world pixels (for placing effects above the head). */
+  get heightPx(): number {
+    return this.arcadeBody.height;
   }
 
   get grounded(): boolean {
@@ -108,17 +114,41 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // --- animation
     this.attackPose = Math.max(0, this.attackPose - dt);
     this.setFlipX(this.facing < 0);
+    // Priority: attack > run (moving or airborne) > idle.
+    // `frame` is only used by the procedural fallback sprite, which has more poses than the PNGs.
+    let pose: HeroPose;
     let frame: HeroFrame;
-    if (this.attackPose > 0) frame = 'attack';
-    else if (!grounded) frame = body.velocity.y < 0 ? 'jump' : 'fall';
-    else if (Math.abs(vx) > 12) {
+    if (this.attackPose > 0) {
+      pose = 'attack';
+      frame = 'attack';
+    } else if (!grounded) {
+      pose = 'run';
+      frame = body.velocity.y < 0 ? 'jump' : 'fall';
+    } else if (Math.abs(vx) > 12) {
+      pose = 'run';
       this.runDistance += Math.abs(vx) * dt;
       frame = (['run0', 'run1', 'run2', 'run3'] as const)[Math.floor(this.runDistance / 9) % 4];
     } else {
-      // Head-bang to the beat while idle.
+      pose = 'idle';
+      // Head-bang to the beat while idle (fallback sprite only).
       frame = beatPhase < 0.35 ? 'idle1' : 'idle0';
     }
-    this.setFrame(frame);
+    this.applyLook(resolveHeroLook(this.scene, pose, frame));
+  }
+
+  /** Switches texture and keeps the hitbox the same size in world pixels, feet on the ground. */
+  private applyLook(look: HeroLook): void {
+    const prev = this.look;
+    if (prev && prev.key === look.key && prev.frame === look.frame) return;
+    this.setTexture(look.key, look.frame);
+    this.look = look;
+    if (prev && prev.key === look.key) return; // same sheet, same size: hitbox unchanged
+    this.setScale(look.scale);
+    const w = look.body.w / look.scale;
+    const h = look.body.h / look.scale;
+    const body = this.arcadeBody;
+    body.setSize(w, h, false);
+    body.setOffset((this.frame.width - w) / 2, this.frame.height - h);
   }
 }
 

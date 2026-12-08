@@ -3,6 +3,7 @@ import { GAME_WIDTH, PALETTE } from '../../config';
 import type { Groove } from '../../core/Groove';
 import type { RhythmEngine } from '../../core/RhythmEngine';
 import { pixelText } from '../../gfx/PixelFont';
+import { pin } from '../view';
 
 /** Top-of-screen HUD: Gain meter, combo, equipment slots, world/BPM readout. */
 export class Hud {
@@ -19,8 +20,7 @@ export class Hud {
     private readonly groove: Groove,
     worldName: string,
   ) {
-    const fix = <T extends Phaser.GameObjects.Components.ScrollFactor & Phaser.GameObjects.Components.Depth>(o: T) =>
-      o.setScrollFactor(0).setDepth(100);
+    const fix = <T extends Parameters<typeof pin>[0] & Phaser.GameObjects.Components.Depth>(o: T) => pin(o).setDepth(100);
     this.g = fix(scene.add.graphics());
     fix(pixelText(scene, 6, 5, 'GAIN', PALETTE.fireLight));
     this.maxLabel = fix(pixelText(scene, 136, 5, 'MAX!', PALETTE.gold)).setVisible(false);

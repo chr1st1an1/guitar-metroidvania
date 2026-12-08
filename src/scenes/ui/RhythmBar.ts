@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH, PALETTE } from '../../config';
 import type { HitResult, RhythmEngine } from '../../core/RhythmEngine';
 import { pixelText } from '../../gfx/PixelFont';
+import { pin } from '../view';
 
 const BAR_W = 300;
 const BAR_H = 20;
@@ -24,11 +25,8 @@ export class RhythmBar {
   private readonly top = GAME_HEIGHT - BAR_H - 3;
 
   constructor(scene: Phaser.Scene, private readonly engine: RhythmEngine) {
-    this.g = scene.add.graphics().setScrollFactor(0).setDepth(100);
-    this.label = pixelText(scene, this.cx, this.top - 10, '', 0xffffff)
-      .setOrigin(0.5, 0)
-      .setScrollFactor(0)
-      .setDepth(101);
+    this.g = pin(scene.add.graphics()).setDepth(100);
+    this.label = pin(pixelText(scene, this.cx, this.top - 10, '', 0xffffff).setOrigin(0.5, 0)).setDepth(101);
   }
 
   /** Called on every judged hit. */

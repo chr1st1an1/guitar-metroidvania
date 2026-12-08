@@ -1,13 +1,13 @@
 import Phaser from 'phaser';
-import { GAME_HEIGHT, GAME_WIDTH, PALETTE, PLAYER } from './config';
+import { GAME_HEIGHT, GAME_WIDTH, PALETTE, PLAYER, RENDER_SCALE } from './config';
 import { BootScene } from './scenes/BootScene';
 import { TestRoomScene } from './scenes/TestRoomScene';
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
-  width: GAME_WIDTH,
-  height: GAME_HEIGHT,
+  width: GAME_WIDTH * RENDER_SCALE,
+  height: GAME_HEIGHT * RENDER_SCALE,
   backgroundColor: PALETTE.void,
   pixelArt: true,
   roundPixels: true,
