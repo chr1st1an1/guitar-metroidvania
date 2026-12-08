@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { COMBAT, GAIN, GAME_HEIGHT, GAME_WIDTH, HURT, KNIGHT, PALETTE, PLAYER, RHYTHM, TILE, WORLD1 } from '../config';
 import { getSynth, type GuitarSynth } from '../audio/GuitarSynth';
+import { AttackGate } from '../core/AttackGate';
 import { STEPS_PER_BEAT, isKickStep } from '../core/DrumPattern';
 import { Groove } from '../core/Groove';
 import { RhythmEngine, type HitResult } from '../core/RhythmEngine';
@@ -30,6 +31,8 @@ interface AttackEvent {
 
 const ATTACK_CODES = new Set(['KeyJ', 'KeyX']);
 const DUMMY_HP = 40;
+/** Hero tint while the guitar is jammed after a miss. */
+const MISS_TINT = 0xff8080;
 
 /** World 1 vertical slice: one room, a Distortion pedal and a cracked barrier. */
 export class TestRoomScene extends Phaser.Scene {
@@ -67,6 +70,8 @@ export class TestRoomScene extends Phaser.Scene {
   private riffStep = 0;
   private hintCooldown = 0;
   private knights: Knight[] = [];
+  private attackGate!: AttackGate;
+  private deadClickCooldown = 0;
   private pollKickSteps: () => number[] = () => [];
   private bannerItems: Phaser.GameObjects.GameObject[] = [];
   private judgeText?: Phaser.GameObjects.BitmapText;
@@ -85,6 +90,7 @@ export class TestRoomScene extends Phaser.Scene {
     });
     this.synth.setUserOffsetMs(RHYTHM.audioOffsetMs);
     this.groove = new Groove(GAIN);
+    this.attackGate = new AttackGate(this.engine, { jamSec: COMBAT.offBeatJamSec });
 
     const worldW = TEST_ROOM[0].length * TILE;
     const worldH = TEST_ROOM.length * TILE;
@@ -298,6 +304,7 @@ export class TestRoomScene extends Phaser.Scene {
 
     this.processAttacks();
     this.updateCharge();
+    this.updateLock(dt);
     this.updateWaves(dt);
 
     for (const b of this.engine.pollBeats()) this.onBeat(b);
@@ -448,14 +455,21 @@ export class TestRoomScene extends Phaser.Scene {
     while (this.attackQueue.length) {
       const ev = this.attackQueue.shift()!;
       if (ev.type === 'down') {
+        // Anti-hold: only the key-down edge attacks (auto-repeat is filtered in onKeyDown).
         if (this.attackHeld) continue;
         this.attackHeld = true;
-        this.fireRiff(ev.time, false);
-        if (this.hasDistortion) this.chargeStart = ev.time;
+        if (!this.attackGate.canAttack(ev.time)) {
+          this.blockedPress(ev.time);
+          continue;
+        }
+        const hit = this.fireRiff(ev.time, false);
+        // A charge only starts from an ON-BEAT press: an off-beat press jams the guitar.
+        if (this.hasDistortion && hit.judgement === 'ON_BEAT') this.chargeStart = ev.time;
       } else {
         this.attackHeld = false;
         if (this.chargeStart !== null && ev.time - this.chargeStart >= PLAYER.chargeSec) {
-          this.fireRiff(ev.time, true);
+          if (this.attackGate.canAttack(ev.time)) this.fireRiff(ev.time, true);
+          else this.blockedPress(ev.time);
         }
         this.chargeStart = null;
       }
@@ -483,10 +497,11 @@ export class TestRoomScene extends Phaser.Scene {
     }
   }
 
-  private fireRiff(time: number, charged: boolean): void {
+  private fireRiff(time: number, charged: boolean): HitResult {
     const hit = this.engine.judge(time);
     const on = hit.judgement === 'ON_BEAT';
     this.groove.register(hit, charged);
+    this.attackGate.register(hit);
     const note = this.synth.noteFor(on ? this.riffStep++ : this.riffStep);
 
     let kind: WaveKind;
@@ -495,12 +510,15 @@ export class TestRoomScene extends Phaser.Scene {
       kind = on ? 'charged' : 'clean';
       damage = on ? COMBAT.chargedOnBeatDamage : COMBAT.chargedOffBeatDamage;
       if (on) this.synth.playDistorted(note / 2, true);
-      else this.synth.playFizzle(note);
+      else {
+        this.synth.playFizzle(note);
+        this.synth.playMuted(note);
+      }
     } else {
       kind = on ? 'beat' : 'clean';
       damage = COMBAT.baseDamage * (on ? COMBAT.onBeatMultiplier : 1);
       if (on) this.synth.playDistorted(note);
-      else this.synth.playClean(note);
+      else this.synth.playMuted(note);
     }
 
     this.player.strikePose();
@@ -510,10 +528,50 @@ export class TestRoomScene extends Phaser.Scene {
 
     if (charged && on) this.cameras.main.shake(140, 0.006);
     else if (on) this.cameras.main.shake(60, 0.002);
+    if (!on) this.missEffect();
     if (charged && !on && this.hintCooldown <= 0) {
       this.floatText(this.player.x, this.player.y - this.player.heightPx - 18, 'RELEASE ON THE BEAT!', PALETTE.steelLight);
       this.hintCooldown = 2;
     }
+    return hit;
+  }
+
+  /** Off-beat: the guitar jams — red flash, sparks from the strings, the hero tinted until it unlocks. */
+  private missEffect(): void {
+    const p = this.player;
+    const gx = p.x + p.facing * 8;
+    const gy = p.y - p.heightPx * 0.45;
+    this.sparks(gx, gy, PALETTE.blood, 8, 70);
+    this.sparks(gx, gy, PALETTE.fire, 4, 50);
+    p.setTintFill(PALETTE.blood);
+    this.time.delayedCall(70, () => p.active && p.setTint(MISS_TINT));
+  }
+
+  /**
+   * Attack pressed while locked. Too soon after a hit (still in the one-per-beat cooldown) it
+   * counts as a miss and jams the guitar; while already jammed it only gives a dead click.
+   */
+  private blockedPress(time: number): void {
+    if (this.attackGate.pressWhileLocked(time) === 'jam') {
+      this.groove.penalize(0); // breaks the combo
+      this.synth.playMuted(this.synth.noteFor(this.riffStep));
+      this.missEffect();
+      this.judgeText?.destroy();
+      this.judgeText = this.floatText(this.player.x, this.player.y - this.player.heightPx - 6, 'TOO FAST!', PALETTE.blood);
+      return;
+    }
+    if (this.deadClickCooldown > 0) return;
+    this.deadClickCooldown = 0.15;
+    this.synth.playDeadClick();
+    this.floatText(this.player.x, this.player.y - this.player.heightPx - 18, 'JAMMED!', PALETTE.blood);
+  }
+
+  private updateLock(dt: number): void {
+    this.deadClickCooldown = Math.max(0, this.deadClickCooldown - dt);
+    const now = this.engine.now();
+    const jammed = this.attackGate.lockReason(now) === 'jam';
+    this.bar.setJam(jammed ? this.attackGate.lockProgress(now) : 0);
+    if (!jammed && this.player.tintTopLeft === MISS_TINT) this.player.clearTint();
   }
 
   private spawnWave(kind: WaveKind, damage: number, breaker: boolean): void {
@@ -524,9 +582,11 @@ export class TestRoomScene extends Phaser.Scene {
     const body = w.body as Phaser.Physics.Arcade.Body;
     body.setAllowGravity(false);
     body.setSize(w.width * 0.7, w.height * 0.8);
-    body.setVelocityX(p.facing * COMBAT.waveSpeed * (kind === 'charged' ? 1.15 : 1));
+    const speed = COMBAT.waveSpeed * (kind === 'clean' ? 1 : COMBAT.waveSpeedOnBeatMul);
+    body.setVelocityX(p.facing * speed);
     if (kind !== 'clean') w.setBlendMode(Phaser.BlendModes.ADD);
-    const life = kind === 'charged' ? COMBAT.waveLifeCharged : kind === 'beat' ? COMBAT.waveLifeOnBeat : COMBAT.waveLifeClean;
+    const range = kind === 'charged' ? COMBAT.waveRangeCharged : kind === 'beat' ? COMBAT.waveRangeOnBeat : COMBAT.waveRangeClean;
+    const life = range / speed;
     const data: WaveData = { kind, damage, breaker, life, hit: new Set() };
     w.setData('wave', data);
     w.setData('age', 0);
@@ -643,10 +703,10 @@ export class TestRoomScene extends Phaser.Scene {
 
   private judgementPopup(hit: HitResult, charged: boolean): void {
     const on = hit.judgement === 'ON_BEAT';
-    const text = on ? (charged ? 'POWER CHORD!' : 'ON-BEAT!') : 'OFF-BEAT';
+    const text = on ? (charged ? 'POWER CHORD!' : 'ON-BEAT!') : 'MISS!';
     // Only one judgement label above the hero at a time.
     this.judgeText?.destroy();
-    this.judgeText = this.floatText(this.player.x, this.player.y - this.player.heightPx - 6, text, on ? (charged ? PALETTE.purpleLight : PALETTE.fire) : PALETTE.steel);
+    this.judgeText = this.floatText(this.player.x, this.player.y - this.player.heightPx - 6, text, on ? (charged ? PALETTE.purpleLight : PALETTE.fire) : PALETTE.blood);
   }
 
   private floatText(x: number, y: number, text: string, tint: number, scale = 1): Phaser.GameObjects.BitmapText {

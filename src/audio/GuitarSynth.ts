@@ -260,6 +260,34 @@ export class GuitarSynth {
     pre.connect(shaper).connect(hp).connect(mid).connect(cab).connect(g).connect(this.guitarBus);
   }
 
+  /**
+   * Missed the beat: a palm-muted, out-of-tune "chk" — two notes a semitone apart,
+   * choked almost instantly, plus pick noise.
+   */
+  playMuted(freq: number): void {
+    const t = this.ctx.currentTime;
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 700;
+    lp.Q.value = 3;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.9, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+    lp.connect(g).connect(this.guitarBus);
+    for (const f of [freq * 2, freq * 2 * 1.0595]) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.pluck(f, 0.2, 0.9);
+      src.connect(lp);
+      src.start(t);
+    }
+    this.noiseHit(t, 0.04, 0.25, 'bandpass', 2200, this.guitarBus);
+  }
+
+  /** Press while the guitar is still jammed / cooling down: a dry dead click. */
+  playDeadClick(): void {
+    this.noiseHit(this.ctx.currentTime, 0.025, 0.12, 'bandpass', 1500, this.sfxBus);
+  }
+
   /** Charged attack released off-beat: a choked, fizzling chord. */
   playFizzle(freq: number): void {
     const t = this.ctx.currentTime;

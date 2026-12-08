@@ -36,7 +36,7 @@ export interface RoomSign {
 
 export const TEST_ROOM_SIGNS: RoomSign[] = [
   { col: 3, row: 8, text: 'ARROWS/WASD: MOVE   SPACE: JUMP' },
-  { col: 3, row: 10, text: 'J/X: RIFF - HIT ON THE BEAT FOR 2X!' },
+  { col: 3, row: 10, text: 'J/X: RIFF - HIT ON THE BEAT FOR 3X!' },
   { col: 20, row: 6, text: 'SOMETHING LOUD UP THERE...' },
   { col: 34, row: 11, text: 'CRACKED BARRIER AHEAD' },
 ];

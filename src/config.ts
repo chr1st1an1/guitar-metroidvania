@@ -90,13 +90,23 @@ export const PLAYER = {
 
 export const COMBAT = {
   baseDamage: 5,
-  onBeatMultiplier: 2,
+  /** ON-BEAT riff damage = baseDamage * this. */
+  onBeatMultiplier: 3,
   chargedOnBeatDamage: 25,
   chargedOffBeatDamage: 6,
   waveSpeed: 280,
-  waveLifeClean: 0.22,
-  waveLifeOnBeat: 0.32,
-  waveLifeCharged: 0.45,
+  /** Wave travel distance (world units) — an ON-BEAT riff reaches about twice as far. */
+  waveRangeClean: 56,
+  waveRangeOnBeat: 120,
+  waveRangeCharged: 160,
+  /** ON-BEAT and charged waves also fly faster. */
+  waveSpeedOnBeatMul: 1.25,
+  /**
+   * Anti-mash: an OFF-BEAT attack jams the guitar for this long (no attacks).
+   * After an ON-BEAT attack the next one unlocks when the next beat's hit window opens
+   * (one attack per beat; ~0.32-0.5 s at 120 BPM). See core/AttackGate.ts.
+   */
+  offBeatJamSec: 0.7,
 };
 
 export const GAIN = {

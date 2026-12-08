@@ -21,12 +21,18 @@ export class RhythmBar {
   private flash = 0;
   private lastHit: HitResult | null = null;
   private lastHitAge = 99;
+  /** 0..1 remaining guitar-jam lock (off-beat penalty), drawn on the strike point. */
+  private jam = 0;
   private readonly cx = GAME_WIDTH / 2;
   private readonly top = GAME_HEIGHT - BAR_H - 3;
 
   constructor(scene: Phaser.Scene, private readonly engine: RhythmEngine) {
     this.g = pin(scene.add.graphics()).setDepth(100);
     this.label = pin(pixelText(scene, this.cx, this.top - 10, '', 0xffffff).setOrigin(0.5, 0)).setDepth(101);
+  }
+
+  setJam(remaining: number): void {
+    this.jam = remaining;
   }
 
   /** Called on every judged hit. */
@@ -36,9 +42,9 @@ export class RhythmBar {
     const on = hit.judgement === 'ON_BEAT';
     this.flashColor = on ? (charged ? PALETTE.purpleLight : PALETTE.fire) : PALETTE.steel;
     this.flash = 1;
-    const timing = on ? '' : hit.offsetMs < 0 ? ' (EARLY)' : ' (LATE)';
-    this.label.setText(on ? (charged ? 'POWER CHORD!' : 'ON-BEAT!') : `OFF-BEAT${timing}`);
-    this.label.setTint(on ? PALETTE.gold : PALETTE.steelLight).setAlpha(1);
+    const timing = hit.offsetMs < 0 ? 'EARLY' : 'LATE';
+    this.label.setText(on ? (charged ? 'POWER CHORD!' : 'ON-BEAT!') : `MISS - ${timing}`);
+    this.label.setTint(on ? PALETTE.gold : PALETTE.blood).setAlpha(1);
   }
 
   update(dt: number): void {
@@ -88,8 +94,13 @@ export class RhythmBar {
     const size = 5 + Math.round(pulse * 3);
     g.fillStyle(PALETTE.black, 1);
     this.diamond(g, cx, midY, size + 2);
-    g.fillStyle(pulse > 0.3 ? PALETTE.gold : PALETTE.purpleLight, 1);
+    g.fillStyle(this.jam > 0 ? PALETTE.fireDark : pulse > 0.3 ? PALETTE.gold : PALETTE.purpleLight, 1);
     this.diamond(g, cx, midY, size);
+    if (this.jam > 0) {
+      // Jammed: red bar under the strike point drains until attacks unlock again.
+      const w = Math.round(40 * this.jam);
+      g.fillStyle(PALETTE.blood, 1).fillRect(cx - w, top + BAR_H - 3, w * 2, 2);
+    }
     if (this.flash > 0) {
       g.fillStyle(this.flashColor, this.flash);
       this.diamond(g, cx, midY, size + 4 + Math.round((1 - this.flash) * 6));

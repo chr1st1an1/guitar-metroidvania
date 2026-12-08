@@ -42,16 +42,24 @@ którego wzorzec ataków jest zapisany w taktach.
 - Pierwsza ćwierćnuta taktu (downbeat) jest wyróżniona kolorem ognia.
 
 ### 4.2 Ocena trafienia
-Gracz może atakować w dowolnym momencie. Każdy atak jest oceniany względem najbliższego beatu:
+Gracz może atakować w dowolnym momencie (jedno wciśnięcie = jeden atak; przytrzymanie klawisza nie powtarza ataku).
+Każdy atak jest oceniany względem najbliższego beatu:
 
 | Ocena | Okno (domyślnie, 120 BPM) | Efekt |
 |-------|---------------------------|-------|
-| **ON-BEAT** | ±90 ms | **2× obrażeń**, mocniejszy (przesterowany) riff, większa fala, ładuje pasek **Gain** |
-| **OFF-BEAT** | poza oknem | Obrażenia bazowe, czysty dźwięk gitary, brak Gain |
+| **ON-BEAT** | ±90 ms | **3× obrażeń** (15), przesterowany riff, fala o ~2× większym zasięgu (120 zamiast 56 jednostek) i szybsza, ładuje pasek **Gain** |
+| **MISS (OFF-BEAT)** | poza oknem | Obrażenia bazowe (5), krótka fala, **stłumiona, fałszująca struna**, przerwane combo i **zacięcie gitary na 0,7 s** |
 
+**Zasady przeciw "mashowaniu":**
+- Po trafieniu ON-BEAT kolejny atak odblokowuje się dopiero, gdy otwiera się okno następnego beatu — maksymalnie **jeden atak na beat**.
+- Wciśnięcie ataku w tym czasie ("TOO FAST!") liczy się jak pudło: zacięcie na 0,7 s i przerwane combo.
+- W trakcie zacięcia wciśnięcia nic nie robią ("JAMMED!", suche kliknięcie); bohater jest zabarwiony na czerwono, a pod punktem uderzenia na pasku rytmu kurczy się czerwony pasek blokady.
+- Atak naładowany (Distortion) zaczyna się tylko od wciśnięcia ON-BEAT; puszczenie poza rytmem to również pudło.
+
+Dodatkowo:
 - Okno trafienia jest stałe w milisekundach, ale dla Świata 3 (85 BPM) zawęża się (precyzja),
   a w Świecie 4 (165 BPM) skaluje się w dół proporcjonalnie, by zachować trudność.
-- **Combo**: kolejne ON-BEAT z rzędu zwiększają mnożnik Gain. OFF-BEAT resetuje combo.
+- **Combo**: kolejne ON-BEAT z rzędu zwiększają mnożnik Gain. Pudło resetuje combo.
 - Kalibracja opóźnienia audio (offset) w menu opcji.
 
 ### 4.3 Gain (przester)

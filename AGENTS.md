@@ -33,6 +33,7 @@ src/
     Groove.ts             # combo + pasek Gain — BEZ zależności od Phasera
     DrumPattern.ts        # wzór perkusji (dane) — wspólny dla syntezatora i wrogów ruszających się na stopę
     MetronomeKnight.ts    # logika Metronom-Rycerza (decyzje na każde uderzenie stopy, tarcza, HP)
+    AttackGate.ts         # anty-mash: cooldown jeden atak na beat, zacięcie gitary po pudle
   audio/
     GuitarSynth.ts        # Web Audio API: perkusja + syntetyczna gitara (Karplus-Strong + WaveShaper)
   data/
