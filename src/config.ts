@@ -64,6 +64,8 @@ export const RHYTHM = {
 export const HERO_ART = {
   scale: 1 / RENDER_SCALE,
   body: { w: 12, h: 30 },
+  /** Run animation playback speed (frames per second). */
+  runFps: 13,
   /** Hitbox used with the procedural fallback sprite (16x24 frames). */
   fallbackBody: { w: 8, h: 21 },
 };

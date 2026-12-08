@@ -114,7 +114,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // --- animation
     this.attackPose = Math.max(0, this.attackPose - dt);
     this.setFlipX(this.facing < 0);
-    // Priority: attack > run (moving or airborne) > idle.
+    // Priority: attack > jump (airborne) > run (moving on the ground) > idle.
     // `frame` is only used by the procedural fallback sprite, which has more poses than the PNGs.
     let pose: HeroPose;
     let frame: HeroFrame;
@@ -122,7 +122,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       pose = 'attack';
       frame = 'attack';
     } else if (!grounded) {
-      pose = 'run';
+      pose = 'jump';
       frame = body.velocity.y < 0 ? 'jump' : 'fall';
     } else if (Math.abs(vx) > 12) {
       pose = 'run';
@@ -136,19 +136,31 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.applyLook(resolveHeroLook(this.scene, pose, frame));
   }
 
-  /** Switches texture and keeps the hitbox the same size in world pixels, feet on the ground. */
+  /**
+   * Switches to new art: a still texture or a looping animation. The origin sits on the
+   * art's foot line, and the hitbox keeps the same size in world units with its bottom there,
+   * so changing pose never moves the hero's feet.
+   */
   private applyLook(look: HeroLook): void {
     const prev = this.look;
-    if (prev && prev.key === look.key && prev.frame === look.frame) return;
-    this.setTexture(look.key, look.frame);
+    const id = (l: HeroLook) => `${l.anim ?? l.key}|${l.frame ?? ''}`;
+    if (prev && id(prev) === id(look)) return;
     this.look = look;
-    if (prev && prev.key === look.key) return; // same sheet, same size: hitbox unchanged
+    if (look.anim) {
+      this.play(look.anim, true);
+    } else {
+      this.anims.stop();
+      this.setTexture(look.key, look.frame);
+    }
     this.setScale(look.scale);
+    const fw = this.frame.width;
+    const fh = this.frame.height;
+    this.setOrigin(0.5, look.footY / fh);
     const w = look.body.w / look.scale;
     const h = look.body.h / look.scale;
     const body = this.arcadeBody;
     body.setSize(w, h, false);
-    body.setOffset((this.frame.width - w) / 2, this.frame.height - h);
+    body.setOffset((fw - w) / 2, look.footY - h);
   }
 }
 
