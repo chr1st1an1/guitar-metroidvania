@@ -47,8 +47,11 @@ export const WORLD1 = {
 };
 
 export const RHYTHM = {
-  /** Half-width of the ON-BEAT window in ms. */
-  hitWindowMs: 90,
+  /**
+   * Half-width of the ON-BEAT window in ms (±130 ms = 260 ms, about half a beat at 120 BPM).
+   * Was ±90 ms, which felt too strict. Anti-mash rules (core/AttackGate) keep a wide window fair.
+   */
+  hitWindowMs: 130,
   beatsPerBar: 4,
   /** Extra user calibration offset (ms) added to the measured audio output latency. */
   audioOffsetMs: 0,

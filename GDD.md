@@ -47,7 +47,7 @@ Każdy atak jest oceniany względem najbliższego beatu:
 
 | Ocena | Okno (domyślnie, 120 BPM) | Efekt |
 |-------|---------------------------|-------|
-| **ON-BEAT** | ±90 ms | **3× obrażeń** (15), przesterowany riff, fala o ~2× większym zasięgu (120 zamiast 56 jednostek) i szybsza, ładuje pasek **Gain** |
+| **ON-BEAT** | ±130 ms | **3× obrażeń** (15), przesterowany riff, fala o ~2× większym zasięgu (120 zamiast 56 jednostek) i szybsza, ładuje pasek **Gain** |
 | **MISS (OFF-BEAT)** | poza oknem | Obrażenia bazowe (5), krótka fala, **stłumiona, fałszująca struna**, przerwane combo i **zacięcie gitary na 0,7 s** |
 
 **Zasady przeciw "mashowaniu":**
