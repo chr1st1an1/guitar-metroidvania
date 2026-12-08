@@ -22,12 +22,15 @@ src/
   core/
     RhythmEngine.ts       # zegar rytmu i ocena trafień — BEZ zależności od Phasera
     Groove.ts             # combo + pasek Gain — BEZ zależności od Phasera
+    DrumPattern.ts        # wzór perkusji (dane) — wspólny dla syntezatora i wrogów ruszających się na stopę
+    MetronomeKnight.ts    # logika Metronom-Rycerza (decyzje na każde uderzenie stopy, tarcza, HP)
   audio/
     GuitarSynth.ts        # Web Audio API: perkusja + syntetyczna gitara (Karplus-Strong + WaveShaper)
   data/
     testRoom.ts           # mapy pokojów jako tablice znaków (czyste dane)
   entities/
-    Player.ts             # bohater: fizyka platformówki (coyote time, jump buffer, zmienny skok)
+    Player.ts             # bohater: fizyka platformówki (coyote time, jump buffer, zmienny skok, odrzut po trafieniu)
+    Knight.ts             # widok Phasera dla MetronomeKnight (sprite, tarcza, wahadło, strefa ciosu)
   gfx/
     Textures.ts           # proceduralne generowanie sprite'ów pixel art
     PixelFont.ts          # proceduralny font bitmapowy 5x7
@@ -50,10 +53,13 @@ src/
 4. **Grafika proceduralna:** tymczasowe sprite'y generuj przez `Phaser.GameObjects.Graphics` /
    Canvas → `generateTexture`. Paleta: czerń, stal, purpura, ogień (patrz `PALETTE` w `src/config.ts`).
    Nie dodawaj zewnętrznych plików graficznych, dopóki nie zostanie to uzgodnione.
-5. **Timing wejścia:** ataki odczytuj z surowych zdarzeń DOM (`KeyboardEvent.timeStamp` →
+5. **Wrogowie w rytmie:** logikę wroga trzymaj w `src/core/` jako klasę bez Phasera, wywoływaną zdarzeniami
+   rytmu (`RhythmEngine.createStepPoller` + `DrumPattern`); encja w `src/entities/` jedynie animuje jej decyzje.
+   Nie przesuwaj wrogów w rytmie na podstawie `delta` klatki.
+6. **Timing wejścia:** ataki odczytuj z surowych zdarzeń DOM (`KeyboardEvent.timeStamp` →
    `GuitarSynth.eventTimeToClock`), a nie z pętli `update` — inaczej ocena trafień ma do 16 ms błędu.
-6. Stałe tuningowe (prędkości, okna trafień, obrażenia) trzymaj w `src/config.ts`, nie w scenach.
-7. Teksty w UI gry po angielsku (krótkie, w stylu arcade); dokumentacja projektowa po polsku.
+7. Stałe tuningowe (prędkości, okna trafień, obrażenia) trzymaj w `src/config.ts`, nie w scenach.
+8. Teksty w UI gry po angielsku (krótkie, w stylu arcade); dokumentacja projektowa po polsku.
 
 ## Przed commitem
 - **Zawsze uruchom `npm run build` i napraw wszystkie błędy TypeScript przed zatwierdzeniem kodu.**

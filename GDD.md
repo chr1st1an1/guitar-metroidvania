@@ -69,9 +69,24 @@ Gracz może atakować w dowolnym momencie. Każdy atak jest oceniany względem n
 | **Gitara 7-strunowa + Wah-Wah** | Fala uderzeniowa w dół działająca jak **podwójny skok** (wybicie na fali basu). Wybicie w takt daje wyższy skok. | Wyższe półki, szyby pionowe |
 | **Wzmacniacz Lampowy (Full Stack)** | Po zebraniu **pełnego paska Gain** uwalnia falę uderzeniową na cały ekran. | Bariery "ciszy", fale wrogów, fazy bossów |
 
-## 6. Wrogowie (szkic)
+## 6. Wrogowie
+
+### 6.1 Opancerzony Metronom-Rycerz (Ś1) — zaimplementowany
+- **Ruch tylko na stopę perkusji:** rycerz wykonuje dokładnie jedną akcję przy każdym uderzeniu stopy
+  (w Świecie 1: na 1, 2&, 3, 3& w takcie), a między uderzeniami stoi nieruchomo. Jego chód jest więc
+  synkopowany, ale w pełni przewidywalny ze słuchu.
+- **Hełm-metronom:** wahadło na hełmie wychyla się do skrajnej pozycji dokładnie na każdy beat — to wskazówka rytmu.
+- **Zachowanie:** patroluje swój odcinek podłogi (do 6 kafli w każdą stronę); gdy gracz jest blisko na tym samym
+  poziomie, odwraca się do niego. W zasięgu ciosu robi **zamach** (jedno uderzenie stopy, czytelny telegraf),
+  a przy następnym uderzeniu stopy **tnie** mieczem przed sobą.
+- **Tarcza:** blokuje każdy atak (OFF-BEAT, ON-BEAT, naładowany poza rytmem). Rozbija ją **wyłącznie
+  naładowany atak z kostką Distortion trafiony ON-BEAT**. Po rozbiciu rycerz jest oszołomiony przez 4 uderzenia stopy
+  i przyjmuje normalne obrażenia (30 HP).
+- **Kontakt i cios:** odrzucają gracza, przerywają combo i zabierają 20 Gain; po trafieniu gracz jest chwilowo nietykalny.
+- Pokonanie daje +30 Gain.
+
+### 6.2 Szkice
 - **Feedback Wisp** (Ś1) — dryfujący pisk sprzężenia, porusza się co beat.
-- **Ironclad Roadie** (Ś1) — opancerzony; pancerz zdejmuje tylko atak Distortion.
 - **Piston Drone** (Ś2) — atakuje na 2 i 4.
 - **Choir Wraith** (Ś3) — wolne, potężne ataki na downbeat.
 - **Speed Demon** (Ś4) — szybkie serie ósemkowe.

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { PLAYER } from '../config';
+import { HURT, PLAYER } from '../config';
 import type { HeroFrame } from '../gfx/Textures';
 
 export interface MoveInput {
@@ -20,6 +20,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private runDistance = 0;
   private wasGrounded = true;
   private jumpHeldLast = false;
+  private stun = 0;
+  private invuln = 0;
   onLand?: (impactSpeed: number) => void;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
@@ -43,6 +45,20 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return b.blocked.down || b.touching.down;
   }
 
+  get isInvulnerable(): boolean {
+    return this.invuln > 0;
+  }
+
+  /** Knocks the player away from `fromX`. Returns false if still invulnerable. */
+  hurt(fromX: number): boolean {
+    if (this.invuln > 0) return false;
+    const dir = this.x < fromX ? -1 : 1;
+    this.arcadeBody.setVelocity(dir * HURT.knockbackX, -HURT.knockbackY);
+    this.stun = HURT.stunSec;
+    this.invuln = HURT.invulnSec;
+    return true;
+  }
+
   strikePose(): void {
     this.attackPose = PLAYER.attackPoseSec;
   }
@@ -54,9 +70,17 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (grounded && !this.wasGrounded) this.onLand?.(body.velocity.y);
     this.wasGrounded = grounded;
 
+    this.invuln = Math.max(0, this.invuln - dt);
+    this.stun = Math.max(0, this.stun - dt);
+    // Blink while invulnerable.
+    this.setAlpha(this.invuln > 0 && Math.floor(this.invuln * 20) % 2 === 0 ? 0.35 : 1);
+    if (this.stun > 0) input = { dir: 0, jumpPressed: false, jumpHeld: false };
+
     // --- horizontal: accelerate toward target speed, drag to stop
     let vx = body.velocity.x;
-    if (input.dir !== 0) {
+    if (this.stun > 0) {
+      // Knockback: keep momentum, no control.
+    } else if (input.dir !== 0) {
       const accel = grounded ? PLAYER.accelGround : PLAYER.accelAir;
       const target = input.dir * PLAYER.maxSpeed;
       // Turning around on the ground is snappier.
@@ -76,7 +100,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.jumpBuffer = 0;
       this.coyote = 0;
     }
-    if (this.jumpHeldLast && !input.jumpHeld && body.velocity.y < 0) {
+    if (this.stun === 0 && this.jumpHeldLast && !input.jumpHeld && body.velocity.y < 0) {
       body.setVelocityY(body.velocity.y * PLAYER.jumpCut);
     }
     this.jumpHeldLast = input.jumpHeld;

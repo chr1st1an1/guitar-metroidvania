@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
-import { COMBAT, GAIN, GAME_HEIGHT, GAME_WIDTH, PALETTE, PLAYER, RHYTHM, TILE, WORLD1 } from '../config';
+import { COMBAT, GAIN, GAME_HEIGHT, GAME_WIDTH, HURT, KNIGHT, PALETTE, PLAYER, RHYTHM, TILE, WORLD1 } from '../config';
 import { getSynth, type GuitarSynth } from '../audio/GuitarSynth';
+import { STEPS_PER_BEAT, isKickStep } from '../core/DrumPattern';
 import { Groove } from '../core/Groove';
 import { RhythmEngine, type HitResult } from '../core/RhythmEngine';
 import { TEST_ROOM, TEST_ROOM_SIGNS } from '../data/testRoom';
+import { Knight } from '../entities/Knight';
 import { Player } from '../entities/Player';
 import { TILES } from '../gfx/Textures';
 import { pixelText } from '../gfx/PixelFont';
@@ -63,6 +65,8 @@ export class TestRoomScene extends Phaser.Scene {
   private finished = false;
   private riffStep = 0;
   private hintCooldown = 0;
+  private knights: Knight[] = [];
+  private pollKickSteps: () => number[] = () => [];
   private bannerItems: Phaser.GameObjects.GameObject[] = [];
   private judgeText?: Phaser.GameObjects.BitmapText;
 
@@ -103,6 +107,7 @@ export class TestRoomScene extends Phaser.Scene {
     this.bar = new RhythmBar(this, this.engine);
 
     this.engine.start(RHYTHM.leadInSec);
+    this.pollKickSteps = this.engine.createStepPoller(STEPS_PER_BEAT);
     this.synth.startDrums(this.engine);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.teardown());
@@ -118,6 +123,7 @@ export class TestRoomScene extends Phaser.Scene {
     this.riffStep = 0;
     this.hintCooldown = 0;
     this.beatTargets = { amps: [], flames: [], glows: [] };
+    this.knights = [];
     this.pedal = undefined;
     this.bannerItems = [];
     this.judgeText = undefined;
@@ -188,6 +194,9 @@ export class TestRoomScene extends Phaser.Scene {
             (this.pedal.body as Phaser.Physics.Arcade.Body).setAllowGravity(false);
             break;
           }
+          case 'K':
+            this.spawnKnight(r, c);
+            break;
           case 'E':
             this.gate = this.add.image(x, y + TILE, 'gate').setOrigin(0, 1).setDepth(7);
             break;
@@ -226,6 +235,13 @@ export class TestRoomScene extends Phaser.Scene {
     this.physics.add.overlap(this.waves, this.cracked, (w, block) =>
       this.waveHitsBarrier(w as Phaser.Physics.Arcade.Image, block as Phaser.Physics.Arcade.Image),
     );
+    for (const k of this.knights) {
+      // Phaser may pass the pair in either order (group vs single body), so pick the wave explicitly.
+      this.physics.add.overlap(this.waves, k.sprite, (a, b) =>
+        this.waveHitsKnight((a === k.sprite ? b : a) as Phaser.Physics.Arcade.Image, k),
+      );
+      this.physics.add.overlap(this.player, k.sprite, () => this.hurtPlayer(k.x, 'CLANG!'));
+    }
     this.physics.add.overlap(this.waves, this.dummies, (w, d) =>
       this.waveHitsDummy(w as Phaser.Physics.Arcade.Image, d as Phaser.Physics.Arcade.Sprite),
     );
@@ -284,6 +300,8 @@ export class TestRoomScene extends Phaser.Scene {
     this.updateWaves(dt);
 
     for (const b of this.engine.pollBeats()) this.onBeat(b);
+    for (const step of this.pollKickSteps()) if (isKickStep(step)) this.onKick();
+    this.updateKnights(dt);
 
     this.groove.update(dt);
     this.hintCooldown = Math.max(0, this.hintCooldown - dt);
@@ -313,6 +331,112 @@ export class TestRoomScene extends Phaser.Scene {
     for (const g of this.beatTargets.glows) {
       this.tweens.add({ targets: g, alpha: { from: down ? 0.22 : 0.15, to: 0.07 }, duration: 300 });
     }
+  }
+
+  // ------------------------------------------------------------------ knights
+
+  /** Places a knight and derives its patrol range from the floor it stands on. */
+  private spawnKnight(r: number, c: number): void {
+    const walkable = (col: number) => TEST_ROOM[r][col] !== '#' && TEST_ROOM[r][col] !== 'C' && this.isSolid(r + 1, col);
+    let lo = c;
+    let hi = c;
+    while (c - lo < KNIGHT.patrolTiles && walkable(lo - 1)) lo--;
+    while (hi - c < KNIGHT.patrolTiles && walkable(hi + 1)) hi++;
+    const centre = (col: number) => col * TILE + TILE / 2;
+    this.knights.push(new Knight(this, centre(c), (r + 1) * TILE, centre(lo), centre(hi)));
+  }
+
+  /** Every kick drum: each knight takes exactly one action. */
+  private onKick(): void {
+    const p = this.player;
+    for (const k of this.knights) {
+      if (!k.alive) continue;
+      const onLevel = Math.abs(p.y - k.sprite.y) < 20;
+      const action = k.kick(p.x, onLevel);
+      if (action === 'strike') this.synth.playClank();
+    }
+  }
+
+  private updateKnights(dt: number): void {
+    const pos = this.engine.beatPosition();
+    const pb = this.player.arcadeBody;
+    const playerRect = new Phaser.Geom.Rectangle(pb.x, pb.y, pb.width, pb.height);
+    for (const k of this.knights) {
+      k.update(dt, pos);
+      const zone = k.strikeZone;
+      if (zone && Phaser.Geom.Intersects.RectangleToRectangle(zone, playerRect)) this.hurtPlayer(k.x, 'SLASHED!');
+    }
+  }
+
+  private waveHitsKnight(w: Phaser.Physics.Arcade.Image, k: Knight): void {
+    const data = w.getData('wave') as WaveData | undefined;
+    if (!data || data.hit.has(k.sprite) || !k.alive) return;
+    data.hit.add(k.sprite);
+
+    const result = k.brain.takeHit({ damage: data.damage, breaksShield: data.breaker });
+    switch (result) {
+      case 'blocked': {
+        k.blockFlash();
+        this.synth.playClank();
+        this.sparks(k.x + k.brain.dir * 10, w.y, PALETTE.steelLight, 6, 80);
+        this.floatText(k.x, k.sprite.y - 40, 'BLOCKED', PALETTE.steel);
+        this.killWave(w, false);
+        if (this.hintCooldown <= 0) {
+          const msg = this.hasDistortion ? 'HOLD J, RELEASE ON-BEAT!' : 'ARMORED... FIND DISTORTION';
+          this.floatText(this.player.x, this.player.y - 44, msg, PALETTE.purpleLight);
+          this.hintCooldown = 2.5;
+        }
+        break;
+      }
+      case 'shieldBroken': {
+        const at = k.dropShield();
+        this.synth.playShatter();
+        for (let i = 0; i < 8; i++) {
+          const sh = this.add.image(at.x, at.y + Phaser.Math.Between(-6, 6), 'shard').setDepth(40).setTint(PALETTE.steelLight);
+          this.tweens.add({
+            targets: sh,
+            x: sh.x + Phaser.Math.Between(-40, 40),
+            y: sh.y + Phaser.Math.Between(-30, 10),
+            angle: Phaser.Math.Between(-360, 360),
+            alpha: 0,
+            duration: Phaser.Math.Between(400, 700),
+            onComplete: () => sh.destroy(),
+          });
+        }
+        this.sparks(at.x, at.y, PALETTE.purpleLight, 14, 120);
+        this.cameras.main.shake(200, 0.008);
+        this.floatText(k.x, k.sprite.y - 40, 'SHIELD BROKEN!', PALETTE.purpleLight);
+        this.killWave(w, false);
+        break;
+      }
+      case 'damaged':
+      case 'killed': {
+        const big = data.kind !== 'clean';
+        k.hitFlash();
+        this.floatText(k.x, k.sprite.y - 32, `-${data.damage}`, big ? PALETTE.gold : PALETTE.steelLight, big ? 2 : 1);
+        this.sparks(k.x, k.sprite.y - 14, big ? PALETTE.fire : PALETTE.steelLight, big ? 10 : 4, 90);
+        if (data.kind === 'clean') this.killWave(w, false);
+        if (result === 'killed') {
+          this.synth.playShatter();
+          this.sparks(k.x, k.sprite.y - 14, PALETTE.purpleLight, 20, 140);
+          this.groove.gain = Math.min(GAIN.max, this.groove.gain + KNIGHT.gainReward);
+          this.floatText(k.x, k.sprite.y - 48, 'KNIGHT DOWN!', PALETTE.fire);
+          k.die(() => (this.knights = this.knights.filter((o) => o !== k)));
+        }
+        break;
+      }
+      case 'ignored':
+        break;
+    }
+  }
+
+  private hurtPlayer(fromX: number, label: string): void {
+    if (!this.player.hurt(fromX)) return;
+    this.groove.penalize(HURT.gainLoss);
+    this.synth.playHurt();
+    this.cameras.main.shake(120, 0.006);
+    this.floatText(this.player.x, this.player.y - 30, label, PALETTE.blood);
+    this.chargeStart = null;
   }
 
   // ------------------------------------------------------------------ combat

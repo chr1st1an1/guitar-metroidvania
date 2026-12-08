@@ -82,3 +82,26 @@ export const GAIN = {
   chargedBonus: 15,
   decayPerSec: 3,
 };
+
+export const KNIGHT = {
+  hp: 30,
+  /** Pixels moved per kick-drum hit. */
+  stepPx: 8,
+  aggroRange: 110,
+  strikeRange: 34,
+  staggerKicks: 4,
+  /** Max patrol distance from the spawn point, in tiles. */
+  patrolTiles: 6,
+  /** Strike hitbox reach in front of the knight (px) and how long it stays active (s). */
+  strikeReach: 28,
+  strikeActiveSec: 0.15,
+  gainReward: 30,
+};
+
+export const HURT = {
+  knockbackX: 200,
+  knockbackY: 170,
+  stunSec: 0.25,
+  invulnSec: 0.9,
+  gainLoss: 20,
+};

@@ -6,6 +6,7 @@
  *   S  player spawn           P  Distortion pedal pickup
  *   D  training dummy         A  amp stack (decor, 2x2 tiles, anchored bottom-left)
  *   T  wall torch (decor)     E  exit gate (anchored bottom-left)
+ *   K  Armored Metronome Knight (patrols along its floor, moves only on kick drums)
  */
 export const TEST_ROOM: string[] = [
   '############################################################',
@@ -21,7 +22,7 @@ export const TEST_ROOM: string[] = [
   '#...............................................CC.........#',
   '#.............#####.............................CC.........#',
   '#.....................................##........CC.........#',
-  '#.A..S.....D...............D..........##.A......CC.....E...#',
+  '#.A..S.....D...........D.........K....##.A......CC.....E...#',
   '############################################################',
   '############################################################',
   '############################################################',
