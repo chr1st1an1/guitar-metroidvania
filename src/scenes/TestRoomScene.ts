@@ -10,6 +10,7 @@ import { Player } from '../entities/Player';
 import { TILES } from '../gfx/Textures';
 import { pixelText } from '../gfx/PixelFont';
 import { Hud } from './ui/Hud';
+import { pin, setupCamera } from './view';
 import { RhythmBar } from './ui/RhythmBar';
 
 type WaveKind = 'clean' | 'beat' | 'charged';
@@ -89,7 +90,7 @@ export class TestRoomScene extends Phaser.Scene {
     const worldH = TEST_ROOM.length * TILE;
     this.physics.world.setBounds(0, 0, worldW, worldH);
 
-    this.bg = this.add.tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, 'bg').setOrigin(0).setScrollFactor(0).setDepth(0);
+    this.bg = pin(this.add.tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, 'bg').setOrigin(0)).setDepth(0);
     this.buildTilemap();
     this.buildObjects();
 
@@ -99,8 +100,8 @@ export class TestRoomScene extends Phaser.Scene {
 
     const cam = this.cameras.main;
     cam.setBounds(0, 0, worldW, worldH);
+    setupCamera(cam);
     cam.startFollow(this.player, true, 0.12, 0.12, 0, 20);
-    cam.setRoundPixels(true);
     cam.fadeIn(300, 7, 6, 10);
 
     this.hud = new Hud(this, this.engine, this.groove, WORLD1.name);
@@ -305,8 +306,9 @@ export class TestRoomScene extends Phaser.Scene {
 
     this.groove.update(dt);
     this.hintCooldown = Math.max(0, this.hintCooldown - dt);
-    this.bg.tilePositionX = Math.round(this.cameras.main.scrollX * 0.3);
-    this.bg.tilePositionY = Math.round(this.cameras.main.scrollY * 0.3);
+    const view = this.cameras.main.worldView;
+    this.bg.tilePositionX = Math.round(view.x * 0.3);
+    this.bg.tilePositionY = Math.round(view.y * 0.3);
     this.hud.update(dt);
     this.bar.update(dt);
 
@@ -685,9 +687,9 @@ export class TestRoomScene extends Phaser.Scene {
 
   private banner(title: string, subtitle: string, tint: number, duration = 3200): void {
     const cy = Math.round(GAME_HEIGHT * 0.26);
-    const band = this.add.rectangle(GAME_WIDTH / 2, cy, GAME_WIDTH, 34, PALETTE.black, 0.85).setScrollFactor(0).setDepth(90);
-    const a = pixelText(this, GAME_WIDTH / 2, cy - 7, title, tint).setOrigin(0.5).setScale(2).setScrollFactor(0).setDepth(91);
-    const b = pixelText(this, GAME_WIDTH / 2, cy + 10, subtitle, PALETTE.chrome).setOrigin(0.5).setScrollFactor(0).setDepth(91);
+    const band = pin(this.add.rectangle(GAME_WIDTH / 2, cy, GAME_WIDTH, 34, PALETTE.black, 0.85)).setDepth(90);
+    const a = pin(pixelText(this, GAME_WIDTH / 2, cy - 7, title, tint).setOrigin(0.5).setScale(2)).setDepth(91);
+    const b = pin(pixelText(this, GAME_WIDTH / 2, cy + 10, subtitle, PALETTE.chrome).setOrigin(0.5)).setDepth(91);
     // A new banner replaces the previous one.
     for (const old of this.bannerItems) {
       this.tweens.killTweensOf(old);

@@ -2,8 +2,12 @@
 
 ## Stack
 - **TypeScript** (strict) + **Vite** + **Phaser 3**.
-- Konfiguracja Phasera: `pixelArt: true` (ostre piksele 16-bit), rozdzielczość wewnętrzna 384×216 (`GAME_WIDTH/GAME_HEIGHT` w `src/config.ts`;
-  przybliżenie kamery zmieniaj tą rozdzielczością, nie zoomem kamery),
+- Konfiguracja Phasera: `pixelArt: true` (ostre piksele 16-bit), widoczny obszar świata 384×216 jednostek
+  (`GAME_WIDTH/GAME_HEIGHT` w `src/config.ts`), renderowany w skali całkowitej `RENDER_SCALE` = 2 (płótno 768×432,
+  kamery z zoomem 2×). Kafle 16 px wyświetlają się jako bloki 2×2, a PNG bohatera (64 px) 1:1.
+  Przybliżenie zmieniaj przez `GAME_WIDTH/GAME_HEIGHT`; zoom kamery tylko całkowity, przez `setupCamera`.
+  Obiekty przypięte do ekranu (HUD) twórz przez `pin()` z `src/scenes/view.ts` — samo `setScrollFactor(0)`
+  przy zoomie przesuwa je poza ekran,
   skalowanie `Phaser.Scale.FIT` — nie włączaj antyaliasingu ani wygładzania tekstur.
 - Fizyka: Phaser Arcade Physics.
 
@@ -41,6 +45,7 @@ src/
   scenes/
     BootScene.ts          # generowanie tekstur, ekran "kliknij aby zacząć" (odblokowanie AudioContext)
     TestRoomScene.ts      # pokój testowy (Świat 1)
+    view.ts               # zoom kamer (RENDER_SCALE) i pin() dla elementów przypiętych do ekranu
     ui/RhythmBar.ts       # metronom na dole ekranu (tylko odczyt RhythmEngine)
     ui/Hud.ts             # Gain, combo, sloty ekwipunku
 ```

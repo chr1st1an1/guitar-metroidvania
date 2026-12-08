@@ -1,12 +1,18 @@
 /** Global constants & tuning. Keep magic numbers here, not in scenes. */
 
 /**
- * Internal resolution (16:9). Smaller = camera closer to the action. Change the zoom by changing
- * this, never with camera zoom: one game pixel must stay one canvas pixel to keep pixel art crisp.
+ * Visible area in world units (16:9). Smaller = camera closer to the action.
  * 384x216 is 1.25x closer than the original 480x270.
  */
 export const GAME_WIDTH = 384;
 export const GAME_HEIGHT = 216;
+
+/**
+ * Integer render scale: the canvas is GAME_WIDTH*RENDER_SCALE wide and cameras zoom by it.
+ * World art (16 px tiles) shows as RENDER_SCALE-sized blocks; the 64 px hero PNGs, drawn at
+ * 1/RENDER_SCALE in world units, render 1:1 with full detail. Keep it an integer.
+ */
+export const RENDER_SCALE = 2;
 export const TILE = 16;
 
 /** Dark metal palette: black, steel, purple, fire. */
@@ -51,12 +57,12 @@ export const RHYTHM = {
 };
 
 /**
- * Hero artwork (PNG files in public/assets). The PNGs are 64x64 with the character filling the
- * full height; the rooms are built around a ~24-32 px hero, so they are drawn at half size.
- * `body` is the physics hitbox in world pixels (independent of the art).
+ * Hero artwork (PNG files in public/assets): 64x64, character fills the full height.
+ * Drawn at 1/RENDER_SCALE in world units = 64 px on screen, pixel-for-pixel (32 world units tall,
+ * two tiles). `body` is the physics hitbox in world units (independent of the art).
  */
 export const HERO_ART = {
-  scale: 0.5,
+  scale: 1 / RENDER_SCALE,
   body: { w: 12, h: 30 },
   /** Hitbox used with the procedural fallback sprite (16x24 frames). */
   fallbackBody: { w: 8, h: 21 },
