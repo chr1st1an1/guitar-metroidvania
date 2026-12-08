@@ -47,8 +47,11 @@ export const WORLD1 = {
 };
 
 export const RHYTHM = {
-  /** Half-width of the ON-BEAT window in ms. */
-  hitWindowMs: 90,
+  /**
+   * Half-width of the ON-BEAT window in ms (±130 ms = 260 ms, about half a beat at 120 BPM).
+   * Was ±90 ms, which felt too strict. Anti-mash rules (core/AttackGate) keep a wide window fair.
+   */
+  hitWindowMs: 130,
   beatsPerBar: 4,
   /** Extra user calibration offset (ms) added to the measured audio output latency. */
   audioOffsetMs: 0,
@@ -64,6 +67,8 @@ export const RHYTHM = {
 export const HERO_ART = {
   scale: 1 / RENDER_SCALE,
   body: { w: 12, h: 30 },
+  /** Run animation playback speed (frames per second). */
+  runFps: 13,
   /** Hitbox used with the procedural fallback sprite (16x24 frames). */
   fallbackBody: { w: 8, h: 21 },
 };
@@ -88,13 +93,23 @@ export const PLAYER = {
 
 export const COMBAT = {
   baseDamage: 5,
-  onBeatMultiplier: 2,
+  /** ON-BEAT riff damage = baseDamage * this. */
+  onBeatMultiplier: 3,
   chargedOnBeatDamage: 25,
   chargedOffBeatDamage: 6,
   waveSpeed: 280,
-  waveLifeClean: 0.22,
-  waveLifeOnBeat: 0.32,
-  waveLifeCharged: 0.45,
+  /** Wave travel distance (world units) — an ON-BEAT riff reaches about twice as far. */
+  waveRangeClean: 56,
+  waveRangeOnBeat: 120,
+  waveRangeCharged: 160,
+  /** ON-BEAT and charged waves also fly faster. */
+  waveSpeedOnBeatMul: 1.25,
+  /**
+   * Anti-mash: an OFF-BEAT attack jams the guitar for this long (no attacks).
+   * After an ON-BEAT attack the next one unlocks when the next beat's hit window opens
+   * (one attack per beat; ~0.32-0.5 s at 120 BPM). See core/AttackGate.ts.
+   */
+  offBeatJamSec: 0.7,
 };
 
 export const GAIN = {
@@ -119,6 +134,19 @@ export const KNIGHT = {
   strikeReach: 28,
   strikeActiveSec: 0.15,
   gainReward: 30,
+  /** Damage dealt to the player: touching the knight / its sword strike. */
+  contactDamage: 10,
+  strikeDamage: 25,
+};
+
+export const PLAYER_HEALTH = {
+  max: 100,
+  /** Below this ratio the HP bar pulses as a warning. */
+  lowRatio: 0.3,
+  /** Time between dying and respawning at the room's spawn point. */
+  respawnDelaySec: 1.6,
+  /** Grace period after respawning. */
+  respawnInvulnSec: 1.5,
 };
 
 export const HURT = {

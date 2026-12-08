@@ -22,7 +22,9 @@ npm run build     # tsc --noEmit + vite build
 
 ```
 public/
-  assets/                 # grafiki PNG (serwowane jako /assets/...): hero_idle, hero_run, hero_attack
+  assets/                 # grafiki PNG (serwowane jako /assets/...): hero_idle, hero_run, hero_jump (opc.), hero_attack
+    hero_run_annimation/  # klatki animacji biegu (dowolne nazwy, odtwarzane w kolejności naturalnej)
+vite.config.ts            # plugin `virtual:hero-assets`: lista PNG bohatera generowana w czasie budowania
 src/
   main.ts                 # konfiguracja Phaser.Game
   config.ts               # stałe (rozdzielczość, paleta, tuning)
@@ -31,6 +33,8 @@ src/
     Groove.ts             # combo + pasek Gain — BEZ zależności od Phasera
     DrumPattern.ts        # wzór perkusji (dane) — wspólny dla syntezatora i wrogów ruszających się na stopę
     MetronomeKnight.ts    # logika Metronom-Rycerza (decyzje na każde uderzenie stopy, tarcza, HP)
+    AttackGate.ts         # anty-mash: cooldown jeden atak na beat, zacięcie gitary po pudle
+    Health.ts             # punkty życia (gracz)
   audio/
     GuitarSynth.ts        # Web Audio API: perkusja + syntetyczna gitara (Karplus-Strong + WaveShaper)
   data/
@@ -41,13 +45,13 @@ src/
   gfx/
     Textures.ts           # proceduralne generowanie sprite'ów pixel art
     PixelFont.ts          # proceduralny font bitmapowy 5x7
-    HeroSprites.ts        # ładowanie PNG bohatera z public/assets + fallback na sprite proceduralny
+    HeroSprites.ts        # PNG bohatera: pozy + animacja biegu, linia stóp, łańcuch fallbacków do sprite'a proceduralnego
   scenes/
     BootScene.ts          # generowanie tekstur, ekran "kliknij aby zacząć" (odblokowanie AudioContext)
     TestRoomScene.ts      # pokój testowy (Świat 1)
     view.ts               # zoom kamer (RENDER_SCALE) i pin() dla elementów przypiętych do ekranu
     ui/RhythmBar.ts       # metronom na dole ekranu (tylko odczyt RhythmEngine)
-    ui/Hud.ts             # Gain, combo, sloty ekwipunku
+    ui/Hud.ts             # pasek HP, Gain, combo, sloty ekwipunku
 ```
 
 ### Zasady
@@ -61,8 +65,11 @@ src/
    przesterowana (WaveShaper) przy trafieniu w rytm. **Nie używaj zewnętrznych plików MP3/WAV/OGG.**
 4. **Grafika proceduralna:** tymczasowe sprite'y generuj przez `Phaser.GameObjects.Graphics` /
    Canvas → `generateTexture`. Paleta: czerń, stal, purpura, ogień (patrz `PALETTE` w `src/config.ts`).
-   Wyjątek uzgodniony: bohater używa grafik PNG z `public/assets/` (`hero_idle/run/attack.png`, 64×64,
-   wyświetlane w skali `HERO_ART.scale`); proceduralny sprite zostaje jako fallback, gdy plik się nie wczyta.
+   Wyjątek uzgodniony: bohater używa grafik PNG z `public/assets/` (pozy `hero_idle/run/jump/attack.png`
+   oraz klatki biegu w `hero_run_annimation/`, wyświetlane 1:1 przez skalę `HERO_ART.scale`). Przeglądarka nie
+   listuje katalogów, więc pliki wykrywa plugin w `vite.config.ts` — nowe klatki wystarczy wrzucić do folderu.
+   Kotwica postaci to linia stóp mierzona z przezroczystości obrazka, nie dolna krawędź pliku.
+   Proceduralny sprite zostaje jako ostatni fallback, gdy plików brak lub się nie wczytają.
    Każdy nowy plik graficzny ładuj w `preload()`, z filtrem NEAREST i z fallbackiem. Innych plików graficznych
    nie dodawaj, dopóki nie zostanie to uzgodnione.
 5. **Wrogowie w rytmie:** logikę wroga trzymaj w `src/core/` jako klasę bez Phasera, wywoływaną zdarzeniami
