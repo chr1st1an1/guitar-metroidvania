@@ -19,11 +19,12 @@ export class BootScene extends Phaser.Scene {
 
     this.add.tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, 'bg').setOrigin(0);
     const cx = GAME_WIDTH / 2;
-    pixelText(this, cx, 70, 'RIFF ABYSS', PALETTE.fire).setOrigin(0.5).setScale(3);
-    pixelText(this, cx, 100, 'A RHYTHM METROIDVANIA', PALETTE.purpleLight).setOrigin(0.5);
-    this.add.image(cx, 140, 'hero', 'attack').setScale(2);
-    const prompt = pixelText(this, cx, 190, 'PRESS ANY KEY OR CLICK TO ROCK', PALETTE.chrome).setOrigin(0.5);
-    pixelText(this, cx, 240, 'BEST WITH HEADPHONES', PALETTE.steel).setOrigin(0.5);
+    const H = GAME_HEIGHT;
+    pixelText(this, cx, H * 0.24, 'RIFF ABYSS', PALETTE.fire).setOrigin(0.5).setScale(3);
+    pixelText(this, cx, H * 0.36, 'A RHYTHM METROIDVANIA', PALETTE.purpleLight).setOrigin(0.5);
+    this.add.image(cx, H * 0.53, 'hero', 'attack').setScale(2);
+    const prompt = pixelText(this, cx, H * 0.72, 'PRESS ANY KEY OR CLICK TO ROCK', PALETTE.chrome).setOrigin(0.5);
+    pixelText(this, cx, H * 0.88, 'BEST WITH HEADPHONES', PALETTE.steel).setOrigin(0.5);
     this.tweens.add({ targets: prompt, alpha: 0.2, duration: 500, yoyo: true, repeat: -1 });
 
     let started = false;

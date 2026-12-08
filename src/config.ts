@@ -1,7 +1,12 @@
 /** Global constants & tuning. Keep magic numbers here, not in scenes. */
 
-export const GAME_WIDTH = 480;
-export const GAME_HEIGHT = 270;
+/**
+ * Internal resolution (16:9). Smaller = camera closer to the action. Change the zoom by changing
+ * this, never with camera zoom: one game pixel must stay one canvas pixel to keep pixel art crisp.
+ * 384x216 is 1.25x closer than the original 480x270.
+ */
+export const GAME_WIDTH = 384;
+export const GAME_HEIGHT = 216;
 export const TILE = 16;
 
 /** Dark metal palette: black, steel, purple, fire. */

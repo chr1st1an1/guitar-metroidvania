@@ -9,7 +9,7 @@ podgatunek ciężkiej muzyki. Świat "gra" w swoim tempie — tłoki, wahadła, 
 poruszają się w takt. Gracz może walczyć w dowolnym momencie, ale prawdziwa siła przychodzi
 dopiero wtedy, gdy zgra się z rytmem.
 
-**Styl wizualny:** 16-bitowy pixel art (rozdzielczość wewnętrzna 480×270, skalowana całkowitoliczbowo,
+**Styl wizualny:** 16-bitowy pixel art (rozdzielczość wewnętrzna 384×216, skalowana do okna
 bez wygładzania). Ciemna, metalowa paleta: czerń, stal, purpura, ogień.
 
 **Filary designu:**
