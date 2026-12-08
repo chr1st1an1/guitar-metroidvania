@@ -1,0 +1,579 @@
+import Phaser from 'phaser';
+import { COMBAT, GAIN, GAME_HEIGHT, GAME_WIDTH, PALETTE, PLAYER, RHYTHM, TILE, WORLD1 } from '../config';
+import { getSynth, type GuitarSynth } from '../audio/GuitarSynth';
+import { Groove } from '../core/Groove';
+import { RhythmEngine, type HitResult } from '../core/RhythmEngine';
+import { TEST_ROOM, TEST_ROOM_SIGNS } from '../data/testRoom';
+import { Player } from '../entities/Player';
+import { TILES } from '../gfx/Textures';
+import { pixelText } from '../gfx/PixelFont';
+import { Hud } from './ui/Hud';
+import { RhythmBar } from './ui/RhythmBar';
+
+type WaveKind = 'clean' | 'beat' | 'charged';
+
+interface WaveData {
+  kind: WaveKind;
+  damage: number;
+  breaker: boolean;
+  life: number;
+  hit: Set<Phaser.GameObjects.GameObject>;
+}
+
+interface AttackEvent {
+  type: 'down' | 'up';
+  time: number;
+}
+
+const ATTACK_CODES = new Set(['KeyJ', 'KeyX']);
+const DUMMY_HP = 40;
+
+/** World 1 vertical slice: one room, a Distortion pedal and a cracked barrier. */
+export class TestRoomScene extends Phaser.Scene {
+  private synth!: GuitarSynth;
+  private engine!: RhythmEngine;
+  private groove!: Groove;
+  private player!: Player;
+  private layer!: Phaser.Tilemaps.TilemapLayer;
+  private bg!: Phaser.GameObjects.TileSprite;
+  private waves!: Phaser.Physics.Arcade.Group;
+  private cracked!: Phaser.Physics.Arcade.StaticGroup;
+  private dummies!: Phaser.Physics.Arcade.StaticGroup;
+  private pedal?: Phaser.Physics.Arcade.Image;
+  private gate!: Phaser.GameObjects.Image;
+  private aura!: Phaser.GameObjects.Image;
+  private hud!: Hud;
+  private bar!: RhythmBar;
+  private beatTargets: { amps: Phaser.GameObjects.Image[]; flames: Phaser.GameObjects.Image[]; glows: Phaser.GameObjects.Arc[] } = {
+    amps: [],
+    flames: [],
+    glows: [],
+  };
+
+  private keys!: {
+    left: Phaser.Input.Keyboard.Key[];
+    right: Phaser.Input.Keyboard.Key[];
+    jump: Phaser.Input.Keyboard.Key[];
+  };
+  private attackQueue: AttackEvent[] = [];
+  private attackHeld = false;
+  private chargeStart: number | null = null;
+  private hasDistortion = false;
+  private barrierBroken = false;
+  private finished = false;
+  private riffStep = 0;
+  private hintCooldown = 0;
+  private bannerItems: Phaser.GameObjects.GameObject[] = [];
+  private judgeText?: Phaser.GameObjects.BitmapText;
+
+  constructor() {
+    super('TestRoom');
+  }
+
+  create(): void {
+    this.resetState();
+    this.synth = getSynth();
+    this.engine = new RhythmEngine(this.synth.clock, {
+      bpm: WORLD1.bpm,
+      hitWindowMs: RHYTHM.hitWindowMs,
+      beatsPerBar: RHYTHM.beatsPerBar,
+    });
+    this.synth.setUserOffsetMs(RHYTHM.audioOffsetMs);
+    this.groove = new Groove(GAIN);
+
+    const worldW = TEST_ROOM[0].length * TILE;
+    const worldH = TEST_ROOM.length * TILE;
+    this.physics.world.setBounds(0, 0, worldW, worldH);
+
+    this.bg = this.add.tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, 'bg').setOrigin(0).setScrollFactor(0).setDepth(0);
+    this.buildTilemap();
+    this.buildObjects();
+
+    this.waves = this.physics.add.group({ allowGravity: false });
+    this.setupColliders();
+    this.setupInput();
+
+    const cam = this.cameras.main;
+    cam.setBounds(0, 0, worldW, worldH);
+    cam.startFollow(this.player, true, 0.12, 0.12, 0, 20);
+    cam.setRoundPixels(true);
+    cam.fadeIn(300, 7, 6, 10);
+
+    this.hud = new Hud(this, this.engine, this.groove, WORLD1.name);
+    this.bar = new RhythmBar(this, this.engine);
+
+    this.engine.start(RHYTHM.leadInSec);
+    this.synth.startDrums(this.engine);
+
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.teardown());
+  }
+
+  private resetState(): void {
+    this.attackQueue = [];
+    this.attackHeld = false;
+    this.chargeStart = null;
+    this.hasDistortion = false;
+    this.barrierBroken = false;
+    this.finished = false;
+    this.riffStep = 0;
+    this.hintCooldown = 0;
+    this.beatTargets = { amps: [], flames: [], glows: [] };
+    this.pedal = undefined;
+    this.bannerItems = [];
+    this.judgeText = undefined;
+  }
+
+  // ------------------------------------------------------------------ world
+
+  private isSolid(r: number, c: number): boolean {
+    const row = TEST_ROOM[r];
+    return !!row && row[c] === '#';
+  }
+
+  private buildTilemap(): void {
+    const data = TEST_ROOM.map((row, r) =>
+      [...row].map((ch, c) => {
+        if (ch !== '#') return -1;
+        if (r > 0 && !this.isSolid(r - 1, c)) return TILES.top;
+        if (r < TEST_ROOM.length - 1 && !this.isSolid(r + 1, c) && TEST_ROOM[r + 1][c] !== 'C') return TILES.ceiling;
+        return (c * 7 + r * 13) % 11 === 0 ? TILES.stoneAlt : TILES.stone;
+      }),
+    );
+    const map = this.make.tilemap({ data, tileWidth: TILE, tileHeight: TILE });
+    const tiles = map.addTilesetImage('tiles', 'tiles', TILE, TILE, 0, 0);
+    if (!tiles) throw new Error('tileset missing');
+    const layer = map.createLayer(0, tiles, 0, 0);
+    if (!layer) throw new Error('layer missing');
+    layer.setDepth(10);
+    layer.setCollision([TILES.stone, TILES.top, TILES.stoneAlt, TILES.ceiling]);
+    this.layer = layer;
+  }
+
+  private buildObjects(): void {
+    this.cracked = this.physics.add.staticGroup();
+    this.dummies = this.physics.add.staticGroup();
+    let spawn = { x: 64, y: 13 * TILE };
+
+    TEST_ROOM.forEach((row, r) => {
+      [...row].forEach((ch, c) => {
+        const x = c * TILE;
+        const y = r * TILE;
+        switch (ch) {
+          case 'S':
+            spawn = { x: x + TILE / 2, y: y + TILE };
+            break;
+          case 'C':
+            this.cracked.create(x + TILE / 2, y + TILE / 2, 'cracked').setDepth(12);
+            break;
+          case 'D': {
+            const d = this.dummies.create(x + TILE / 2, y + TILE, 'dummy') as Phaser.Physics.Arcade.Sprite;
+            d.setOrigin(0.5, 1).refreshBody();
+            d.setDepth(20).setData('hp', DUMMY_HP);
+            break;
+          }
+          case 'A': {
+            const amp = this.add.image(x, y + TILE, 'amp').setOrigin(0, 1).setDepth(8);
+            this.beatTargets.amps.push(amp);
+            break;
+          }
+          case 'T':
+            this.addTorch(x + TILE / 2, y + TILE / 2);
+            break;
+          case 'P': {
+            this.add.image(x + TILE / 2, y + TILE, 'pedestal').setOrigin(0.5, 1).setDepth(15);
+            const glow = this.add.circle(x + TILE / 2, y + 2, 18, PALETTE.fire, 0.12).setDepth(5);
+            glow.setBlendMode(Phaser.BlendModes.ADD);
+            this.beatTargets.glows.push(glow);
+            this.pedal = this.physics.add.image(x + TILE / 2, y - 2, 'pedal').setDepth(16).setData('baseY', y - 2);
+            (this.pedal.body as Phaser.Physics.Arcade.Body).setAllowGravity(false);
+            break;
+          }
+          case 'E':
+            this.gate = this.add.image(x, y + TILE, 'gate').setOrigin(0, 1).setDepth(7);
+            break;
+        }
+      });
+    });
+
+    for (const s of TEST_ROOM_SIGNS) {
+      pixelText(this, s.col * TILE, s.row * TILE, s.text, PALETTE.steel).setDepth(6).setAlpha(0.85);
+    }
+
+    this.player = new Player(this, spawn.x, spawn.y);
+    this.player.setDepth(30);
+    this.player.onLand = (vy) => {
+      if (vy > 250) {
+        this.synth.playThud();
+        this.dust(this.player.x, this.player.y, 4);
+      }
+    };
+    this.aura = this.add.image(0, 0, 'ring').setDepth(29).setVisible(false).setBlendMode(Phaser.BlendModes.ADD);
+  }
+
+  private addTorch(x: number, y: number): void {
+    this.add.image(x, y + 4, 'sconce').setDepth(6);
+    const glow = this.add.circle(x, y - 4, 22, PALETTE.fire, 0.08).setDepth(4).setBlendMode(Phaser.BlendModes.ADD);
+    const flame = this.add.image(x, y + 1, 'flame').setOrigin(0.5, 1).setDepth(7);
+    this.beatTargets.flames.push(flame);
+    this.beatTargets.glows.push(glow);
+  }
+
+  private setupColliders(): void {
+    this.physics.add.collider(this.player, this.layer);
+    this.physics.add.collider(this.player, this.cracked);
+
+    this.physics.add.collider(this.waves, this.layer, (w) => this.killWave(w as Phaser.Physics.Arcade.Image, true));
+    this.physics.add.overlap(this.waves, this.cracked, (w, block) =>
+      this.waveHitsBarrier(w as Phaser.Physics.Arcade.Image, block as Phaser.Physics.Arcade.Image),
+    );
+    this.physics.add.overlap(this.waves, this.dummies, (w, d) =>
+      this.waveHitsDummy(w as Phaser.Physics.Arcade.Image, d as Phaser.Physics.Arcade.Sprite),
+    );
+    if (this.pedal) {
+      this.physics.add.overlap(this.player, this.pedal, () => this.collectPedal());
+    }
+  }
+
+  // ------------------------------------------------------------------ input
+
+  private readonly onKeyDown = (e: KeyboardEvent): void => {
+    if (!ATTACK_CODES.has(e.code) || e.repeat) return;
+    this.attackQueue.push({ type: 'down', time: this.synth.eventTimeToClock(e.timeStamp) });
+  };
+
+  private readonly onKeyUp = (e: KeyboardEvent): void => {
+    if (!ATTACK_CODES.has(e.code)) return;
+    this.attackQueue.push({ type: 'up', time: this.synth.eventTimeToClock(e.timeStamp) });
+  };
+
+  private setupInput(): void {
+    const kb = this.input.keyboard;
+    if (!kb) throw new Error('Keyboard input unavailable');
+    const K = Phaser.Input.Keyboard.KeyCodes;
+    const add = (...codes: number[]) => codes.map((c) => kb.addKey(c));
+    this.keys = {
+      left: add(K.LEFT, K.A),
+      right: add(K.RIGHT, K.D),
+      jump: add(K.SPACE, K.W, K.UP, K.Z),
+    };
+    kb.addCapture([K.SPACE, K.UP, K.DOWN, K.LEFT, K.RIGHT]);
+    kb.on('keydown-R', () => this.scene.restart());
+    // Attack timing is taken from raw DOM event timestamps (not the next frame) for accuracy.
+    window.addEventListener('keydown', this.onKeyDown);
+    window.addEventListener('keyup', this.onKeyUp);
+  }
+
+  private teardown(): void {
+    window.removeEventListener('keydown', this.onKeyDown);
+    window.removeEventListener('keyup', this.onKeyUp);
+    this.synth.stopDrums();
+  }
+
+  // ------------------------------------------------------------------ loop
+
+  update(_time: number, deltaMs: number): void {
+    const dt = Math.min(deltaMs / 1000, 1 / 20);
+    const anyDown = (ks: Phaser.Input.Keyboard.Key[]) => ks.some((k) => k.isDown);
+    const anyJustDown = (ks: Phaser.Input.Keyboard.Key[]) => ks.some((k) => Phaser.Input.Keyboard.JustDown(k));
+
+    const dir = ((anyDown(this.keys.right) ? 1 : 0) - (anyDown(this.keys.left) ? 1 : 0)) as -1 | 0 | 1;
+    this.player.step(dt, { dir, jumpPressed: anyJustDown(this.keys.jump), jumpHeld: anyDown(this.keys.jump) }, this.engine.phase());
+
+    this.processAttacks();
+    this.updateCharge();
+    this.updateWaves(dt);
+
+    for (const b of this.engine.pollBeats()) this.onBeat(b);
+
+    this.groove.update(dt);
+    this.hintCooldown = Math.max(0, this.hintCooldown - dt);
+    this.bg.tilePositionX = Math.round(this.cameras.main.scrollX * 0.3);
+    this.hud.update(dt);
+    this.bar.update(dt);
+
+    if (this.pedal?.active) {
+      // Pedal bobs in time with the music.
+      const baseY = this.pedal.getData('baseY') as number;
+      this.pedal.y = baseY - Math.round(Math.sin((1 - this.engine.phase()) * Math.PI) * 2);
+    }
+
+    if (this.barrierBroken && !this.finished && this.player.x > this.gate.x + 4 && this.player.x < this.gate.x + 28) {
+      this.finish();
+    }
+  }
+
+  private onBeat(beat: number): void {
+    const down = this.engine.isDownbeat(beat);
+    for (const amp of this.beatTargets.amps) {
+      this.tweens.add({ targets: amp, scaleY: { from: down ? 1.08 : 1.04, to: 1 }, duration: 180, ease: 'Quad.out' });
+    }
+    for (const f of this.beatTargets.flames) {
+      this.tweens.add({ targets: f, scaleY: { from: down ? 1.6 : 1.3, to: 1 }, scaleX: { from: 0.8, to: 1 }, duration: 220 });
+    }
+    for (const g of this.beatTargets.glows) {
+      this.tweens.add({ targets: g, alpha: { from: down ? 0.22 : 0.15, to: 0.07 }, duration: 300 });
+    }
+  }
+
+  // ------------------------------------------------------------------ combat
+
+  private processAttacks(): void {
+    while (this.attackQueue.length) {
+      const ev = this.attackQueue.shift()!;
+      if (ev.type === 'down') {
+        if (this.attackHeld) continue;
+        this.attackHeld = true;
+        this.fireRiff(ev.time, false);
+        if (this.hasDistortion) this.chargeStart = ev.time;
+      } else {
+        this.attackHeld = false;
+        if (this.chargeStart !== null && ev.time - this.chargeStart >= PLAYER.chargeSec) {
+          this.fireRiff(ev.time, true);
+        }
+        this.chargeStart = null;
+      }
+    }
+  }
+
+  private updateCharge(): void {
+    if (this.chargeStart === null) {
+      this.aura.setVisible(false);
+      return;
+    }
+    const held = this.engine.now() - this.chargeStart;
+    const ready = held >= PLAYER.chargeSec;
+    const phase = this.engine.phase();
+    // While ready the aura breathes with the beat: release when it is smallest/brightest.
+    const s = ready ? 0.7 + phase * 0.6 : 0.5 + (held / PLAYER.chargeSec) * 0.3;
+    this.aura
+      .setVisible(held > 0.08)
+      .setPosition(this.player.x, this.player.y - 12)
+      .setScale(s)
+      .setTint(ready ? PALETTE.fire : PALETTE.purpleLight)
+      .setAlpha(ready ? 1 - phase * 0.7 : 0.6);
+    if (ready && Math.random() < 0.35) {
+      this.sparks(this.player.x + Phaser.Math.Between(-8, 8), this.player.y - Phaser.Math.Between(4, 22), PALETTE.fireLight, 1, 20);
+    }
+  }
+
+  private fireRiff(time: number, charged: boolean): void {
+    const hit = this.engine.judge(time);
+    const on = hit.judgement === 'ON_BEAT';
+    this.groove.register(hit, charged);
+    const note = this.synth.noteFor(on ? this.riffStep++ : this.riffStep);
+
+    let kind: WaveKind;
+    let damage: number;
+    if (charged) {
+      kind = on ? 'charged' : 'clean';
+      damage = on ? COMBAT.chargedOnBeatDamage : COMBAT.chargedOffBeatDamage;
+      if (on) this.synth.playDistorted(note / 2, true);
+      else this.synth.playFizzle(note);
+    } else {
+      kind = on ? 'beat' : 'clean';
+      damage = COMBAT.baseDamage * (on ? COMBAT.onBeatMultiplier : 1);
+      if (on) this.synth.playDistorted(note);
+      else this.synth.playClean(note);
+    }
+
+    this.player.strikePose();
+    this.spawnWave(kind, damage, charged && on);
+    this.bar.showHit(hit, charged);
+    this.judgementPopup(hit, charged);
+
+    if (charged && on) this.cameras.main.shake(140, 0.006);
+    else if (on) this.cameras.main.shake(60, 0.002);
+    if (charged && !on && this.hintCooldown <= 0) {
+      this.floatText(this.player.x, this.player.y - 44, 'RELEASE ON THE BEAT!', PALETTE.steelLight);
+      this.hintCooldown = 2;
+    }
+  }
+
+  private spawnWave(kind: WaveKind, damage: number, breaker: boolean): void {
+    const p = this.player;
+    const key = `wave-${kind}`;
+    const w = this.waves.create(p.x + p.facing * 10, p.y - 12, key) as Phaser.Physics.Arcade.Image;
+    w.setDepth(35).setFlipX(p.facing < 0);
+    const body = w.body as Phaser.Physics.Arcade.Body;
+    body.setAllowGravity(false);
+    body.setSize(w.width * 0.7, w.height * 0.8);
+    body.setVelocityX(p.facing * COMBAT.waveSpeed * (kind === 'charged' ? 1.15 : 1));
+    if (kind !== 'clean') w.setBlendMode(Phaser.BlendModes.ADD);
+    const life = kind === 'charged' ? COMBAT.waveLifeCharged : kind === 'beat' ? COMBAT.waveLifeOnBeat : COMBAT.waveLifeClean;
+    const data: WaveData = { kind, damage, breaker, life, hit: new Set() };
+    w.setData('wave', data);
+    w.setData('age', 0);
+  }
+
+  private updateWaves(dt: number): void {
+    for (const obj of this.waves.getChildren()) {
+      const w = obj as Phaser.Physics.Arcade.Image;
+      const data = w.getData('wave') as WaveData;
+      const age = (w.getData('age') as number) + dt;
+      w.setData('age', age);
+      const t = age / data.life;
+      w.setAlpha(1 - t * t);
+      w.setScale(1 + t * 0.4, 1 + t * 0.25);
+      if (t >= 1) w.destroy();
+    }
+  }
+
+  private killWave(w: Phaser.Physics.Arcade.Image, sparks: boolean): void {
+    if (!w.active) return;
+    if (sparks) this.sparks(w.x, w.y, PALETTE.steelLight, 4, 60);
+    w.destroy();
+  }
+
+  private waveHitsDummy(w: Phaser.Physics.Arcade.Image, dummy: Phaser.Physics.Arcade.Sprite): void {
+    const data = w.getData('wave') as WaveData | undefined;
+    if (!data || data.hit.has(dummy)) return;
+    data.hit.add(dummy);
+
+    let hp = (dummy.getData('hp') as number) - data.damage;
+    const big = data.kind !== 'clean';
+    this.floatText(dummy.x, dummy.y - 28, `-${data.damage}`, big ? PALETTE.gold : PALETTE.steelLight, big ? 2 : 1);
+    this.sparks(dummy.x, dummy.y - 16, big ? PALETTE.fire : PALETTE.steelLight, big ? 10 : 4, 90);
+    this.tweens.add({
+      targets: dummy,
+      angle: { from: (w.body as Phaser.Physics.Arcade.Body).velocity.x > 0 ? 10 : -10, to: 0 },
+      duration: 260,
+      ease: 'Back.out',
+    });
+    dummy.setTintFill(0xffffff);
+    this.time.delayedCall(60, () => dummy.clearTint());
+    if (hp <= 0) {
+      this.floatText(dummy.x, dummy.y - 40, 'WRECKED!', PALETTE.fire);
+      hp = DUMMY_HP;
+    }
+    dummy.setData('hp', hp);
+    if (data.kind === 'clean') this.killWave(w, false);
+  }
+
+  private waveHitsBarrier(w: Phaser.Physics.Arcade.Image, block: Phaser.Physics.Arcade.Image): void {
+    const data = w.getData('wave') as WaveData | undefined;
+    if (!data || !block.active) return;
+    if (data.breaker) {
+      this.shatterBarrier(block);
+      return;
+    }
+    this.synth.playClink();
+    this.sparks(w.x + (w.flipX ? -6 : 6), w.y, PALETTE.purpleLight, 5, 70);
+    this.killWave(w, false);
+    if (this.hintCooldown <= 0) {
+      const msg = this.hasDistortion ? 'HOLD J, RELEASE ON-BEAT!' : 'TOO WEAK... NEED MORE GAIN';
+      this.floatText(this.player.x, this.player.y - 44, msg, PALETTE.purpleLight);
+      this.hintCooldown = 2.5;
+    }
+  }
+
+  private shatterBarrier(hitBlock: Phaser.Physics.Arcade.Image): void {
+    // Shatter every cracked block of this barrier (same column cluster).
+    const blocks = this.cracked.getChildren().filter((b) => Math.abs((b as Phaser.Physics.Arcade.Image).x - hitBlock.x) <= TILE * 2);
+    for (const b of blocks) {
+      const img = b as Phaser.Physics.Arcade.Image;
+      for (let i = 0; i < 6; i++) {
+        const s = this.add.image(img.x + Phaser.Math.Between(-6, 6), img.y + Phaser.Math.Between(-6, 6), 'shard').setDepth(40);
+        this.tweens.add({
+          targets: s,
+          x: s.x + Phaser.Math.Between(10, 70),
+          y: s.y + Phaser.Math.Between(-40, 30),
+          angle: Phaser.Math.Between(-360, 360),
+          alpha: 0,
+          duration: Phaser.Math.Between(400, 800),
+          ease: 'Quad.out',
+          onComplete: () => s.destroy(),
+        });
+      }
+      this.sparks(img.x, img.y, PALETTE.purpleLight, 6, 120);
+      img.destroy();
+    }
+    this.barrierBroken = true;
+    this.synth.playShatter();
+    this.cameras.main.shake(350, 0.012);
+    this.cameras.main.flash(120, 166, 91, 214);
+    this.banner('BARRIER SHATTERED!', 'THE WAY FORWARD IS OPEN', PALETTE.purpleLight);
+  }
+
+  private collectPedal(): void {
+    if (!this.pedal?.active || this.hasDistortion) return;
+    this.hasDistortion = true;
+    const { x, y } = this.pedal;
+    this.pedal.destroy();
+    this.synth.playPickup();
+    this.sparks(x, y, PALETTE.fire, 24, 140);
+    const ring = this.add.image(x, y, 'ring').setDepth(40).setTint(PALETTE.fire).setBlendMode(Phaser.BlendModes.ADD);
+    this.tweens.add({ targets: ring, scale: 4, alpha: 0, duration: 500, onComplete: () => ring.destroy() });
+    this.hud.setPedal(true);
+    this.banner('DISTORTION PEDAL', 'HOLD J/X AND RELEASE ON THE BEAT TO SMASH BARRIERS', PALETTE.fire);
+  }
+
+  private finish(): void {
+    this.finished = true;
+    this.banner('VERTICAL SLICE CLEARED', `BEST COMBO X${this.groove.bestCombo}  -  PRESS R TO REPLAY`, PALETTE.gold, 6000);
+  }
+
+  // ------------------------------------------------------------------ fx helpers
+
+  private judgementPopup(hit: HitResult, charged: boolean): void {
+    const on = hit.judgement === 'ON_BEAT';
+    const text = on ? (charged ? 'POWER CHORD!' : 'ON-BEAT!') : 'OFF-BEAT';
+    // Only one judgement label above the hero at a time.
+    this.judgeText?.destroy();
+    this.judgeText = this.floatText(this.player.x, this.player.y - 30, text, on ? (charged ? PALETTE.purpleLight : PALETTE.fire) : PALETTE.steel);
+  }
+
+  private floatText(x: number, y: number, text: string, tint: number, scale = 1): Phaser.GameObjects.BitmapText {
+    const t = pixelText(this, Math.round(x), Math.round(y), text, tint).setOrigin(0.5).setDepth(60).setScale(scale);
+    this.tweens.add({
+      targets: t,
+      y: y - 16,
+      alpha: { from: 1, to: 0 },
+      duration: 700,
+      ease: 'Quad.out',
+      onComplete: () => t.destroy(),
+    });
+    return t;
+  }
+
+  private sparks(x: number, y: number, tint: number, count: number, speed: number): void {
+    for (let i = 0; i < count; i++) {
+      const p = this.add.image(x, y, 'px').setTint(tint).setDepth(45);
+      const a = Math.random() * Math.PI * 2;
+      const v = speed * (0.4 + Math.random() * 0.6);
+      this.tweens.add({
+        targets: p,
+        x: x + Math.cos(a) * v * 0.3,
+        y: y + Math.sin(a) * v * 0.3,
+        alpha: 0,
+        duration: 250 + Math.random() * 250,
+        onComplete: () => p.destroy(),
+      });
+    }
+  }
+
+  private dust(x: number, y: number, count: number): void {
+    for (let i = 0; i < count; i++) {
+      const p = this.add.image(x + Phaser.Math.Between(-5, 5), y - 1, 'px').setTint(PALETTE.steel).setDepth(29);
+      this.tweens.add({ targets: p, x: p.x + Phaser.Math.Between(-12, 12), y: y - 5, alpha: 0, duration: 300, onComplete: () => p.destroy() });
+    }
+  }
+
+  private banner(title: string, subtitle: string, tint: number, duration = 3200): void {
+    const cy = 70;
+    const band = this.add.rectangle(GAME_WIDTH / 2, cy, GAME_WIDTH, 34, PALETTE.black, 0.85).setScrollFactor(0).setDepth(90);
+    const a = pixelText(this, GAME_WIDTH / 2, cy - 7, title, tint).setOrigin(0.5).setScale(2).setScrollFactor(0).setDepth(91);
+    const b = pixelText(this, GAME_WIDTH / 2, cy + 10, subtitle, PALETTE.chrome).setOrigin(0.5).setScrollFactor(0).setDepth(91);
+    // A new banner replaces the previous one.
+    for (const old of this.bannerItems) {
+      this.tweens.killTweensOf(old);
+      old.destroy();
+    }
+    const items = [band, a, b];
+    this.bannerItems = items;
+    this.tweens.add({ targets: items, alpha: { from: 0, to: 1 }, duration: 200 });
+    this.time.delayedCall(duration, () => {
+      if (this.bannerItems !== items) return;
+      this.tweens.add({ targets: items, alpha: 0, duration: 400, onComplete: () => items.forEach((i) => i.destroy()) });
+    });
+  }
+}

@@ -1,2 +1,25 @@
 # guitar-metroidvania
-Metroidvania guitar pixel art rythmic game
+
+Metroidvania guitar pixel art rhythmic game — 2D Rhythm-Metroidvania w TypeScript + Vite + Phaser 3.
+
+- Design: [`GDD.md`](GDD.md)
+- Instrukcje techniczne dla agentów: [`AGENTS.md`](AGENTS.md)
+
+## Uruchomienie
+
+```bash
+npm install
+npm run dev
+```
+
+## Sterowanie (Vertical Slice, Świat 1 — 120 BPM)
+
+| Akcja | Klawisze |
+|-------|----------|
+| Ruch | ← → / A D |
+| Skok | Spacja / W / ↑ / Z (przytrzymaj = wyżej) |
+| Riff | J / X — w takt = ON-BEAT (2× obrażeń, przester, Gain) |
+| Atak naładowany | z kostką Distortion: przytrzymaj J/X i puść w takt |
+| Restart | R |
+
+Cel: zdobądź kostkę Distortion na górnej półce i rozbij popękaną barierę po prawej.

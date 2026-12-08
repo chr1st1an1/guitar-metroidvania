@@ -1,0 +1,94 @@
+# Game Design Document — *Riff Abyss* (tytuł roboczy)
+
+## 1. Wizja
+
+**Gatunek:** 2D Pixel Art Metroidvania z walką opartą na wyczuciu rytmu (Rhythm-Action).
+
+**Pitch:** Samotny gitarzysta schodzi w głąb połączonych światów, z których każdy brzmi jak inny
+podgatunek ciężkiej muzyki. Świat "gra" w swoim tempie — tłoki, wahadła, wrogowie i pułapki
+poruszają się w takt. Gracz może walczyć w dowolnym momencie, ale prawdziwa siła przychodzi
+dopiero wtedy, gdy zgra się z rytmem.
+
+**Styl wizualny:** 16-bitowy pixel art (rozdzielczość wewnętrzna 480×270, skalowana całkowitoliczbowo,
+bez wygładzania). Ciemna, metalowa paleta: czerń, stal, purpura, ogień.
+
+**Filary designu:**
+1. **Rytm jest mocą, nie przymusem** — gra nigdy nie blokuje akcji poza taktem; nagradza za trafienie w takt.
+2. **Każdy świat to inny groove** — zmiana BPM zmienia odczucie walki, platformówki i zagadek.
+3. **Sprzęt = progresja** — ulepszenia Metroidvanii to efekty i sprzęt gitarowy, które otwierają nowe ścieżki.
+
+## 2. Bohater
+
+Gitarzysta bez imienia (placeholder: *"The Riffer"*). Porusza się płynnie (przyspieszenie / hamowanie,
+coyote time, buforowanie skoku, zmienna wysokość skoku). Jego broń to gitara emitująca fale dźwiękowe.
+
+## 3. Światy
+
+| # | Świat | Gatunek | BPM | Klimat i mechaniki |
+|---|-------|---------|-----|--------------------|
+| 1 | **Kuźnia Stali** | Klasyczny Heavy Metal / NWOBHM | **120** | Lochy, ściany ze wzmacniaczy, stalowe kraty. Tempo "wejściowe" — uczy podstaw rytmu. |
+| 2 | **Zakład Nr 9** | Industrial / Nu-Metal | **135** | Fabryki, tłoki i prasy poruszające się w rytm, taśmociągi, synkopowane wzory pułapek. |
+| 3 | **Katedra Żałoby** | Gotycki Doom / Symphonic Metal | **85** | Katedry, organy piszczałkowe, powolne ciężkie uderzenia. Okno trafienia węższe — wymaga precyzji. |
+| 4 | **Autostrada Thrashu** | Thrash / Speed Metal | **165** | Szybkie tempo, sekcje "walki z czasem", zapadające się platformy, pościgi. |
+
+Każdy świat ma własny podkład perkusyjny (generowany proceduralnie), paletę oraz bossa,
+którego wzorzec ataków jest zapisany w taktach.
+
+## 4. Mechanika rytmu
+
+### 4.1 Metronom (Rhythm Bar)
+- Na dole ekranu znajduje się wizualny **pasek rytmu** z **centralnym punktem uderzenia**.
+- Znaczniki beatów zjeżdżają z obu stron do środka; w chwili beatu stykają się z punktem uderzenia.
+- Pierwsza ćwierćnuta taktu (downbeat) jest wyróżniona kolorem ognia.
+
+### 4.2 Ocena trafienia
+Gracz może atakować w dowolnym momencie. Każdy atak jest oceniany względem najbliższego beatu:
+
+| Ocena | Okno (domyślnie, 120 BPM) | Efekt |
+|-------|---------------------------|-------|
+| **ON-BEAT** | ±90 ms | **2× obrażeń**, mocniejszy (przesterowany) riff, większa fala, ładuje pasek **Gain** |
+| **OFF-BEAT** | poza oknem | Obrażenia bazowe, czysty dźwięk gitary, brak Gain |
+
+- Okno trafienia jest stałe w milisekundach, ale dla Świata 3 (85 BPM) zawęża się (precyzja),
+  a w Świecie 4 (165 BPM) skaluje się w dół proporcjonalnie, by zachować trudność.
+- **Combo**: kolejne ON-BEAT z rzędu zwiększają mnożnik Gain. OFF-BEAT resetuje combo.
+- Kalibracja opóźnienia audio (offset) w menu opcji.
+
+### 4.3 Gain (przester)
+- Pasek 0–100. Każde ON-BEAT dodaje Gain (bazowo +12, z bonusem za combo).
+- Gain powoli opada, jeśli gracz nie gra w takt.
+- Pełny Gain jest zasobem dla najmocniejszych umiejętności (Full Stack).
+
+## 5. Ekwipunek gitarowy (ulepszenia Metroidvanii)
+
+| Ulepszenie | Działanie | Otwiera |
+|------------|-----------|---------|
+| **Gitara Startowa** (czysty / lekki crunch) | Podstawowe cięcie falą dźwiękową przed bohaterem. | — |
+| **Kostka Distortion / Overdrive** | Naładowany (przytrzymany i puszczony) atak **w rytm** niszczy popękane bariery akustyczne i pancerze wrogów. | Popękane ściany, opancerzeni wrogowie |
+| **Kostka Delay / Echo** | Tworzy dźwiękowy hologram gracza, który trwa **2 takty** i powtarza jego ataki — pozwala wciskać odległe przełączniki. | Zagadki z przełącznikami na odległość / z czasem |
+| **Gitara 7-strunowa + Wah-Wah** | Fala uderzeniowa w dół działająca jak **podwójny skok** (wybicie na fali basu). Wybicie w takt daje wyższy skok. | Wyższe półki, szyby pionowe |
+| **Wzmacniacz Lampowy (Full Stack)** | Po zebraniu **pełnego paska Gain** uwalnia falę uderzeniową na cały ekran. | Bariery "ciszy", fale wrogów, fazy bossów |
+
+## 6. Wrogowie (szkic)
+- **Feedback Wisp** (Ś1) — dryfujący pisk sprzężenia, porusza się co beat.
+- **Ironclad Roadie** (Ś1) — opancerzony; pancerz zdejmuje tylko atak Distortion.
+- **Piston Drone** (Ś2) — atakuje na 2 i 4.
+- **Choir Wraith** (Ś3) — wolne, potężne ataki na downbeat.
+- **Speed Demon** (Ś4) — szybkie serie ósemkowe.
+
+## 7. Sterowanie (domyślne)
+| Akcja | Klawiatura |
+|-------|------------|
+| Ruch | ← → / A D |
+| Skok | Spacja / W / ↑ / Z |
+| Atak (riff) | J / X |
+| Atak naładowany (Distortion) | przytrzymaj J / X i puść w takt |
+| Restart pokoju | R |
+
+## 8. Pętla gry
+Eksploracja → napotkanie bariery → odnalezienie sprzętu → powrót (backtracking) → nowa strefa → boss świata.
+
+## 9. Zakres Vertical Slice (Świat 1, 120 BPM)
+- Jeden pokój testowy: ruch, skok, pasek rytmu zsynchronizowany z perkusją Web Audio.
+- Atak gitarą z oceną OFF-BEAT / ON-BEAT i różnym dźwiękiem.
+- Kostka Distortion do zebrania; popękana ściana po prawej rozbijana naładowanym atakiem w takt.
