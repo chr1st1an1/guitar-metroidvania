@@ -10,24 +10,12 @@
  * scheduled at audio time T is heard when the engine clock reads T, so beat times from
  * the engine can be used directly as audio start times.
  */
+import { DRUM_PATTERN, STEPS_PER_BEAT } from '../core/DrumPattern';
 import type { RhythmEngine } from '../core/RhythmEngine';
 
 /** E-minor pentatonic around the low register (Hz) — used for riff notes. */
 const RIFF_NOTES = [82.41, 98.0, 110.0, 123.47, 146.83, 164.81];
 
-type DrumStep = { kick?: boolean; snare?: boolean; hat?: number; crash?: boolean };
-
-/** One bar of eighth notes: classic heavy-metal backbeat. */
-const DRUM_PATTERN: DrumStep[] = [
-  { kick: true, hat: 0.9 },
-  { hat: 0.5 },
-  { snare: true, hat: 0.8 },
-  { kick: true, hat: 0.5 },
-  { kick: true, hat: 0.9 },
-  { kick: true, hat: 0.5 },
-  { snare: true, hat: 0.8 },
-  { hat: 0.6 },
-];
 
 export class GuitarSynth {
   readonly ctx: AudioContext;
@@ -137,7 +125,7 @@ export class GuitarSynth {
     if (!engine) return;
     const lookahead = 0.12;
     const horizon = this.ctx.currentTime + lookahead;
-    const stepDur = engine.beatDuration / 2;
+    const stepDur = engine.beatDuration / STEPS_PER_BEAT;
     for (;;) {
       const t = engine.beatTime(0) + this.nextStep * stepDur;
       if (t > horizon) break;
@@ -356,6 +344,39 @@ export class GuitarSynth {
     o.connect(g).connect(this.sfxBus);
     o.start(t);
     o.stop(t + 0.1);
+  }
+
+  /** Riff bouncing off armour: inharmonic metallic clang. */
+  playClank(): void {
+    const t = this.ctx.currentTime;
+    for (const [f, v] of [[523, 0.14], [841, 0.1], [1307, 0.07]] as const) {
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'square';
+      o.frequency.value = f;
+      g.gain.setValueAtTime(v, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+      o.connect(g).connect(this.sfxBus);
+      o.start(t);
+      o.stop(t + 0.2);
+    }
+    this.noiseHit(t, 0.05, 0.3, 'highpass', 4000, this.sfxBus);
+  }
+
+  /** Player got hit: a bent, choked string + thump. */
+  playHurt(): void {
+    const t = this.ctx.currentTime;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(330, t);
+    o.frequency.exponentialRampToValueAtTime(80, t + 0.25);
+    g.gain.setValueAtTime(0.25, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+    o.connect(g).connect(this.sfxBus);
+    o.start(t);
+    o.stop(t + 0.3);
+    this.noiseHit(t, 0.12, 0.5, 'lowpass', 700, this.sfxBus);
   }
 
   playThud(): void {

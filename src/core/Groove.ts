@@ -50,6 +50,12 @@ export class Groove {
     }
   }
 
+  /** Getting hit: the combo breaks and some Gain leaks away. */
+  penalize(gainLoss: number): void {
+    this.combo = 0;
+    this.gain = Math.max(0, this.gain - gainLoss);
+  }
+
   /** Spends the whole meter (for Full Stack). Returns true if it was full. */
   spendAll(): boolean {
     if (!this.isGainFull) return false;

@@ -131,6 +131,25 @@ export class RhythmEngine {
     return { judgement, beatIndex: index, offsetMs, time };
   }
 
+  /**
+   * Creates an independent poller for a subdivision of the beat (e.g. 2 = eighth notes).
+   * Each call returns the step indices crossed since the previous call.
+   */
+  createStepPoller(stepsPerBeat: number): () => number[] {
+    let last = Math.floor(this.beatPosition() * stepsPerBeat);
+    return () => {
+      if (!this.running) return [];
+      const cur = Math.floor(this.beatPosition() * stepsPerBeat);
+      const out: number[] = [];
+      if (!Number.isFinite(last)) last = cur;
+      if (cur > last) {
+        for (let s = Math.max(last + 1, cur - 8); s <= cur; s++) if (s >= 0) out.push(s);
+        last = cur;
+      }
+      return out;
+    };
+  }
+
   /** Returns the beats crossed since the previous poll (call once per frame). */
   pollBeats(time = this.clock()): number[] {
     if (!this.running) return [];

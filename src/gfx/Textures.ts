@@ -482,9 +482,107 @@ function background(scene: Phaser.Scene): void {
   });
 }
 
+// ------------------------------------------------------------------ metronome knight
+
+export const KNIGHT_FRAMES = ['idle', 'step', 'windup', 'strike', 'stagger'] as const;
+export type KnightFrame = (typeof KNIGHT_FRAMES)[number];
+/** Frame size and the x of the body's centre inside the frame (frames are wider for the sword). */
+export const KNIGHT_FRAME = { w: 32, h: 28, bodyX: 12 } as const;
+
+type Part = [x: number, y: number, w: number, h: number, color: number];
+
+function knightParts(pose: KnightFrame): Part[] {
+  const P = PALETTE;
+  const sag = pose === 'stagger' ? 1 : 0;
+  const parts: Part[] = [];
+  // legs + boots
+  if (pose === 'step' || pose === 'strike') {
+    parts.push([6, 21, 4, 5, P.steel], [15, 21, 4, 5, P.steel], [5, 26, 5, 2, P.gunmetal], [15, 26, 5, 2, P.gunmetal]);
+  } else {
+    parts.push([8, 21, 4, 5, P.steel], [13, 21, 4, 5, P.steel], [7, 26, 5, 2, P.gunmetal], [13, 26, 5, 2, P.gunmetal]);
+  }
+  // torso, tabard, belt
+  parts.push([7, 12 + sag, 11, 9 - sag, P.steel]);
+  parts.push([10, 13 + sag, 5, 8 - sag, P.purple], [12, 13 + sag, 1, 8 - sag, P.purpleLight]);
+  parts.push([7, 18, 11, 1, P.black], [12, 18, 1, 1, P.gold]);
+  // pauldrons
+  parts.push([5, 11 + sag, 4, 3, P.steelLight], [16, 11 + sag, 4, 3, P.steelLight]);
+  // metronome-pyramid helmet
+  for (let y = 1; y <= 10; y++) {
+    const half = Math.floor((y - 1) * 0.5) + 1;
+    parts.push([12 - half, y + sag * 2, half * 2 + 1, 1, P.steel]);
+  }
+  parts.push([9, 7 + sag * 2, 8, 1, P.black], [15, 7 + sag * 2, 1, 1, P.fire], [14, 7 + sag * 2, 1, 1, P.fireLight]);
+  // arm + sword per pose
+  switch (pose) {
+    case 'idle':
+    case 'step':
+      parts.push([17, 13, 3, 4, P.steel], [20, 3, 2, 12, P.chrome], [18, 15, 6, 1, P.gold], [20, 16, 2, 3, P.coal]);
+      break;
+    case 'windup':
+      parts.push([16, 6, 3, 7, P.steel], [1, 3, 16, 2, P.chrome], [17, 1, 1, 6, P.gold], [18, 3, 3, 2, P.coal]);
+      break;
+    case 'strike':
+      parts.push([17, 14, 5, 2, P.steel], [22, 11, 1, 8, P.gold], [23, 14, 8, 2, P.chrome], [31, 15, 1, 1, P.chrome]);
+      break;
+    case 'stagger':
+      parts.push([17, 15, 3, 4, P.steel], [20, 18, 2, 9, P.chrome], [18, 17, 6, 1, P.gold]);
+      break;
+  }
+  return parts;
+}
+
+function knightSheet(scene: Phaser.Scene): void {
+  const { w, h } = KNIGHT_FRAME;
+  const tex = canvasTexture(scene, 'knight', w * KNIGHT_FRAMES.length, h, (ctx) => {
+    KNIGHT_FRAMES.forEach((pose, i) => {
+      const parts = knightParts(pose);
+      // Pass 1: 1px black outline around every part; pass 2: fills.
+      for (const [x, y, pw, ph] of parts) px(ctx, i * w + x - 1, y - 1, pw + 2, ph + 2, PALETTE.black);
+      for (const [x, y, pw, ph, c] of parts) px(ctx, i * w + x, y, pw, ph, c);
+      // helmet highlight on the left edge
+      for (let y = 2; y <= 10; y++) {
+        const half = Math.floor((y - 1) * 0.5) + 1;
+        px(ctx, i * w + 12 - half, y + (pose === 'stagger' ? 2 : 0), 1, 1, PALETTE.steelLight);
+      }
+    });
+  });
+  KNIGHT_FRAMES.forEach((name, i) => tex.add(name, 0, i * w, 0, w, h));
+
+  // Kite shield with a metronome emblem.
+  canvasTexture(scene, 'knight-shield', 9, 16, (ctx) => {
+    paint(ctx, [
+      'KKKKKKKKK',
+      'KLLLLLLSK',
+      'KLSSQSSdK',
+      'KLSSQSSdK',
+      'KLSQQQSdK',
+      'KLSQYQSdK',
+      'KLSQQQSdK',
+      'KLSSSSSdK',
+      'KLSPPPSdK',
+      '.KSSSSSdK',
+      '.KLSSSdK.',
+      '..KSSSdK.',
+      '..KLSdK..',
+      '...KSK...',
+      '...KdK...',
+      '....K....',
+    ]);
+  });
+
+  // The metronome rod on top of the helmet (pivot at the bottom).
+  canvasTexture(scene, 'pendulum', 3, 12, (ctx) => {
+    px(ctx, 1, 0, 1, 12, PALETTE.chrome);
+    px(ctx, 0, 3, 3, 3, PALETTE.gold);
+    px(ctx, 0, 5, 3, 1, PALETTE.fireDark);
+  });
+}
+
 /** Generates every placeholder texture. Call once from BootScene. */
 export function generateTextures(scene: Phaser.Scene): void {
   heroSheet(scene);
+  knightSheet(scene);
   tileset(scene);
   props(scene);
   fx(scene);
