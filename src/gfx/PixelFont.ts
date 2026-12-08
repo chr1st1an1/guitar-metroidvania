@@ -1,6 +1,6 @@
 /**
  * Procedural 5x7 bitmap font (classic HD44780-style glyphs), baked into a
- * RetroFont texture with a 1px drop shadow so it stays crisp at 480x270.
+ * RetroFont texture with a 1px drop shadow so it stays crisp at the low internal resolution.
  */
 import Phaser from 'phaser';
 

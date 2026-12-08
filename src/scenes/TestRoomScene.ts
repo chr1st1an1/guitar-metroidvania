@@ -306,6 +306,7 @@ export class TestRoomScene extends Phaser.Scene {
     this.groove.update(dt);
     this.hintCooldown = Math.max(0, this.hintCooldown - dt);
     this.bg.tilePositionX = Math.round(this.cameras.main.scrollX * 0.3);
+    this.bg.tilePositionY = Math.round(this.cameras.main.scrollY * 0.3);
     this.hud.update(dt);
     this.bar.update(dt);
 
@@ -683,7 +684,7 @@ export class TestRoomScene extends Phaser.Scene {
   }
 
   private banner(title: string, subtitle: string, tint: number, duration = 3200): void {
-    const cy = 70;
+    const cy = Math.round(GAME_HEIGHT * 0.26);
     const band = this.add.rectangle(GAME_WIDTH / 2, cy, GAME_WIDTH, 34, PALETTE.black, 0.85).setScrollFactor(0).setDepth(90);
     const a = pixelText(this, GAME_WIDTH / 2, cy - 7, title, tint).setOrigin(0.5).setScale(2).setScrollFactor(0).setDepth(91);
     const b = pixelText(this, GAME_WIDTH / 2, cy + 10, subtitle, PALETTE.chrome).setOrigin(0.5).setScrollFactor(0).setDepth(91);

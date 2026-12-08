@@ -2,7 +2,8 @@
 
 ## Stack
 - **TypeScript** (strict) + **Vite** + **Phaser 3**.
-- Konfiguracja Phasera: `pixelArt: true` (ostre piksele 16-bit), rozdzielczość wewnętrzna 480×270,
+- Konfiguracja Phasera: `pixelArt: true` (ostre piksele 16-bit), rozdzielczość wewnętrzna 384×216 (`GAME_WIDTH/GAME_HEIGHT` w `src/config.ts`;
+  przybliżenie kamery zmieniaj tą rozdzielczością, nie zoomem kamery),
   skalowanie `Phaser.Scale.FIT` — nie włączaj antyaliasingu ani wygładzania tekstur.
 - Fizyka: Phaser Arcade Physics.
 
