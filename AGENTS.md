@@ -34,6 +34,7 @@ src/
     DrumPattern.ts        # wzór perkusji (dane) — wspólny dla syntezatora i wrogów ruszających się na stopę
     MetronomeKnight.ts    # logika Metronom-Rycerza (decyzje na każde uderzenie stopy, tarcza, HP)
     AttackGate.ts         # anty-mash: cooldown jeden atak na beat, zacięcie gitary po pudle
+    Health.ts             # punkty życia (gracz)
   audio/
     GuitarSynth.ts        # Web Audio API: perkusja + syntetyczna gitara (Karplus-Strong + WaveShaper)
   data/
@@ -50,7 +51,7 @@ src/
     TestRoomScene.ts      # pokój testowy (Świat 1)
     view.ts               # zoom kamer (RENDER_SCALE) i pin() dla elementów przypiętych do ekranu
     ui/RhythmBar.ts       # metronom na dole ekranu (tylko odczyt RhythmEngine)
-    ui/Hud.ts             # Gain, combo, sloty ekwipunku
+    ui/Hud.ts             # pasek HP, Gain, combo, sloty ekwipunku
 ```
 
 ### Zasady

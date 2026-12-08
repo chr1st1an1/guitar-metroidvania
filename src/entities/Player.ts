@@ -24,6 +24,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private stun = 0;
   private invuln = 0;
   private look: HeroLook | null = null;
+  /** While dead the hero ignores input and just falls/slides. */
+  dead = false;
   onLand?: (impactSpeed: number) => void;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
@@ -65,6 +67,16 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return true;
   }
 
+  /** Brings the hero back at (x, y) with a grace period of invulnerability. */
+  respawn(x: number, y: number, invulnSec: number): void {
+    this.dead = false;
+    this.arcadeBody.reset(x, y);
+    this.stun = 0;
+    this.invuln = invulnSec;
+    this.clearTint();
+    this.setAlpha(1);
+  }
+
   strikePose(): void {
     this.attackPose = PLAYER.attackPoseSec;
   }
@@ -79,13 +91,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.invuln = Math.max(0, this.invuln - dt);
     this.stun = Math.max(0, this.stun - dt);
     // Blink while invulnerable.
-    this.setAlpha(this.invuln > 0 && Math.floor(this.invuln * 20) % 2 === 0 ? 0.35 : 1);
-    if (this.stun > 0) input = { dir: 0, jumpPressed: false, jumpHeld: false };
+    if (!this.dead) this.setAlpha(this.invuln > 0 && Math.floor(this.invuln * 20) % 2 === 0 ? 0.35 : 1);
+    if (this.stun > 0 || this.dead) input = { dir: 0, jumpPressed: false, jumpHeld: false };
 
     // --- horizontal: accelerate toward target speed, drag to stop
     let vx = body.velocity.x;
-    if (this.stun > 0) {
-      // Knockback: keep momentum, no control.
+    if (this.stun > 0 || this.dead) {
+      // Knockback / dead: keep momentum, no control (drag still slows a dead hero down).
+      if (this.dead && grounded) vx = approach(vx, 0, PLAYER.dragGround * dt);
     } else if (input.dir !== 0) {
       const accel = grounded ? PLAYER.accelGround : PLAYER.accelAir;
       const target = input.dir * PLAYER.maxSpeed;

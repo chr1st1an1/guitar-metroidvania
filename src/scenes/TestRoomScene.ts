@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
-import { COMBAT, GAIN, GAME_HEIGHT, GAME_WIDTH, HURT, KNIGHT, PALETTE, PLAYER, RHYTHM, TILE, WORLD1 } from '../config';
+import { COMBAT, GAIN, GAME_HEIGHT, GAME_WIDTH, HURT, KNIGHT, PALETTE, PLAYER, PLAYER_HEALTH, RHYTHM, TILE, WORLD1 } from '../config';
 import { getSynth, type GuitarSynth } from '../audio/GuitarSynth';
 import { AttackGate } from '../core/AttackGate';
 import { STEPS_PER_BEAT, isKickStep } from '../core/DrumPattern';
 import { Groove } from '../core/Groove';
+import { Health } from '../core/Health';
 import { RhythmEngine, type HitResult } from '../core/RhythmEngine';
 import { TEST_ROOM, TEST_ROOM_SIGNS } from '../data/testRoom';
 import { Knight } from '../entities/Knight';
@@ -71,6 +72,8 @@ export class TestRoomScene extends Phaser.Scene {
   private hintCooldown = 0;
   private knights: Knight[] = [];
   private attackGate!: AttackGate;
+  private health!: Health;
+  private spawnPoint = { x: 0, y: 0 };
   private deadClickCooldown = 0;
   private pollKickSteps: () => number[] = () => [];
   private bannerItems: Phaser.GameObjects.GameObject[] = [];
@@ -90,6 +93,7 @@ export class TestRoomScene extends Phaser.Scene {
     });
     this.synth.setUserOffsetMs(RHYTHM.audioOffsetMs);
     this.groove = new Groove(GAIN);
+    this.health = new Health(PLAYER_HEALTH.max);
     this.attackGate = new AttackGate(this.engine, { jamSec: COMBAT.offBeatJamSec });
 
     const worldW = TEST_ROOM[0].length * TILE;
@@ -110,7 +114,7 @@ export class TestRoomScene extends Phaser.Scene {
     cam.startFollow(this.player, true, 0.12, 0.12, 0, 20);
     cam.fadeIn(300, 7, 6, 10);
 
-    this.hud = new Hud(this, this.engine, this.groove, WORLD1.name);
+    this.hud = new Hud(this, this.engine, this.groove, this.health, WORLD1.name);
     this.bar = new RhythmBar(this, this.engine);
 
     this.engine.start(RHYTHM.leadInSec);
@@ -215,6 +219,7 @@ export class TestRoomScene extends Phaser.Scene {
       pixelText(this, s.col * TILE, s.row * TILE, s.text, PALETTE.steel).setDepth(6).setAlpha(0.85);
     }
 
+    this.spawnPoint = spawn;
     this.player = new Player(this, spawn.x, spawn.y);
     this.player.setDepth(30);
     this.player.onLand = (vy) => {
@@ -247,7 +252,7 @@ export class TestRoomScene extends Phaser.Scene {
       this.physics.add.overlap(this.waves, k.sprite, (a, b) =>
         this.waveHitsKnight((a === k.sprite ? b : a) as Phaser.Physics.Arcade.Image, k),
       );
-      this.physics.add.overlap(this.player, k.sprite, () => this.hurtPlayer(k.x, 'CLANG!'));
+      this.physics.add.overlap(this.player, k.sprite, () => this.hurtPlayer(k.x, 'CLANG!', KNIGHT.contactDamage));
     }
     this.physics.add.overlap(this.waves, this.dummies, (w, d) =>
       this.waveHitsDummy(w as Phaser.Physics.Arcade.Image, d as Phaser.Physics.Arcade.Sprite),
@@ -374,7 +379,7 @@ export class TestRoomScene extends Phaser.Scene {
     for (const k of this.knights) {
       k.update(dt, pos);
       const zone = k.strikeZone;
-      if (zone && Phaser.Geom.Intersects.RectangleToRectangle(zone, playerRect)) this.hurtPlayer(k.x, 'SLASHED!');
+      if (zone && Phaser.Geom.Intersects.RectangleToRectangle(zone, playerRect)) this.hurtPlayer(k.x, 'SLASHED!', KNIGHT.strikeDamage);
     }
   }
 
@@ -440,13 +445,46 @@ export class TestRoomScene extends Phaser.Scene {
     }
   }
 
-  private hurtPlayer(fromX: number, label: string): void {
-    if (!this.player.hurt(fromX)) return;
+  private hurtPlayer(fromX: number, label: string, damage: number): void {
+    if (this.player.dead || !this.player.hurt(fromX)) return;
+    const taken = this.health.damage(damage);
     this.groove.penalize(HURT.gainLoss);
     this.synth.playHurt();
+    this.hud.flashHealth();
     this.cameras.main.shake(120, 0.006);
-    this.floatText(this.player.x, this.player.y - this.player.heightPx - 6, label, PALETTE.blood);
+    this.player.setTintFill(0xffffff);
+    this.time.delayedCall(70, () => this.player.active && !this.player.dead && this.player.clearTint());
+    const top = this.player.y - this.player.heightPx;
+    this.floatText(this.player.x, top - 6, label, PALETTE.blood);
+    this.floatText(this.player.x + this.player.facing * -14, top + 6, `-${taken}`, PALETTE.blood, 2);
     this.chargeStart = null;
+    if (this.health.isDead) this.killPlayer();
+  }
+
+  /** HP reached zero: the hero collapses, then respawns at the room's spawn point (room progress is kept). */
+  private killPlayer(): void {
+    const p = this.player;
+    p.dead = true;
+    this.chargeStart = null;
+    this.attackQueue = [];
+    this.groove.penalize(GAIN.max);
+    this.synth.playDistorted(41.2, true); // dive-bombed low chord
+    p.setTint(PALETTE.blood);
+    this.tweens.add({ targets: p, alpha: 0.25, duration: 700 });
+    this.sparks(p.x, p.y - p.heightPx / 2, PALETTE.blood, 18, 110);
+    this.cameras.main.shake(300, 0.01);
+    this.banner('WIPED OUT!', 'RESPAWNING...', PALETTE.blood, PLAYER_HEALTH.respawnDelaySec * 1000);
+    this.time.delayedCall(PLAYER_HEALTH.respawnDelaySec * 1000 - 300, () => this.cameras.main.fadeOut(300, 7, 6, 10));
+    this.time.delayedCall(PLAYER_HEALTH.respawnDelaySec * 1000, () => this.respawnPlayer());
+  }
+
+  private respawnPlayer(): void {
+    this.tweens.killTweensOf(this.player);
+    this.health.reset();
+    this.hud.flashHealth();
+    this.player.respawn(this.spawnPoint.x, this.spawnPoint.y, PLAYER_HEALTH.respawnInvulnSec);
+    this.attackGate.reset();
+    this.cameras.main.fadeIn(300, 7, 6, 10);
   }
 
   // ------------------------------------------------------------------ combat
@@ -454,6 +492,7 @@ export class TestRoomScene extends Phaser.Scene {
   private processAttacks(): void {
     while (this.attackQueue.length) {
       const ev = this.attackQueue.shift()!;
+      if (this.player.dead) continue;
       if (ev.type === 'down') {
         // Anti-hold: only the key-down edge attacks (auto-repeat is filtered in onKeyDown).
         if (this.attackHeld) continue;

@@ -67,6 +67,15 @@ Dodatkowo:
 - Gain powoli opada, jeśli gracz nie gra w takt.
 - Pełny Gain jest zasobem dla najmocniejszych umiejętności (Full Stack).
 
+## 4.4 Zdrowie bohatera
+- **100 HP**, pasek w lewym górnym rogu HUD (nad paskiem Gain). Po trafieniu pasek błyska, a jasny segment pokazuje
+  właśnie utracone punkty i powoli znika; poniżej 30% pasek pulsuje.
+- Obrażenia (Metronom-Rycerz): **dotyk 10**, **cios mieczem 25**. Każde trafienie: odrzut, chwilowa nietykalność
+  (bohater miga), przerwane combo i −20 Gain; nad głową liczba utraconych punktów.
+- **Śmierć** (0 HP): bohater pada, cały Gain przepada, napis "WIPED OUT!", po 1,6 s odrodzenie w punkcie startowym
+  pokoju z pełnym HP i 1,5 s nietykalności. Postęp w pokoju (zebrane przedmioty, rozbite bariery, pokonani wrogowie) zostaje.
+- Leczenie: na razie brak (planowane źródła: znajdźki / Full Stack).
+
 ## 5. Ekwipunek gitarowy (ulepszenia Metroidvanii)
 
 | Ulepszenie | Działanie | Otwiera |

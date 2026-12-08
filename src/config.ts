@@ -134,6 +134,19 @@ export const KNIGHT = {
   strikeReach: 28,
   strikeActiveSec: 0.15,
   gainReward: 30,
+  /** Damage dealt to the player: touching the knight / its sword strike. */
+  contactDamage: 10,
+  strikeDamage: 25,
+};
+
+export const PLAYER_HEALTH = {
+  max: 100,
+  /** Below this ratio the HP bar pulses as a warning. */
+  lowRatio: 0.3,
+  /** Time between dying and respawning at the room's spawn point. */
+  respawnDelaySec: 1.6,
+  /** Grace period after respawning. */
+  respawnInvulnSec: 1.5,
 };
 
 export const HURT = {
