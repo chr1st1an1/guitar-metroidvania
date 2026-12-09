@@ -89,7 +89,8 @@ func update_scroll(scroll_x: float) -> void:
 		var period := span / sc
 		var wrapped := fposmod(tile_position_x, period)
 		# Snap to whole screen pixels so the scaled art never shimmers.
-		var shift := roundf(wrapped * l.screen_scale) / l.screen_scale
+		var screen_scale: float = l.screen_scale
+		var shift := roundf(wrapped * screen_scale) / screen_scale
 		var copies: Array = l.copies
 		for i in copies.size():
 			copies[i].position.x = -shift * sc + i * span
