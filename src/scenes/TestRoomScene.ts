@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { COMBAT, CRAWLER, GAIN, GAME_HEIGHT, GAME_WIDTH, HURT, KNIGHT, PALETTE, PLAYER, PLAYER_HEALTH, RHYTHM, TILE, WORLD1 } from '../config';
+import { CAMERA, COMBAT, CRAWLER, GAIN, GAME_HEIGHT, GAME_WIDTH, HURT, KNIGHT, PALETTE, PLAYER, PLAYER_HEALTH, RHYTHM, TILE, WORLD1 } from '../config';
 import { getSynth, type GuitarSynth } from '../audio/GuitarSynth';
 import { AttackGate } from '../core/AttackGate';
 import { STEPS_PER_BEAT, isKickStep, isSnareStep } from '../core/DrumPattern';
@@ -115,7 +115,7 @@ export class TestRoomScene extends Phaser.Scene {
     const cam = this.cameras.main;
     cam.setBounds(0, 0, worldW, worldH);
     setupCamera(cam);
-    cam.startFollow(this.player, true, 0.12, 0.12, 0, 20);
+    cam.startFollow(this.player, true, CAMERA.lerpX, CAMERA.lerpY, 0, CAMERA.offsetY);
     cam.fadeIn(300, 7, 6, 10);
 
     this.hud = new Hud(this, this.engine, this.groove, this.health, WORLD1.name);

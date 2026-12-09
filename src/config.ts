@@ -103,6 +103,18 @@ export const HERO_ART = {
   fallbackBody: { w: 8, h: 21 },
 };
 
+/**
+ * Camera follow. Horizontal lerp must stay 1: the camera scroll and the hero are rounded to whole
+ * pixels independently, so a lagging (lerped) camera makes the running hero jitter back and forth
+ * by a pixel every frame, which reads as a blurred run animation. Locked, the hero keeps a fixed
+ * screen position while running. Vertical smoothing is fine (jumps are short).
+ */
+export const CAMERA = {
+  lerpX: 1,
+  lerpY: 0.12,
+  offsetY: 20,
+};
+
 export const PLAYER = {
   maxSpeed: 150,
   accelGround: 1400,

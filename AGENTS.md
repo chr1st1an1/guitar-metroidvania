@@ -6,6 +6,8 @@
   (`GAME_WIDTH/GAME_HEIGHT` w `src/config.ts`), renderowany w skali całkowitej `RENDER_SCALE` = 2 (bazowa rozdzielczość ekranu 640×360 = płótno,
   kamery z zoomem 2×). Kafle 16 px wyświetlają się jako bloki 2×2, a PNG bohatera (64 px) 1:1.
   Przybliżenie zmieniaj przez `GAME_WIDTH/GAME_HEIGHT`; zoom kamery tylko całkowity, przez `setupCamera`.
+  Kamera w poziomie trzyma bohatera sztywno (`CAMERA.lerpX = 1`) — wygładzony lerp przy zaokrąglaniu pikseli
+  powoduje drganie bohatera o piksel co klatkę (rozmyta animacja biegu).
   Obiekty przypięte do ekranu (HUD) twórz przez `pin()` z `src/scenes/view.ts` — samo `setScrollFactor(0)`
   przy zoomie przesuwa je poza ekran,
   skalowanie płótna tylko całkowite w fizycznych pikselach (`src/screen.ts`, z uwzględnieniem `devicePixelRatio`;
