@@ -60,6 +60,7 @@ src/
     view.ts               # zoom kamer (RENDER_SCALE) i pin() dla elementów przypiętych do ekranu
     ui/RhythmBar.ts       # metronom na dole ekranu (tylko odczyt RhythmEngine)
     ui/Hud.ts             # pasek HP, Gain, combo, sloty ekwipunku
+    ui/KeyDebug.ts        # F2: lista klawiszy trzymanych wg zdarzeń DOM (diagnoza ghostingu klawiatury)
 ```
 
 ### Zasady

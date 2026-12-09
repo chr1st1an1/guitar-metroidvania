@@ -15,6 +15,7 @@ import { pixelText } from '../gfx/PixelFont';
 import { ParallaxBackground } from '../gfx/Parallax';
 import { Hud } from './ui/Hud';
 import { pin, setupCamera } from './view';
+import { KeyDebug } from './ui/KeyDebug';
 import { RhythmBar } from './ui/RhythmBar';
 
 type WaveKind = 'clean' | 'beat' | 'charged';
@@ -125,6 +126,7 @@ export class TestRoomScene extends Phaser.Scene {
 
     this.hud = new Hud(this, this.engine, this.groove, this.health, WORLD1.name);
     this.bar = new RhythmBar(this, this.engine);
+    new KeyDebug(this);
 
     this.engine.start(RHYTHM.leadInSec);
     this.pollDrumSteps = this.engine.createStepPoller(STEPS_PER_BEAT);
