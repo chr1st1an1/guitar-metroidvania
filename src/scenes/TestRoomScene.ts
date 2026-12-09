@@ -11,6 +11,7 @@ import { Knight } from '../entities/Knight';
 import { Player } from '../entities/Player';
 import { TILES } from '../gfx/Textures';
 import { pixelText } from '../gfx/PixelFont';
+import { ParallaxBackground } from '../gfx/Parallax';
 import { Hud } from './ui/Hud';
 import { pin, setupCamera } from './view';
 import { RhythmBar } from './ui/RhythmBar';
@@ -42,7 +43,7 @@ export class TestRoomScene extends Phaser.Scene {
   private groove!: Groove;
   private player!: Player;
   private layer!: Phaser.Tilemaps.TilemapLayer;
-  private bg!: Phaser.GameObjects.TileSprite;
+  private bg!: ParallaxBackground;
   private waves!: Phaser.Physics.Arcade.Group;
   private cracked!: Phaser.Physics.Arcade.StaticGroup;
   private dummies!: Phaser.Physics.Arcade.StaticGroup;
@@ -100,7 +101,7 @@ export class TestRoomScene extends Phaser.Scene {
     const worldH = TEST_ROOM.length * TILE;
     this.physics.world.setBounds(0, 0, worldW, worldH);
 
-    this.bg = pin(this.add.tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, 'bg').setOrigin(0)).setDepth(0);
+    this.bg = new ParallaxBackground(this);
     this.buildTilemap();
     this.buildObjects();
 
@@ -318,9 +319,7 @@ export class TestRoomScene extends Phaser.Scene {
 
     this.groove.update(dt);
     this.hintCooldown = Math.max(0, this.hintCooldown - dt);
-    const view = this.cameras.main.worldView;
-    this.bg.tilePositionX = Math.round(view.x * 0.3);
-    this.bg.tilePositionY = Math.round(view.y * 0.3);
+    this.bg.update(this.cameras.main);
     this.hud.update(dt);
     this.bar.update(dt);
 

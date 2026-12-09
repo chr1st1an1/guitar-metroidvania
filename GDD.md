@@ -9,8 +9,9 @@ podgatunek ciężkiej muzyki. Świat "gra" w swoim tempie — tłoki, wahadła, 
 poruszają się w takt. Gracz może walczyć w dowolnym momencie, ale prawdziwa siła przychodzi
 dopiero wtedy, gdy zgra się z rytmem.
 
-**Styl wizualny:** 16-bitowy pixel art (rozdzielczość renderowania 768×432: bohater 64 px, świat z kafli 16 px w skali 2×; obraz skalowany do okna
+**Styl wizualny:** 16-bitowy pixel art (bazowa rozdzielczość 640×360: bohater 64 px, świat z kafli 16 px w skali 2×; obraz skalowany do okna
 bez wygładzania). Ciemna, metalowa paleta: czerń, stal, purpura, ogień.
+Tło: 3 warstwy paralaksy (niebo 0.1, odległe ruiny 0.25, bliski plan z łańcuchami 0.75), zapętlone w poziomie.
 
 **Filary designu:**
 1. **Rytm jest mocą, nie przymusem** — gra nigdy nie blokuje akcji poza taktem; nagradza za trafienie w takt.

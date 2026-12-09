@@ -2,10 +2,10 @@
 
 /**
  * Visible area in world units (16:9). Smaller = camera closer to the action.
- * 384x216 is 1.25x closer than the original 480x270.
+ * 320x180 world units x RENDER_SCALE 2 = base screen resolution 640x360 px.
  */
-export const GAME_WIDTH = 384;
-export const GAME_HEIGHT = 216;
+export const GAME_WIDTH = 320;
+export const GAME_HEIGHT = 180;
 
 /**
  * Integer render scale: the canvas is GAME_WIDTH*RENDER_SCALE wide and cameras zoom by it.
@@ -13,7 +13,37 @@ export const GAME_HEIGHT = 216;
  * 1/RENDER_SCALE in world units, render 1:1 with full detail. Keep it an integer.
  */
 export const RENDER_SCALE = 2;
+/** Base screen resolution in real pixels (the canvas size): 640x360. */
+export const SCREEN_WIDTH = GAME_WIDTH * RENDER_SCALE;
+export const SCREEN_HEIGHT = GAME_HEIGHT * RENDER_SCALE;
 export const TILE = 16;
+
+/**
+ * Parallax background layers, back to front. Engine-neutral data — the same values map 1:1
+ * onto Godot 4 `Parallax2D` nodes:
+ *   file        -> Sprite2D.texture ("res://assets/bg_layer/<file>")
+ *   scrollFactor-> Parallax2D.scroll_scale = Vector2(scrollFactor, 0)  (0 = fixed, 1 = moves with the world)
+ *   depth       -> Parallax2D.z_index (behind tiles/hero, which sit at depth >= 0)
+ * Seamless horizontal looping = Parallax2D.repeat_size.x = texture width * scale.
+ */
+export const PARALLAX_LAYERS = [
+  { key: 'bg_layer_1_sky', file: 'bg_layer_1_sky.png', scrollFactor: 0.1, depth: -40 },
+  { key: 'bg_layer_2_far', file: 'bg_layer_2_far.png', scrollFactor: 0.25, depth: -25 },
+  { key: 'bg_layer_3_near', file: 'bg_layer_3_near.png', scrollFactor: 0.75, depth: -10 },
+] as const;
+export type ParallaxLayerDef = (typeof PARALLAX_LAYERS)[number];
+export const PARALLAX_DIR = 'assets/bg_layer/';
+
+/** Placeholder palette for missing background layers (Blasphemous-like: void, rust, gold, blood). */
+export const PARALLAX_PLACEHOLDER = {
+  void: 0x0b090c,
+  rust: 0x4d2018,
+  gold: 0xb58f45,
+  blood: 0x8c1424,
+  /** Placeholder textures are drawn at 320x180 so they scale x2 to the 640x360 screen. */
+  width: 320,
+  height: 180,
+} as const;
 
 /** Dark metal palette: black, steel, purple, fire. */
 export const PALETTE = {

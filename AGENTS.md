@@ -2,8 +2,8 @@
 
 ## Stack
 - **TypeScript** (strict) + **Vite** + **Phaser 3**.
-- Konfiguracja Phasera: `pixelArt: true` (ostre piksele 16-bit), widoczny obszar świata 384×216 jednostek
-  (`GAME_WIDTH/GAME_HEIGHT` w `src/config.ts`), renderowany w skali całkowitej `RENDER_SCALE` = 2 (płótno 768×432,
+- Konfiguracja Phasera: `pixelArt: true` (ostre piksele 16-bit), widoczny obszar świata 320×180 jednostek
+  (`GAME_WIDTH/GAME_HEIGHT` w `src/config.ts`), renderowany w skali całkowitej `RENDER_SCALE` = 2 (bazowa rozdzielczość ekranu 640×360 = płótno,
   kamery z zoomem 2×). Kafle 16 px wyświetlają się jako bloki 2×2, a PNG bohatera (64 px) 1:1.
   Przybliżenie zmieniaj przez `GAME_WIDTH/GAME_HEIGHT`; zoom kamery tylko całkowity, przez `setupCamera`.
   Obiekty przypięte do ekranu (HUD) twórz przez `pin()` z `src/scenes/view.ts` — samo `setScrollFactor(0)`
@@ -24,6 +24,7 @@ npm run build     # tsc --noEmit + vite build
 public/
   assets/                 # grafiki PNG (serwowane jako /assets/...): hero_idle, hero_run, hero_jump (opc.), hero_attack
     hero_run_annimation/  # klatki animacji biegu (dowolne nazwy, odtwarzane w kolejności naturalnej)
+    bg_layer/             # tło paralaksy: bg_layer_1_sky.png, bg_layer_2_far.png, bg_layer_3_near.png
 vite.config.ts            # plugin `virtual:hero-assets`: lista PNG bohatera generowana w czasie budowania
 src/
   main.ts                 # konfiguracja Phaser.Game
@@ -46,6 +47,7 @@ src/
     Textures.ts           # proceduralne generowanie sprite'ów pixel art
     PixelFont.ts          # proceduralny font bitmapowy 5x7
     HeroSprites.ts        # PNG bohatera: pozy + animacja biegu, linia stóp, łańcuch fallbacków do sprite'a proceduralnego
+    Parallax.ts           # 3-warstwowe tło paralaksy (TileSprite) + zastępcze tekstury przy braku PNG
   scenes/
     BootScene.ts          # generowanie tekstur, ekran "kliknij aby zacząć" (odblokowanie AudioContext)
     TestRoomScene.ts      # pokój testowy (Świat 1)
@@ -70,6 +72,10 @@ src/
    listuje katalogów, więc pliki wykrywa plugin w `vite.config.ts` — nowe klatki wystarczy wrzucić do folderu.
    Kotwica postaci to linia stóp mierzona z przezroczystości obrazka, nie dolna krawędź pliku.
    Proceduralny sprite zostaje jako ostatni fallback, gdy plików brak lub się nie wczytają.
+   Drugi wyjątek: tło paralaksy z `public/assets/bg_layer/` (3 warstwy, dane w `PARALLAX_LAYERS` w `config.ts`:
+   plik, `scrollFactor`, `depth` — te same wartości przenosi się do Godot 4 `Parallax2D`). Skala warstwy to
+   najmniejsza całkowita wielokrotność pokrywająca ekran 640×360 (320×180 → 2×, 640×360 → 1×, nadmiar przycinany
+   od góry); `tilePositionX = scrollX * scrollFactor / scaleX`. Brakujący plik → tekstura zastępcza z `loaderror`.
    Każdy nowy plik graficzny ładuj w `preload()`, z filtrem NEAREST i z fallbackiem. Innych plików graficznych
    nie dodawaj, dopóki nie zostanie to uzgodnione.
 5. **Wrogowie w rytmie:** logikę wroga trzymaj w `src/core/` jako klasę bez Phasera, wywoływaną zdarzeniami
