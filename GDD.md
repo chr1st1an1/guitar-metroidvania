@@ -95,15 +95,24 @@ Dodatkowo:
   synkopowany, ale w pełni przewidywalny ze słuchu.
 - **Hełm-metronom:** wahadło na hełmie wychyla się do skrajnej pozycji dokładnie na każdy beat — to wskazówka rytmu.
 - **Zachowanie:** patroluje swój odcinek podłogi (do 6 kafli w każdą stronę); gdy gracz jest blisko na tym samym
-  poziomie, odwraca się do niego. W zasięgu ciosu robi **zamach** (jedno uderzenie stopy, czytelny telegraf),
-  a przy następnym uderzeniu stopy **tnie** mieczem przed sobą.
+  poziomie, odwraca się do niego i podchodzi szybszym krokiem (12 px zamiast 8). W zasięgu ciosu robi **zamach**
+  (jedno uderzenie stopy, czytelny telegraf), po czym **tnie dwa razy** — na dwóch kolejnych uderzeniach stopy
+  (drugie cięcie tylko, jeśli gracz wciąż jest w zasięgu). Rytm ataku: zamach–cios–cios, ok. 2,7 ciosu na takt
+  (wcześniej 2).
 - **Tarcza:** blokuje każdy atak (OFF-BEAT, ON-BEAT, naładowany poza rytmem). Rozbija ją **wyłącznie
   naładowany atak z kostką Distortion trafiony ON-BEAT**. Po rozbiciu rycerz jest oszołomiony przez 4 uderzenia stopy
   i przyjmuje normalne obrażenia (30 HP).
 - **Kontakt i cios:** odrzucają gracza, przerywają combo i zabierają 20 Gain; po trafieniu gracz jest chwilowo nietykalny.
 - Pokonanie daje +30 Gain.
 
-### 6.2 Szkice
+### 6.2 Werblowy Pełzacz (Snare Crawler, Ś1) — zaimplementowany
+- Mały pancerzyk-werbel na pajęczych nóżkach. **Rusza się tylko na werbel** (beaty 2 i 4) — przeciwieństwo
+  rycerza, który chodzi na stopę. Na każdy werbel skacze o jeden kafel: patroluje (do 3 kafli w każdą stronę),
+  a gdy zauważy gracza na swoim poziomie (do 6 kafli), skacze w jego stronę; na krawędzi podłoża czeka.
+- **Bez tarczy, 10 HP:** dwa zwykłe riffy albo jeden ON-BEAT. Kontakt zabiera 10 HP. Pokonanie: +10 Gain.
+- Uczy słuchania werbla; pierwszy stoi na platformie w drodze do kostki Distortion (da się go pokonać bez niej).
+
+### 6.3 Szkice
 - **Feedback Wisp** (Ś1) — dryfujący pisk sprzężenia, porusza się co beat.
 - **Piston Drone** (Ś2) — atakuje na 2 i 4.
 - **Choir Wraith** (Ś3) — wolne, potężne ataki na downbeat.
@@ -122,6 +131,8 @@ Dodatkowo:
 Eksploracja → napotkanie bariery → odnalezienie sprzętu → powrót (backtracking) → nowa strefa → boss świata.
 
 ## 9. Zakres Vertical Slice (Świat 1, 120 BPM)
-- Jeden pokój testowy: ruch, skok, pasek rytmu zsynchronizowany z perkusją Web Audio.
+- Jeden pokój testowy (120×17 kafli): część szkoleniowa z kostką Distortion i popękaną barierą, za nią „The Gauntlet”
+  — podwyższenia, trzypoziomowa wspinaczka po platformach, 4 rycerzy i 4 pełzacze, checkpoint za barierą i wyjście
+  na końcu. Ruch, skok, pasek rytmu zsynchronizowany z perkusją Web Audio.
 - Atak gitarą z oceną OFF-BEAT / ON-BEAT i różnym dźwiękiem.
 - Kostka Distortion do zebrania; popękana ściana po prawej rozbijana naładowanym atakiem w takt.

@@ -36,15 +36,17 @@ src/
     Groove.ts             # combo + pasek Gain — BEZ zależności od Phasera
     DrumPattern.ts        # wzór perkusji (dane) — wspólny dla syntezatora i wrogów ruszających się na stopę
     MetronomeKnight.ts    # logika Metronom-Rycerza (decyzje na każde uderzenie stopy, tarcza, HP)
+    SnareCrawler.ts       # logika Werblowego Pełzacza (skok na każdy werbel, bez tarczy)
     AttackGate.ts         # anty-mash: cooldown jeden atak na beat, zacięcie gitary po pudle
     Health.ts             # punkty życia (gracz)
   audio/
     GuitarSynth.ts        # Web Audio API: perkusja + syntetyczna gitara (Karplus-Strong + WaveShaper)
   data/
-    testRoom.ts           # mapy pokojów jako tablice znaków (czyste dane)
+    testRoom.ts           # mapy pokojów jako tablice znaków (czyste dane, legenda w pliku)
   entities/
     Player.ts             # bohater: fizyka platformówki (coyote time, jump buffer, zmienny skok, odrzut po trafieniu)
     Knight.ts             # widok Phasera dla MetronomeKnight (sprite, tarcza, wahadło, strefa ciosu)
+    Crawler.ts            # widok Phasera dla SnareCrawler (animacja skoku)
   gfx/
     Textures.ts           # proceduralne generowanie sprite'ów pixel art
     PixelFont.ts          # proceduralny font bitmapowy 5x7

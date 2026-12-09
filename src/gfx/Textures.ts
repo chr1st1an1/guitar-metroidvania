@@ -538,10 +538,55 @@ function knightSheet(scene: Phaser.Scene): void {
   });
 }
 
+// ------------------------------------------------------------------ snare crawler
+
+export const CRAWLER_FRAMES = ['idle', 'hop'] as const;
+export const CRAWLER_FRAME = { w: 16, h: 12 } as const;
+
+/** A snare-drum shell on spider legs with one ember eye. Faces right; flipX for left. */
+function crawlerSheet(scene: Phaser.Scene): void {
+  const { w, h } = CRAWLER_FRAME;
+  const body = [
+    '....KKKKKKKK....',
+    '...KLWWWWWWLK...',
+    '..KSLLLLLLLLSK..',
+    '..KRRPRRPRRfFK..',
+    '..KRPRRPRRPRfK..',
+    '..KdSSSSSSSSdK..',
+    '...KKKKKKKKKK...',
+  ];
+  const legs: Record<(typeof CRAWLER_FRAMES)[number], string[]> = {
+    idle: [
+      '..KdK.KdK.KdK.K.',
+      '.KdK..KdK..KdK..',
+      '.KK...KK....KK..',
+      '................',
+      '................',
+    ],
+    hop: [
+      '...KdKdKKdKdK...',
+      '..KdK......KdK..',
+      '..K..........K..',
+      '................',
+      '................',
+    ],
+  };
+  const tex = canvasTexture(scene, 'crawler', w * CRAWLER_FRAMES.length, h, (ctx) => {
+    CRAWLER_FRAMES.forEach((f, i) => {
+      // idle: body low on planted legs (feet on the bottom row); hop: body raised, legs tucked
+      const bodyY = f === 'hop' ? 0 : 2;
+      paint(ctx, legs[f], i * w, bodyY + 7);
+      paint(ctx, body, i * w, bodyY);
+    });
+  });
+  CRAWLER_FRAMES.forEach((name, i) => tex.add(name, 0, i * w, 0, w, h));
+}
+
 /** Generates every placeholder texture. Call once from BootScene. */
 export function generateTextures(scene: Phaser.Scene): void {
   heroSheet(scene);
   knightSheet(scene);
+  crawlerSheet(scene);
   tileset(scene);
   props(scene);
   fx(scene);

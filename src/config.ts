@@ -153,20 +153,34 @@ export const GAIN = {
 
 export const KNIGHT = {
   hp: 30,
-  /** Pixels moved per kick-drum hit. */
+  /** Pixels moved per kick-drum hit while patrolling / while closing in on the player. */
   stepPx: 8,
-  aggroRange: 110,
-  strikeRange: 34,
+  chaseStepPx: 12,
+  aggroRange: 120,
+  strikeRange: 42,
+  /** Wind-up is followed by this many slashes (2 = double slash if the player stays in range). */
+  strikesPerWindup: 2,
   staggerKicks: 4,
   /** Max patrol distance from the spawn point, in tiles. */
   patrolTiles: 6,
   /** Strike hitbox reach in front of the knight (px) and how long it stays active (s). */
-  strikeReach: 28,
+  strikeReach: 32,
   strikeActiveSec: 0.15,
   gainReward: 30,
   /** Damage dealt to the player: touching the knight / its sword strike. */
   contactDamage: 10,
   strikeDamage: 25,
+};
+
+export const CRAWLER = {
+  hp: 10,
+  /** One hop per snare hit (beats 2 and 4). */
+  hopPx: 16,
+  aggroRange: 96,
+  /** Max patrol distance from the spawn point, in tiles. */
+  patrolTiles: 3,
+  contactDamage: 10,
+  gainReward: 10,
 };
 
 export const PLAYER_HEALTH = {

@@ -16,12 +16,20 @@ export interface KnightOptions {
   maxX: number;
   hp: number;
   stepPx: number;
+  /** Step length while closing in on a player it has noticed (faster than patrolling). */
+  chaseStepPx: number;
   /** Distance at which the knight notices the player and turns to face them. */
   aggroRange: number;
   /** Distance at which it winds up a strike. */
   strikeRange: number;
   /** Kicks the knight stays stunned after losing its shield. */
   staggerKicks: number;
+  /**
+   * Strikes delivered per wind-up. With 2, a wind-up is followed by a double slash on the next
+   * two kicks (the second one only if the player is still in range) — a faster attack rhythm
+   * that is still always telegraphed by the wind-up.
+   */
+  strikesPerWindup: number;
 }
 
 export interface KnightHit {
@@ -37,6 +45,8 @@ export class MetronomeKnight {
   shield = true;
   alive = true;
   private windingUp = false;
+  /** Follow-up strikes still owed by the current wind-up. */
+  private followUps = 0;
   private stagger = 0;
 
   constructor(private readonly o: KnightOptions) {
@@ -62,33 +72,45 @@ export class MetronomeKnight {
     if (this.stagger > 0) {
       this.stagger--;
       this.windingUp = false;
+      this.followUps = 0;
       return 'stagger';
     }
     if (this.windingUp) {
       this.windingUp = false;
+      this.followUps = this.o.strikesPerWindup - 1;
       return 'strike';
     }
 
     const dx = playerX - this.x;
     const dist = Math.abs(dx);
     const facingPlayer = Math.sign(dx) === this.dir;
+    const inStrikeRange = playerOnLevel && facingPlayer && dist <= this.o.strikeRange;
+
+    if (this.followUps > 0) {
+      this.followUps--;
+      if (inStrikeRange) return 'strike';
+      this.followUps = 0;
+    }
 
     if (playerOnLevel && dist <= this.o.aggroRange && !facingPlayer && dist > 2) {
       this.dir = this.dir === 1 ? -1 : 1;
       return 'turn';
     }
-    if (playerOnLevel && facingPlayer && dist <= this.o.strikeRange) {
+    if (inStrikeRange) {
       this.windingUp = true;
       return 'windup';
     }
 
-    const nx = this.x + this.dir * this.o.stepPx;
+    const chasing = playerOnLevel && facingPlayer && dist <= this.o.aggroRange;
+    // Don't walk into the player — hold position and let them come into range.
+    const step = chasing ? Math.min(this.o.chaseStepPx, Math.max(0, dist - this.o.strikeRange * 0.6)) : this.o.stepPx;
+    const nx = this.x + this.dir * step;
     if (nx < this.o.minX || nx > this.o.maxX) {
+      if (chasing) return 'none'; // edge of its floor: wait there, facing the player
       this.dir = this.dir === 1 ? -1 : 1;
       return 'turn';
     }
-    // Don't walk into the player — hold position and let them come into range.
-    if (playerOnLevel && facingPlayer && dist - this.o.stepPx < this.o.strikeRange * 0.6) return 'none';
+    if (step < 1) return 'none';
     this.x = nx;
     return 'step';
   }
@@ -99,6 +121,7 @@ export class MetronomeKnight {
       if (!hit.breaksShield) return 'blocked';
       this.shield = false;
       this.windingUp = false;
+      this.followUps = 0;
       this.stagger = this.o.staggerKicks;
       return 'shieldBroken';
     }
