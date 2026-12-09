@@ -77,8 +77,11 @@ Dodatkowo:
   właśnie utracone punkty i powoli znika; poniżej 30% pasek pulsuje.
 - Obrażenia (Metronom-Rycerz): **dotyk 10**, **cios mieczem 25**. Każde trafienie: odrzut, chwilowa nietykalność
   (bohater miga), przerwane combo i −20 Gain; nad głową liczba utraconych punktów.
-- **Śmierć** (0 HP): bohater pada, cały Gain przepada, napis "WIPED OUT!", po 1,6 s odrodzenie w punkcie startowym
-  pokoju z pełnym HP i 1,5 s nietykalności. Postęp w pokoju (zebrane przedmioty, rozbite bariery, pokonani wrogowie) zostaje.
+- **Śmierć** (0 HP): bohater pada, cały Gain przepada, napis "WIPED OUT!", po 1,6 s odrodzenie w ostatnim minionym
+  checkpoincie (albo w punkcie startowym pokoju) z pełnym HP i 1,5 s nietykalności. Postęp w pokoju (zebrane przedmioty,
+  rozbite bariery) zostaje. Pokonani wrogowie: w prototypie Phaser zostają pokonani; w porcie Godot 4 domyślnie
+  **odradzają się przy punkcie zapisu** (wszyscy wracają na swoje posterunki z pełnym HP i tarczą) — przełącznik
+  `CHECKPOINT.respawn_enemies` w `godot/scripts/config.gd`.
 - Leczenie: na razie brak (planowane źródła: znajdźki / Full Stack).
 
 ## 5. Ekwipunek gitarowy (ulepszenia Metroidvanii)
@@ -144,3 +147,12 @@ Eksploracja → napotkanie bariery → odnalezienie sprzętu → powrót (backtr
   na końcu. Ruch, skok, pasek rytmu zsynchronizowany z perkusją Web Audio.
 - Atak gitarą z oceną OFF-BEAT / ON-BEAT i różnym dźwiękiem.
 - Kostka Distortion do zebrania; popękana ściana po prawej rozbijana naładowanym atakiem w takt.
+
+## 10. Port do Godot 4
+- Folder `godot/` zawiera port Vertical Slice 1:1 (Godot 4.3+, GL Compatibility): te same stałe (`scripts/config.gd`
+  = `src/config.ts`), ta sama mapa, wrogowie, Gain, bariera, kostka Distortion, HUD metronomu i dźwięk.
+- Zegar rytmu: pozycja odtwarzania pętli perkusji na `AudioServer` (z kompensacją opóźnienia wyjścia), okno ON-BEAT ±130 ms.
+- Dźwięk: te same przepisy syntezy co w Web Audio, renderowane w kodzie do `AudioStreamWAV` (bez plików audio).
+- Scenę i TileSet generuje skrypt edytora `godot/tools/build_vertical_slice.gd` (Ctrl+Shift+X).
+- Różnica względem prototypu: odradzanie wrogów przy checkpoincie (patrz 4.4).
+

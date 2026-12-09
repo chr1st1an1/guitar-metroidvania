@@ -1,0 +1,177 @@
+@tool
+class_name Cfg
+extends RefCounted
+## Global constants & tuning — 1:1 copy of src/config.ts from the Phaser prototype.
+## Keep magic numbers here, not in scenes.
+##
+## Units: "world units" are the Phaser world units. The visible area is 320x180 world units,
+## the Camera2D zooms 2x onto the 640x360 base resolution, so 16 px tiles show as 2x2 blocks and the
+## 64 px hero PNGs (drawn at scale 0.5) render 1:1.
+
+const GAME_WIDTH := 320
+const GAME_HEIGHT := 180
+const RENDER_SCALE := 2
+const SCREEN_WIDTH := GAME_WIDTH * RENDER_SCALE   # 640
+const SCREEN_HEIGHT := GAME_HEIGHT * RENDER_SCALE # 360
+const TILE := 16
+
+## Parallax layers, back to front (same data as PARALLAX_LAYERS in the prototype).
+## scroll_factor: 0 = fixed to the screen, 1 = moves with the world. depth = z order (behind tiles).
+const PARALLAX_LAYERS := [
+	{"key": "bg_layer_1_sky", "file": "res://assets/bg_layer/bg_layer_1_sky.png", "scroll_factor": 0.1, "depth": -40},
+	{"key": "bg_layer_2_far", "file": "res://assets/bg_layer/bg_layer_2_far.png", "scroll_factor": 0.25, "depth": -25},
+	{"key": "bg_layer_3_near", "file": "res://assets/bg_layer/bg_layer_3_near.png", "scroll_factor": 0.75, "depth": -10},
+]
+
+## Placeholder palette for missing background layers (void, rust, gold, blood).
+const PARALLAX_PLACEHOLDER := {
+	"void": 0x0b090c, "rust": 0x4d2018, "gold": 0xb58f45, "blood": 0x8c1424,
+	"width": 320, "height": 180,
+}
+
+## Dark metal palette: black, steel, purple, fire (0xRRGGBB, convert with Cfg.col()).
+const PALETTE := {
+	"void": 0x07060a,
+	"black": 0x0b0a10,
+	"coal": 0x16141d,
+	"iron": 0x26232f,
+	"gunmetal": 0x3a3746,
+	"steel": 0x6e7383,
+	"steelLight": 0xa9afbd,
+	"chrome": 0xe3e7ef,
+	"purpleDark": 0x2e1446,
+	"purple": 0x6b2fa3,
+	"purpleLight": 0xa65bd6,
+	"fireDark": 0x8a1a12,
+	"fire": 0xff5a1f,
+	"fireLight": 0xffa53a,
+	"gold": 0xffd75a,
+	"blood": 0xb3202a,
+	"skin": 0xe0a982,
+	"skinShade": 0xa8704f,
+	"hair": 0x2a1f1a,
+}
+
+const WORLD1 := {"name": "FORGE OF STEEL", "bpm": 120.0}
+
+const RHYTHM := {
+	## Half-width of the ON-BEAT window in ms (±130 ms).
+	"hit_window_ms": 130.0,
+	"beats_per_bar": 4,
+	## Extra user calibration offset (ms) added to the measured audio output latency.
+	"audio_offset_ms": 0.0,
+	## Delay before the first beat.
+	"lead_in_sec": 0.6,
+}
+
+## Hero artwork: 64x64 PNGs drawn at 1/RENDER_SCALE. `body` is the hitbox in world units.
+const HERO_ART := {
+	"scale": 0.5,
+	"body": Vector2(12, 30),
+	"run_fps": 13.0,
+	## Hitbox for the procedural fallback sprite (16x24 frames, drawn at scale 1).
+	"fallback_body": Vector2(8, 21),
+}
+
+## Camera follow. Horizontal lerp must stay 1 (a lagging camera makes the hero jitter by a pixel).
+const CAMERA := {"lerp_x": 1.0, "lerp_y": 0.12, "offset_y": 20.0}
+
+const PLAYER := {
+	"max_speed": 150.0,
+	"accel_ground": 1400.0,
+	"accel_air": 900.0,
+	"drag_ground": 1600.0,
+	"drag_air": 300.0,
+	"jump_velocity": 340.0,
+	## Velocity multiplier applied when jump is released early (variable jump height).
+	"jump_cut": 0.45,
+	"gravity": 950.0,
+	"max_fall": 420.0,
+	"coyote_sec": 0.09,
+	"jump_buffer_sec": 0.11,
+	"attack_pose_sec": 0.16,
+	## How long the riff key must be held (with Distortion) before the charge is ready.
+	"charge_sec": 0.32,
+}
+
+const COMBAT := {
+	"base_damage": 5,
+	"on_beat_multiplier": 3,
+	"charged_on_beat_damage": 25,
+	"charged_off_beat_damage": 6,
+	"wave_speed": 280.0,
+	"wave_range_clean": 56.0,
+	"wave_range_on_beat": 120.0,
+	"wave_range_charged": 160.0,
+	"wave_speed_on_beat_mul": 1.25,
+	## Anti-mash: an OFF-BEAT attack jams the guitar for this long.
+	"off_beat_jam_sec": 0.7,
+}
+
+const GAIN := {
+	"max": 100.0,
+	"per_on_beat": 10.0,
+	"per_combo_step": 2.0,
+	"max_combo_bonus": 10.0,
+	"charged_bonus": 15.0,
+	"decay_per_sec": 3.0,
+}
+
+const KNIGHT := {
+	"hp": 30,
+	"step_px": 8.0,
+	"chase_step_px": 12.0,
+	"aggro_range": 120.0,
+	"strike_range": 42.0,
+	"strikes_per_windup": 2,
+	"stagger_kicks": 4,
+	"patrol_tiles": 6,
+	"strike_reach": 32.0,
+	"strike_active_sec": 0.15,
+	"gain_reward": 30.0,
+	"contact_damage": 10,
+	"strike_damage": 25,
+}
+
+const CRAWLER := {
+	"hp": 10,
+	"hop_px": 16.0,
+	"aggro_range": 96.0,
+	"patrol_tiles": 3,
+	"contact_damage": 10,
+	"gain_reward": 10.0,
+}
+
+const PLAYER_HEALTH := {
+	"max": 100,
+	"low_ratio": 0.3,
+	"respawn_delay_sec": 1.6,
+	"respawn_invuln_sec": 1.5,
+}
+
+const HURT := {
+	"knockback_x": 200.0,
+	"knockback_y": 170.0,
+	"stun_sec": 0.25,
+	"invuln_sec": 0.9,
+	"gain_loss": 20.0,
+}
+
+## Checkpoints. respawn_enemies: when the hero respawns at a checkpoint after dying, every enemy
+## of the room comes back in its starting state (requested for the Godot port; the Phaser
+## prototype keeps killed enemies dead — set this to false for that behaviour).
+const CHECKPOINT := {"respawn_enemies": true}
+
+const DUMMY_HP := 40
+## Hero tint while the guitar is jammed after a miss.
+const MISS_TINT := 0xff8080
+
+
+## 0xRRGGBB -> Color (optionally with alpha).
+static func col(hex: int, alpha: float = 1.0) -> Color:
+	return Color(((hex >> 16) & 0xff) / 255.0, ((hex >> 8) & 0xff) / 255.0, (hex & 0xff) / 255.0, alpha)
+
+
+## Palette colour by name, e.g. Cfg.pal("fire").
+static func pal(name: String, alpha: float = 1.0) -> Color:
+	return col(PALETTE[name], alpha)

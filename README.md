@@ -4,6 +4,7 @@ Metroidvania guitar pixel art rhythmic game — 2D Rhythm-Metroidvania w TypeScr
 
 - Design: [`GDD.md`](GDD.md)
 - Instrukcje techniczne dla agentów: [`AGENTS.md`](AGENTS.md)
+- Port do Godot 4: [`godot/README.md`](godot/README.md)
 
 ## Uruchomienie
 

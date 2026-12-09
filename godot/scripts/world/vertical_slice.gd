@@ -1,0 +1,855 @@
+class_name VerticalSlice
+extends Node2D
+## World 1 vertical slice — port of src/scenes/TestRoomScene.ts (+ the title screen of BootScene.ts).
+## One room: training dummies, a Distortion pedal, a cracked barrier, Metronome Knights and Snare
+## Crawlers that move on the drums, checkpoints and an exit gate.
+##
+## The scene tree is made by tools/build_vertical_slice.gd (see SliceBuilder). Rhythm comes only
+## from RhythmManager (AudioServer clock); this script just reads it.
+
+const ATTACK_ACTIONS := ["attack"]
+const WAVE_TEX := {
+	"clean": preload("res://assets/generated/wave_clean.png"),
+	"beat": preload("res://assets/generated/wave_beat.png"),
+	"charged": preload("res://assets/generated/wave_charged.png"),
+}
+const PX_TEX := preload("res://assets/generated/px.png")
+const SHARD_TEX := preload("res://assets/generated/shard.png")
+const RING_TEX := preload("res://assets/generated/ring.png")
+const FADE_COLOR := Color8(7, 6, 10)
+
+## Title screen is shown once per run; R restarts straight into the room (like the prototype).
+static var _title_done := false
+
+var groove: Groove
+var health: Health
+var attack_gate: AttackGate
+
+var _rm: Node
+var _synth: GuitarSynth
+var _poll_drum_steps: RefCounted
+var _started := false
+var _attack_queue: Array[Dictionary] = []
+var _attack_held := false
+var _charge_start = null
+## Time of a press that arrived while the guitar was locked (with Distortion). It is decided on
+## release: held long enough it becomes a charged attack, a short tap is a too-fast/jammed press.
+var _locked_press = null
+var _has_distortion := false
+var _barrier_broken := false
+var _finished := false
+var _riff_step := 0
+var _hint_cooldown := 0.0
+var _dead_click_cooldown := 0.0
+var _spawn_point := Vector2.ZERO
+var _waves: Array[Dictionary] = []
+var _dummy_hp := {}
+var _banner_items: Array[CanvasItem] = []
+var _judge_text: PixelText
+var _cam_center := Vector2.ZERO
+var _shake_time := 0.0
+var _shake_intensity := 0.0
+var _world_size := Vector2.ZERO
+## Pristine copies of the room's enemies, restored on respawn (Cfg.CHECKPOINT.respawn_enemies).
+var _enemy_templates: Array[Node] = []
+
+@onready var world: Node2D = $World
+@onready var tiles: TileMapLayer = $World/Tiles
+@onready var cracked: TileMapLayer = $World/Cracked
+@onready var fx: Node2D = $World/Fx
+@onready var enemies_root: Node2D = $World/Enemies
+@onready var player: Player = $World/Player
+@onready var aura: Sprite2D = $World/Aura
+@onready var pedal: Sprite2D = $World/Pedal
+@onready var gate: Sprite2D = $World/Gate
+@onready var camera: Camera2D = $Camera
+@onready var background: ParallaxBackdrop = $Parallax/Background
+@onready var hud: Hud = $HudLayer/Hud
+@onready var bar: RhythmBar = $HudLayer/RhythmBar
+@onready var banner_root: Node2D = $HudLayer/Banner
+@onready var fade: ColorRect = $Overlay/Fade
+@onready var title: CanvasLayer = $Title
+
+
+func _ready() -> void:
+	_rm = RhythmManager
+	_synth = _rm.synth
+	groove = Groove.new(Cfg.GAIN)
+	health = Health.new(Cfg.PLAYER_HEALTH.max)
+	attack_gate = AttackGate.new(_rm, Cfg.COMBAT.off_beat_jam_sec)
+	hud.groove = groove
+	hud.health = health
+
+	var used := tiles.get_used_rect()
+	_world_size = Vector2(used.end) * Cfg.TILE
+	_spawn_point = ($World/Spawn as Node2D).position
+	player.position = _spawn_point
+	player.landed.connect(_on_player_landed)
+	aura.material = Fx.add_material()
+	aura.visible = false
+	for d in get_tree().get_nodes_in_group("dummy"):
+		d.material = Fx.tint_material()
+		_dummy_hp[d] = Cfg.DUMMY_HP
+	for e in enemies_root.get_children():
+		_enemy_templates.append(e.duplicate())
+	_cam_center = Vector2(player.position.x, player.position.y - Cfg.CAMERA.offset_y)
+	_update_camera()
+
+	if _title_done:
+		title.queue_free()
+		_start()
+	else:
+		world.visible = false
+		$HudLayer.visible = false
+		var prompt: CanvasItem = title.get_node("Box/Prompt")
+		var tw := prompt.create_tween().set_loops()
+		tw.tween_property(prompt, "modulate:a", 0.2, 0.5)
+		tw.tween_property(prompt, "modulate:a", 1.0, 0.5)
+
+
+func _start() -> void:
+	_started = true
+	_title_done = true
+	world.visible = true
+	$HudLayer.visible = true
+	_fade(1.0, 0.0, 0.3)
+	_rm.start(Cfg.RHYTHM.lead_in_sec)
+	_poll_drum_steps = _rm.create_step_poller(DrumPattern.STEPS_PER_BEAT)
+
+
+func _exit_tree() -> void:
+	if _started:
+		_rm.stop()
+	for t in _enemy_templates:
+		t.free()
+	_enemy_templates.clear()
+
+
+# ------------------------------------------------------------------ input
+
+## Attack timing is taken when the input event arrives (agile event flushing is on), not on the
+## next physics frame.
+func _input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	var mouse := event as InputEventMouseButton
+	if not _started:
+		if (key and key.pressed and not key.echo) or (mouse and mouse.pressed):
+			title.queue_free()
+			_start()
+			get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("restart"):
+		get_tree().reload_current_scene()
+		return
+	if key and event.is_action("attack"):
+		if key.echo:
+			return
+		_attack_queue.append({"type": "down" if key.pressed else "up", "time": _rm.now()})
+
+
+# ------------------------------------------------------------------ loop
+
+func _physics_process(delta: float) -> void:
+	if not _started:
+		return
+	var dt := minf(delta, 1.0 / 20.0)
+	var dir := int(Input.is_action_pressed("move_right")) - int(Input.is_action_pressed("move_left"))
+	player.step(dt, {
+		"dir": dir,
+		"jump_pressed": Input.is_action_just_pressed("jump"),
+		"jump_held": Input.is_action_pressed("jump"),
+	}, _rm.phase())
+
+	_process_attacks()
+	_update_charge()
+	_update_lock(dt)
+	_update_waves(dt)
+
+	for b in _rm.poll_beats():
+		_on_beat(b)
+	for s in _poll_drum_steps.poll():
+		if DrumPattern.is_kick_step(s):
+			_on_kick()
+		if DrumPattern.is_snare_step(s):
+			_on_snare()
+	_update_knights(dt)
+	_update_contacts()
+	_update_checkpoints()
+
+	groove.update(dt)
+	_hint_cooldown = maxf(0.0, _hint_cooldown - dt)
+	_update_camera()
+	_update_shake(dt)
+	background.update_scroll(camera.get_screen_center_position().x - Cfg.GAME_WIDTH / 2.0)
+	bar.set_jam(_jam_progress())
+
+	if is_instance_valid(pedal):
+		# Pedal bobs in time with the music.
+		pedal.position.y = pedal.get_meta("base_y") - roundf(sin((1.0 - _rm.phase()) * PI) * 2.0)
+
+	if _barrier_broken and not _finished and player.position.x > gate.position.x + 4 and player.position.x < gate.position.x + 28:
+		_finish()
+
+
+func _on_beat(beat: int) -> void:
+	var down: bool = _rm.is_downbeat(beat)
+	for amp in get_tree().get_nodes_in_group("amp"):
+		amp.scale.y = 1.08 if down else 1.04
+		Fx.eased(amp.create_tween().tween_property(amp, "scale:y", 1.0, 0.18), "Quad.out")
+	for f in get_tree().get_nodes_in_group("flame"):
+		f.scale = Vector2(0.8, 1.6 if down else 1.3)
+		f.create_tween().tween_property(f, "scale", Vector2.ONE, 0.22)
+	for g in get_tree().get_nodes_in_group("beat_glow"):
+		g.modulate.a = 0.22 if down else 0.15
+		g.create_tween().tween_property(g, "modulate:a", 0.07, 0.3)
+
+
+# ------------------------------------------------------------------ camera
+
+## Follow: horizontally locked to the hero (lerp 1 — a lagging camera makes the hero jitter),
+## vertically smoothed (lerp 0.12), view centre 20 units above the feet, clamped to the room.
+func _update_camera() -> void:
+	var half := Vector2(Cfg.GAME_WIDTH, Cfg.GAME_HEIGHT) / 2.0
+	var target := Vector2(player.position.x, player.position.y - Cfg.CAMERA.offset_y)
+	_cam_center.x += (target.x - _cam_center.x) * Cfg.CAMERA.lerp_x
+	_cam_center.y += (target.y - _cam_center.y) * Cfg.CAMERA.lerp_y
+	_cam_center.x = clampf(_cam_center.x, half.x, maxf(half.x, _world_size.x - half.x))
+	_cam_center.y = clampf(_cam_center.y, half.y, maxf(half.y, _world_size.y - half.y))
+	camera.position = _cam_center
+
+
+func _shake(duration: float, intensity: float) -> void:
+	_shake_time = duration
+	_shake_intensity = intensity
+
+
+func _update_shake(dt: float) -> void:
+	if _shake_time <= 0.0:
+		camera.offset = Vector2.ZERO
+		return
+	_shake_time -= dt
+	var a := Vector2(Cfg.GAME_WIDTH, Cfg.GAME_HEIGHT) * _shake_intensity
+	camera.offset = (Vector2(randf_range(-a.x, a.x), randf_range(-a.y, a.y)) * 2.0).round() / 2.0
+
+
+func _fade(from: float, to: float, sec: float) -> void:
+	fade.color = FADE_COLOR
+	fade.modulate.a = from
+	fade.create_tween().tween_property(fade, "modulate:a", to, sec)
+
+
+func _flash(sec: float, c: Color) -> void:
+	fade.color = c
+	fade.modulate.a = 1.0
+	fade.create_tween().tween_property(fade, "modulate:a", 0.0, sec)
+
+
+# ------------------------------------------------------------------ enemies
+
+func _knights() -> Array:
+	return get_tree().get_nodes_in_group("knight").filter(func(k): return k.alive())
+
+
+func _crawlers() -> Array:
+	return get_tree().get_nodes_in_group("crawler").filter(func(c): return c.alive())
+
+
+## Every kick drum: each knight takes exactly one action.
+func _on_kick() -> void:
+	for k in _knights():
+		var on_level := absf(player.position.y - k.position.y) < 20.0
+		if k.kick(player.position.x, on_level) == "strike":
+			_synth.play_clank()
+
+
+## Every snare drum: each crawler hops (or turns) once.
+func _on_snare() -> void:
+	for c in _crawlers():
+		c.snare(player.position.x, absf(player.position.y - c.body_rect().end.y) < 20.0)
+
+
+func _update_knights(dt: float) -> void:
+	var pos: float = _rm.beat_position()
+	var pr := player.rect()
+	for k in _knights():
+		k.tick(dt, pos)
+		var zone: Rect2 = k.strike_zone()
+		if zone.has_area() and zone.intersects(pr):
+			_hurt_player(k.position.x, "SLASHED!", Cfg.KNIGHT.strike_damage)
+
+
+## Player vs enemy bodies, player vs pedal (Arcade overlaps in the prototype).
+func _update_contacts() -> void:
+	var pr := player.rect()
+	for k in _knights():
+		if k.body_rect().intersects(pr):
+			_hurt_player(k.position.x, "CLANG!", Cfg.KNIGHT.contact_damage)
+	for c in _crawlers():
+		if c.body_rect().intersects(pr):
+			_hurt_player(c.position.x, "BITTEN!", Cfg.CRAWLER.contact_damage)
+	if is_instance_valid(pedal) and not _has_distortion:
+		var pr2 := Rect2(pedal.position - Vector2(7, 7), Vector2(14, 14))
+		if pr2.intersects(pr):
+			_collect_pedal()
+
+
+func _update_checkpoints() -> void:
+	for cp in get_tree().get_nodes_in_group("checkpoint"):
+		if cp.get_meta("reached", false) or player.dead or player.position.x < cp.position.x:
+			continue
+		cp.set_meta("reached", true)
+		_spawn_point = cp.position
+		var glow: Glow = cp.get_node("Glow")
+		glow.color = Cfg.pal("fire", 0.25)
+		_synth.play_pickup()
+		_sparks(cp.position.x, cp.position.y - 12, Cfg.pal("purpleLight"), 10, 70)
+		_float_text(cp.position.x, cp.position.y - 36, "CHECKPOINT", Cfg.pal("purpleLight"))
+
+
+func _wave_hits_crawler(w: Dictionary, c: Crawler) -> void:
+	if w.hit.has(c) or not c.alive():
+		return
+	w.hit[c] = true
+	var result := c.brain.take_hit(w.damage)
+	if result == "ignored":
+		return
+	var big: bool = w.kind != "clean"
+	c.hit_flash()
+	_float_text(c.position.x, c.position.y - 20, "-%d" % w.damage, Cfg.pal("gold") if big else Cfg.pal("steelLight"), 2 if big else 1)
+	_sparks(c.position.x, c.position.y - 6, Cfg.pal("fire") if big else Cfg.pal("steelLight"), 8 if big else 4, 80)
+	if w.kind == "clean":
+		_kill_wave(w, false)
+	if result == "killed":
+		_synth.play_clink()
+		_sparks(c.position.x, c.position.y - 6, Cfg.pal("purpleLight"), 12, 110)
+		groove.gain = minf(Cfg.GAIN.max, groove.gain + Cfg.CRAWLER.gain_reward)
+		_float_text(c.position.x, c.position.y - 30, "SQUASHED!", Cfg.pal("fire"))
+		c.die(func(): pass)
+
+
+func _wave_hits_knight(w: Dictionary, k: Knight) -> void:
+	if w.hit.has(k) or not k.alive():
+		return
+	w.hit[k] = true
+	var result := k.brain.take_hit({"damage": w.damage, "breaks_shield": w.breaker})
+	match result:
+		"blocked":
+			k.block_flash()
+			_synth.play_clank()
+			_sparks(k.position.x + k.brain.dir * 10, w.node.position.y, Cfg.pal("steelLight"), 6, 80)
+			_float_text(k.position.x, k.position.y - 40, "BLOCKED", Cfg.pal("steel"))
+			_kill_wave(w, false)
+			if _hint_cooldown <= 0.0:
+				var msg := "HOLD J, RELEASE ON-BEAT!" if _has_distortion else "ARMORED... FIND DISTORTION"
+				_float_text(player.position.x, player.position.y - player.height_px() - 18, msg, Cfg.pal("purpleLight"))
+				_hint_cooldown = 2.5
+		"shieldBroken":
+			var at := k.drop_shield()
+			_synth.play_shatter()
+			for i in 8:
+				_shard(at + Vector2(0, randi_range(-6, 6)), Vector2(randi_range(-40, 40), randi_range(-30, 10)), randf_range(0.4, 0.7), Cfg.pal("steelLight"), "Linear")
+			_sparks(at.x, at.y, Cfg.pal("purpleLight"), 14, 120)
+			_shake(0.2, 0.008)
+			_float_text(k.position.x, k.position.y - 40, "SHIELD BROKEN!", Cfg.pal("purpleLight"))
+			_kill_wave(w, false)
+		"damaged", "killed":
+			var big: bool = w.kind != "clean"
+			k.hit_flash()
+			_float_text(k.position.x, k.position.y - 32, "-%d" % w.damage, Cfg.pal("gold") if big else Cfg.pal("steelLight"), 2 if big else 1)
+			_sparks(k.position.x, k.position.y - 14, Cfg.pal("fire") if big else Cfg.pal("steelLight"), 10 if big else 4, 90)
+			if w.kind == "clean":
+				_kill_wave(w, false)
+			if result == "killed":
+				_synth.play_shatter()
+				_sparks(k.position.x, k.position.y - 14, Cfg.pal("purpleLight"), 20, 140)
+				groove.gain = minf(Cfg.GAIN.max, groove.gain + Cfg.KNIGHT.gain_reward)
+				_float_text(k.position.x, k.position.y - 48, "KNIGHT DOWN!", Cfg.pal("fire"))
+				k.die(func(): pass)
+
+
+# ------------------------------------------------------------------ player damage
+
+func _hurt_player(from_x: float, label: String, damage: int) -> void:
+	if player.dead or not player.hurt(from_x):
+		return
+	var taken := health.damage(damage)
+	groove.penalize(Cfg.HURT.gain_loss)
+	_synth.play_hurt()
+	hud.flash_health()
+	_shake(0.12, 0.006)
+	player.set_tint_fill(Color.WHITE)
+	get_tree().create_timer(0.07).timeout.connect(_unflash_player)
+	var top := player.position.y - player.height_px()
+	_float_text(player.position.x, top - 6, label, Cfg.pal("blood"))
+	_float_text(player.position.x + player.facing * -14, top + 6, "-%d" % taken, Cfg.pal("blood"), 2)
+	_charge_start = null
+	_locked_press = null
+	if health.is_dead():
+		_kill_player()
+
+
+func _unflash_player() -> void:
+	if not player.dead:
+		player.clear_tint()
+
+
+## HP reached zero: the hero collapses, then respawns at the last checkpoint (room progress is kept).
+func _kill_player() -> void:
+	player.dead = true
+	_charge_start = null
+	_locked_press = null
+	_attack_queue.clear()
+	groove.penalize(Cfg.GAIN.max)
+	_synth.play_distorted(41.2, true) # dive-bombed low chord
+	player.set_tint(Cfg.pal("blood"))
+	player.create_tween().tween_property(player, "modulate:a", 0.25, 0.7)
+	_sparks(player.position.x, player.position.y - player.height_px() / 2.0, Cfg.pal("blood"), 18, 110)
+	_shake(0.3, 0.01)
+	var delay: float = Cfg.PLAYER_HEALTH.respawn_delay_sec
+	_banner("WIPED OUT!", "RESPAWNING...", Cfg.pal("blood"), delay)
+	get_tree().create_timer(delay - 0.3).timeout.connect(_fade.bind(0.0, 1.0, 0.3))
+	get_tree().create_timer(delay).timeout.connect(_respawn_player)
+
+
+func _respawn_player() -> void:
+	health.reset()
+	hud.flash_health()
+	player.respawn(_spawn_point, Cfg.PLAYER_HEALTH.respawn_invuln_sec)
+	attack_gate.reset()
+	if Cfg.CHECKPOINT.respawn_enemies:
+		_respawn_enemies()
+	_cam_center = Vector2(player.position.x, player.position.y - Cfg.CAMERA.offset_y)
+	_fade(1.0, 0.0, 0.3)
+
+
+## Checkpoint rest: every knight and crawler returns to its starting post with full HP and shield.
+func _respawn_enemies() -> void:
+	for e in enemies_root.get_children():
+		enemies_root.remove_child(e)
+		e.queue_free()
+	for t in _enemy_templates:
+		enemies_root.add_child(t.duplicate())
+
+
+func _on_player_landed(vy: float) -> void:
+	if vy > 250.0:
+		_synth.play_thud()
+		_dust(player.position.x, player.position.y, 4)
+
+
+# ------------------------------------------------------------------ combat
+
+func _process_attacks() -> void:
+	while not _attack_queue.is_empty():
+		var ev: Dictionary = _attack_queue.pop_front()
+		if player.dead:
+			continue
+		if ev.type == "down":
+			# Anti-hold: only the key-down edge attacks (auto-repeat is filtered in _input).
+			if _attack_held:
+				continue
+			_attack_held = true
+			# With Distortion every press starts a charge — off-beat jams and the cooldown never block it.
+			if _has_distortion:
+				_charge_start = ev.time
+			if attack_gate.can_attack(ev.time):
+				_fire_riff(ev.time, false)
+			elif _has_distortion:
+				_locked_press = ev.time
+			else:
+				_blocked_press(ev.time)
+		else:
+			_attack_held = false
+			var charged: bool = _charge_start != null and ev.time - _charge_start >= Cfg.PLAYER.charge_sec
+			# A full charge always fires (judged on release); a short tap while locked keeps the anti-mash penalty.
+			if charged:
+				_fire_riff(ev.time, true)
+			elif _locked_press != null:
+				_blocked_press(_locked_press)
+			_charge_start = null
+			_locked_press = null
+
+
+func _update_charge() -> void:
+	if _charge_start == null:
+		aura.visible = false
+		return
+	var held: float = _rm.now() - _charge_start
+	var is_ready: bool = held >= Cfg.PLAYER.charge_sec
+	var phase: float = _rm.phase()
+	# While ready the aura breathes with the beat: release when it is smallest/brightest.
+	var s: float = 0.7 + phase * 0.6 if is_ready else 0.5 + (held / Cfg.PLAYER.charge_sec) * 0.3
+	aura.visible = held > 0.08
+	aura.position = Vector2(player.position.x, player.position.y - player.height_px() / 2.0)
+	aura.scale = Vector2(s, s)
+	aura.self_modulate = Cfg.pal("fire") if is_ready else Cfg.pal("purpleLight")
+	aura.modulate.a = 1.0 - phase * 0.7 if is_ready else 0.6
+	if is_ready and randf() < 0.35:
+		_sparks(player.position.x + randi_range(-8, 8), player.position.y - randi_range(4, int(player.height_px())), Cfg.pal("fireLight"), 1, 20)
+
+
+func _fire_riff(time: float, charged: bool) -> Dictionary:
+	var hit: Dictionary = _rm.judge(time)
+	var on: bool = hit.judgement == "ON_BEAT"
+	groove.register(hit, charged)
+	attack_gate.register(hit)
+	var note := _synth.note_for(_riff_step)
+	if on:
+		_riff_step += 1
+
+	var kind: String
+	var damage: int
+	var C: Dictionary = Cfg.COMBAT
+	if charged:
+		kind = "charged" if on else "clean"
+		damage = C.charged_on_beat_damage if on else C.charged_off_beat_damage
+		if on:
+			_synth.play_distorted(note / 2.0, true)
+		else:
+			_synth.play_fizzle(note)
+			_synth.play_muted(note)
+	else:
+		kind = "beat" if on else "clean"
+		damage = C.base_damage * (C.on_beat_multiplier if on else 1)
+		if on:
+			_synth.play_distorted(note)
+		else:
+			_synth.play_muted(note)
+
+	player.strike_pose()
+	_spawn_wave(kind, damage, charged and on)
+	bar.show_hit(hit, charged)
+	_judgement_popup(hit, charged)
+
+	if charged and on:
+		_shake(0.14, 0.006)
+	elif on:
+		_shake(0.06, 0.002)
+	if not on:
+		_miss_effect()
+	if charged and not on and _hint_cooldown <= 0.0:
+		_float_text(player.position.x, player.position.y - player.height_px() - 18, "RELEASE ON THE BEAT!", Cfg.pal("steelLight"))
+		_hint_cooldown = 2.0
+	return hit
+
+
+## Off-beat: the guitar jams — red flash, sparks from the strings, the hero tinted until it unlocks.
+func _miss_effect() -> void:
+	var gx := player.position.x + player.facing * 8
+	var gy := player.position.y - player.height_px() * 0.45
+	_sparks(gx, gy, Cfg.pal("blood"), 8, 70)
+	_sparks(gx, gy, Cfg.pal("fire"), 4, 50)
+	player.set_tint_fill(Cfg.pal("blood"))
+	get_tree().create_timer(0.07).timeout.connect(_jam_tint)
+
+
+## Attack pressed while locked. Too soon after a hit (still in the one-per-beat cooldown) it
+## counts as a miss and jams the guitar; while already jammed it only gives a dead click.
+func _blocked_press(time: float) -> void:
+	if attack_gate.press_while_locked(time) == "jam":
+		groove.penalize(0.0) # breaks the combo
+		_synth.play_muted(_synth.note_for(_riff_step))
+		_miss_effect()
+		if is_instance_valid(_judge_text):
+			_judge_text.queue_free()
+		_judge_text = _float_text(player.position.x, player.position.y - player.height_px() - 6, "TOO FAST!", Cfg.pal("blood"))
+		return
+	if _dead_click_cooldown > 0.0:
+		return
+	_dead_click_cooldown = 0.15
+	_synth.play_dead_click()
+	_float_text(player.position.x, player.position.y - player.height_px() - 18, "JAMMED!", Cfg.pal("blood"))
+
+
+func _jam_tint() -> void:
+	player.set_tint(Cfg.col(Cfg.MISS_TINT))
+
+
+func _unfill(n: CanvasItem) -> void:
+	if is_instance_valid(n):
+		Fx.clear(n)
+
+
+func _jam_progress() -> float:
+	var now: float = _rm.now()
+	return attack_gate.lock_progress(now) if attack_gate.lock_reason(now) == "jam" else 0.0
+
+
+func _update_lock(dt: float) -> void:
+	_dead_click_cooldown = maxf(0.0, _dead_click_cooldown - dt)
+	var jammed := attack_gate.lock_reason(_rm.now()) == "jam"
+	if not jammed and player.tint_color == Cfg.col(Cfg.MISS_TINT):
+		player.clear_tint()
+
+
+# ------------------------------------------------------------------ waves
+
+func _spawn_wave(kind: String, damage: int, breaker: bool) -> void:
+	var C: Dictionary = Cfg.COMBAT
+	var s := Sprite2D.new()
+	s.texture = WAVE_TEX[kind]
+	s.position = Vector2(player.position.x + player.facing * 10, player.position.y - player.height_px() / 2.0)
+	s.flip_h = player.facing < 0
+	s.z_index = 35
+	if kind != "clean":
+		s.material = Fx.add_material()
+	fx.add_child(s)
+	var speed: float = C.wave_speed * (1.0 if kind == "clean" else C.wave_speed_on_beat_mul)
+	var wave_range: float = C.wave_range_charged if kind == "charged" else (C.wave_range_on_beat if kind == "beat" else C.wave_range_clean)
+	_waves.append({
+		"node": s, "kind": kind, "damage": damage, "breaker": breaker, "life": wave_range / speed,
+		"age": 0.0, "vx": player.facing * speed, "hit": {},
+	})
+
+
+## World-space hitbox: 70% x 80% of the art, centred, growing with the wave's scale.
+func _wave_rect(w: Dictionary) -> Rect2:
+	var s: Sprite2D = w.node
+	var size := s.texture.get_size() * Vector2(0.7, 0.8) * s.scale
+	return Rect2(s.position - size / 2.0, size)
+
+
+func _update_waves(dt: float) -> void:
+	for w in _waves.duplicate():
+		var s: Sprite2D = w.node
+		if not is_instance_valid(s):
+			_waves.erase(w)
+			continue
+		w.age += dt
+		var t: float = w.age / w.life
+		s.modulate.a = 1.0 - t * t
+		s.scale = Vector2(1.0 + t * 0.4, 1.0 + t * 0.25)
+		if t >= 1.0:
+			_kill_wave(w, false)
+			continue
+		s.position.x += w.vx * dt
+		_collide_wave(w)
+
+
+## Same order as the prototype's colliders: stone tiles, cracked barrier, knights, crawlers, dummies.
+func _collide_wave(w: Dictionary) -> void:
+	var r := _wave_rect(w)
+	if _rect_hits_layer(r, tiles):
+		_kill_wave(w, true)
+		return
+	var cell := _first_cell_hit(r, cracked)
+	if cell != Vector2i(-1, -1):
+		_wave_hits_barrier(w, cell)
+		if not is_instance_valid(w.node):
+			return
+	for k in _knights():
+		if is_instance_valid(w.node) and k.body_rect().intersects(r):
+			_wave_hits_knight(w, k)
+	for c in _crawlers():
+		if is_instance_valid(w.node) and c.body_rect().intersects(r):
+			_wave_hits_crawler(w, c)
+	for d in get_tree().get_nodes_in_group("dummy"):
+		if is_instance_valid(w.node) and Rect2(d.position - Vector2(8, 24), Vector2(16, 24)).intersects(r):
+			_wave_hits_dummy(w, d)
+
+
+func _rect_hits_layer(r: Rect2, layer: TileMapLayer) -> bool:
+	return _first_cell_hit(r, layer) != Vector2i(-1, -1)
+
+
+func _first_cell_hit(r: Rect2, layer: TileMapLayer) -> Vector2i:
+	var a := Vector2i((r.position / Cfg.TILE).floor())
+	var b := Vector2i(((r.end - Vector2(0.001, 0.001)) / Cfg.TILE).floor())
+	for y in range(a.y, b.y + 1):
+		for x in range(a.x, b.x + 1):
+			if layer.get_cell_source_id(Vector2i(x, y)) != -1:
+				return Vector2i(x, y)
+	return Vector2i(-1, -1)
+
+
+func _kill_wave(w: Dictionary, sparks: bool) -> void:
+	var s: Sprite2D = w.node
+	_waves.erase(w)
+	if not is_instance_valid(s):
+		return
+	if sparks:
+		_sparks(s.position.x, s.position.y, Cfg.pal("steelLight"), 4, 60)
+	s.queue_free()
+	w.node = null
+
+
+func _wave_hits_dummy(w: Dictionary, dummy: Sprite2D) -> void:
+	if w.hit.has(dummy):
+		return
+	w.hit[dummy] = true
+	var hp: int = _dummy_hp[dummy] - w.damage
+	var big: bool = w.kind != "clean"
+	_float_text(dummy.position.x, dummy.position.y - 28, "-%d" % w.damage, Cfg.pal("gold") if big else Cfg.pal("steelLight"), 2 if big else 1)
+	_sparks(dummy.position.x, dummy.position.y - 16, Cfg.pal("fire") if big else Cfg.pal("steelLight"), 10 if big else 4, 90)
+	dummy.rotation_degrees = 10.0 if w.vx > 0.0 else -10.0
+	Fx.eased(dummy.create_tween().tween_property(dummy, "rotation_degrees", 0.0, 0.26), "Back.out")
+	Fx.fill(dummy, Color.WHITE)
+	get_tree().create_timer(0.06).timeout.connect(_unfill.bind(dummy))
+	if hp <= 0:
+		_float_text(dummy.position.x, dummy.position.y - 40, "WRECKED!", Cfg.pal("fire"))
+		hp = Cfg.DUMMY_HP
+	_dummy_hp[dummy] = hp
+	if w.kind == "clean":
+		_kill_wave(w, false)
+
+
+func _wave_hits_barrier(w: Dictionary, cell: Vector2i) -> void:
+	if w.breaker:
+		_shatter_barrier(cell)
+		return
+	var s: Sprite2D = w.node
+	_synth.play_clink()
+	_sparks(s.position.x + (-6 if s.flip_h else 6), s.position.y, Cfg.pal("purpleLight"), 5, 70)
+	_kill_wave(w, false)
+	if _hint_cooldown <= 0.0:
+		var msg := "HOLD J, RELEASE ON-BEAT!" if _has_distortion else "TOO WEAK... NEED MORE GAIN"
+		_float_text(player.position.x, player.position.y - player.height_px() - 18, msg, Cfg.pal("purpleLight"))
+		_hint_cooldown = 2.5
+
+
+func _shatter_barrier(hit_cell: Vector2i) -> void:
+	# Shatter every cracked block of this barrier (same column cluster).
+	for cell in cracked.get_used_cells():
+		if absi(cell.x - hit_cell.x) > 2:
+			continue
+		var c := Vector2(cell) * Cfg.TILE + Vector2.ONE * Cfg.TILE / 2.0
+		for i in 6:
+			_shard(c + Vector2(randi_range(-6, 6), randi_range(-6, 6)), Vector2(randi_range(10, 70), randi_range(-40, 30)), randf_range(0.4, 0.8), Color.WHITE, "Quad.out")
+		_sparks(c.x, c.y, Cfg.pal("purpleLight"), 6, 120)
+		cracked.erase_cell(cell)
+	_barrier_broken = true
+	_synth.play_shatter()
+	_shake(0.35, 0.012)
+	_flash(0.12, Color8(166, 91, 214))
+	_banner("BARRIER SHATTERED!", "THE WAY FORWARD IS OPEN", Cfg.pal("purpleLight"))
+
+
+func _collect_pedal() -> void:
+	if not is_instance_valid(pedal) or _has_distortion:
+		return
+	_has_distortion = true
+	var at := pedal.position
+	pedal.queue_free()
+	pedal = null
+	_synth.play_pickup()
+	_sparks(at.x, at.y, Cfg.pal("fire"), 24, 140)
+	var ring := Sprite2D.new()
+	ring.texture = RING_TEX
+	ring.position = at
+	ring.z_index = 40
+	ring.self_modulate = Cfg.pal("fire")
+	ring.material = Fx.add_material()
+	fx.add_child(ring)
+	var tw := ring.create_tween().set_parallel()
+	tw.tween_property(ring, "scale", Vector2(4, 4), 0.5)
+	tw.tween_property(ring, "modulate:a", 0.0, 0.5)
+	tw.chain().tween_callback(ring.queue_free)
+	hud.set_pedal(true)
+	_banner("DISTORTION PEDAL", "HOLD J/X AND RELEASE ON THE BEAT TO SMASH BARRIERS", Cfg.pal("fire"))
+
+
+func _finish() -> void:
+	_finished = true
+	_banner("VERTICAL SLICE CLEARED", "BEST COMBO X%d  -  PRESS R TO REPLAY" % groove.best_combo, Cfg.pal("gold"), 6.0)
+
+
+# ------------------------------------------------------------------ fx helpers
+
+func _judgement_popup(hit: Dictionary, charged: bool) -> void:
+	var on: bool = hit.judgement == "ON_BEAT"
+	var text := ("POWER CHORD!" if charged else "ON-BEAT!") if on else "MISS!"
+	# Only one judgement label above the hero at a time.
+	if is_instance_valid(_judge_text):
+		_judge_text.queue_free()
+	var c := (Cfg.pal("purpleLight") if charged else Cfg.pal("fire")) if on else Cfg.pal("blood")
+	_judge_text = _float_text(player.position.x, player.position.y - player.height_px() - 6, text, c)
+
+
+func _float_text(x: float, y: float, text: String, c: Color, text_scale: float = 1.0) -> PixelText:
+	var t := PixelText.make(text, Vector2(roundf(x), roundf(y)), c, Vector2(0.5, 0.5))
+	t.z_index = 60
+	t.scale = Vector2(text_scale, text_scale)
+	fx.add_child(t)
+	var tw := t.create_tween().set_parallel()
+	Fx.eased(tw.tween_property(t, "position:y", y - 16.0, 0.7), "Quad.out")
+	Fx.eased(tw.tween_property(t, "modulate:a", 0.0, 0.7), "Quad.out")
+	tw.chain().tween_callback(t.queue_free)
+	return t
+
+
+func _sparks(x: float, y: float, c: Color, count: int, speed: float) -> void:
+	for i in count:
+		var p := Sprite2D.new()
+		p.texture = PX_TEX
+		p.position = Vector2(x, y)
+		p.self_modulate = c
+		p.z_index = 45
+		fx.add_child(p)
+		var a := randf() * TAU
+		var v := speed * (0.4 + randf() * 0.6)
+		var sec := 0.25 + randf() * 0.25
+		var tw := p.create_tween().set_parallel()
+		tw.tween_property(p, "position", Vector2(x + cos(a) * v * 0.3, y + sin(a) * v * 0.3), sec)
+		tw.tween_property(p, "modulate:a", 0.0, sec)
+		tw.chain().tween_callback(p.queue_free)
+
+
+func _dust(x: float, y: float, count: int) -> void:
+	for i in count:
+		var p := Sprite2D.new()
+		p.texture = PX_TEX
+		p.position = Vector2(x + randi_range(-5, 5), y - 1)
+		p.self_modulate = Cfg.pal("steel")
+		p.z_index = 29
+		fx.add_child(p)
+		var tw := p.create_tween().set_parallel()
+		tw.tween_property(p, "position", Vector2(p.position.x + randi_range(-12, 12), y - 5), 0.3)
+		tw.tween_property(p, "modulate:a", 0.0, 0.3)
+		tw.chain().tween_callback(p.queue_free)
+
+
+func _shard(at: Vector2, move: Vector2, sec: float, c: Color, ease_name: String) -> void:
+	var s := Sprite2D.new()
+	s.texture = SHARD_TEX
+	s.position = at
+	s.self_modulate = c
+	s.z_index = 40
+	fx.add_child(s)
+	var tw := s.create_tween().set_parallel()
+	Fx.eased(tw.tween_property(s, "position", at + move, sec), ease_name)
+	Fx.eased(tw.tween_property(s, "rotation_degrees", randf_range(-360, 360), sec), ease_name)
+	Fx.eased(tw.tween_property(s, "modulate:a", 0.0, sec), ease_name)
+	tw.chain().tween_callback(s.queue_free)
+
+
+func _banner(title_text: String, subtitle: String, c: Color, duration: float = 3.2) -> void:
+	var cy := roundf(Cfg.GAME_HEIGHT * 0.26)
+	var w := Cfg.GAME_WIDTH
+	var band := ColorRect.new()
+	band.color = Cfg.pal("black", 0.85)
+	band.position = Vector2(0, cy - 17)
+	band.size = Vector2(w, 34)
+	var a := PixelText.make(title_text, Vector2(w / 2.0, cy - 7), c, Vector2(0.5, 0.5))
+	a.scale = Vector2(2, 2)
+	var b := PixelText.make(subtitle, Vector2(w / 2.0, cy + 10), Cfg.pal("chrome"), Vector2(0.5, 0.5))
+	# A new banner replaces the previous one.
+	for old in _banner_items:
+		if is_instance_valid(old):
+			old.queue_free()
+	var items: Array[CanvasItem] = [band, a, b]
+	_banner_items = items
+	for it in items:
+		it.modulate.a = 0.0
+		banner_root.add_child(it)
+		it.create_tween().tween_property(it, "modulate:a", 1.0, 0.2)
+	get_tree().create_timer(duration).timeout.connect(_hide_banner.bind(items))
+
+
+func _hide_banner(items: Array[CanvasItem]) -> void:
+	if _banner_items != items:
+		return
+	for it in items:
+		if is_instance_valid(it):
+			var tw := it.create_tween()
+			tw.tween_property(it, "modulate:a", 0.0, 0.4)
+			tw.tween_callback(it.queue_free)
