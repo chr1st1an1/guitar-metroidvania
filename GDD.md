@@ -55,7 +55,11 @@ Każdy atak jest oceniany względem najbliższego beatu:
 - Po trafieniu ON-BEAT kolejny atak odblokowuje się dopiero, gdy otwiera się okno następnego beatu — maksymalnie **jeden atak na beat**.
 - Wciśnięcie ataku w tym czasie ("TOO FAST!") liczy się jak pudło: zacięcie na 0,7 s i przerwane combo.
 - W trakcie zacięcia wciśnięcia nic nie robią ("JAMMED!", suche kliknięcie); bohater jest zabarwiony na czerwono, a pod punktem uderzenia na pasku rytmu kurczy się czerwony pasek blokady.
-- Atak naładowany (Distortion) zaczyna się tylko od wciśnięcia ON-BEAT; puszczenie poza rytmem to również pudło.
+- **Atak naładowany (Distortion) da się zacząć zawsze:** każde wciśnięcie zaczyna ładowanie — także poza rytmem,
+  w trakcie zacięcia i w czasie cooldownu. Pełne naładowanie (0,32 s) zawsze wystrzeli przy puszczeniu, a ocenie
+  podlega moment **puszczenia**: ON-BEAT = 25 obrażeń i rozbicie tarczy, poza rytmem = 6 obrażeń i zacięcie.
+- Krótkie stuknięcie w trakcie blokady (puszczone przed naładowaniem) nadal liczy się jak "TOO FAST!"/"JAMMED!",
+  więc ładowanie nie otwiera furtki do mashowania (zmierzone: tyle samo ataków przy mashowaniu co wcześniej).
 
 Dodatkowo:
 - Okno trafienia jest stałe w milisekundach, ale dla Świata 3 (85 BPM) zawęża się (precyzja),

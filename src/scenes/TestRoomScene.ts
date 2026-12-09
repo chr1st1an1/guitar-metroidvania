@@ -67,6 +67,11 @@ export class TestRoomScene extends Phaser.Scene {
   private attackQueue: AttackEvent[] = [];
   private attackHeld = false;
   private chargeStart: number | null = null;
+  /**
+   * Time of a press that arrived while the guitar was locked (with Distortion). It is decided on
+   * release: held long enough it becomes a charged attack, a short tap is a too-fast/jammed press.
+   */
+  private lockedPress: number | null = null;
   private hasDistortion = false;
   private barrierBroken = false;
   private finished = false;
@@ -132,6 +137,7 @@ export class TestRoomScene extends Phaser.Scene {
     this.attackQueue = [];
     this.attackHeld = false;
     this.chargeStart = null;
+    this.lockedPress = null;
     this.hasDistortion = false;
     this.barrierBroken = false;
     this.finished = false;
@@ -532,6 +538,7 @@ export class TestRoomScene extends Phaser.Scene {
     this.floatText(this.player.x, top - 6, label, PALETTE.blood);
     this.floatText(this.player.x + this.player.facing * -14, top + 6, `-${taken}`, PALETTE.blood, 2);
     this.chargeStart = null;
+    this.lockedPress = null;
     if (this.health.isDead) this.killPlayer();
   }
 
@@ -540,6 +547,7 @@ export class TestRoomScene extends Phaser.Scene {
     const p = this.player;
     p.dead = true;
     this.chargeStart = null;
+    this.lockedPress = null;
     this.attackQueue = [];
     this.groove.penalize(GAIN.max);
     this.synth.playDistorted(41.2, true); // dive-bombed low chord
@@ -571,20 +579,19 @@ export class TestRoomScene extends Phaser.Scene {
         // Anti-hold: only the key-down edge attacks (auto-repeat is filtered in onKeyDown).
         if (this.attackHeld) continue;
         this.attackHeld = true;
-        if (!this.attackGate.canAttack(ev.time)) {
-          this.blockedPress(ev.time);
-          continue;
-        }
-        const hit = this.fireRiff(ev.time, false);
-        // A charge only starts from an ON-BEAT press: an off-beat press jams the guitar.
-        if (this.hasDistortion && hit.judgement === 'ON_BEAT') this.chargeStart = ev.time;
+        // With Distortion every press starts a charge — off-beat jams and the cooldown never block it.
+        if (this.hasDistortion) this.chargeStart = ev.time;
+        if (this.attackGate.canAttack(ev.time)) this.fireRiff(ev.time, false);
+        else if (this.hasDistortion) this.lockedPress = ev.time;
+        else this.blockedPress(ev.time);
       } else {
         this.attackHeld = false;
-        if (this.chargeStart !== null && ev.time - this.chargeStart >= PLAYER.chargeSec) {
-          if (this.attackGate.canAttack(ev.time)) this.fireRiff(ev.time, true);
-          else this.blockedPress(ev.time);
-        }
+        const charged = this.chargeStart !== null && ev.time - this.chargeStart >= PLAYER.chargeSec;
+        // A full charge always fires (judged on release); a short tap while locked keeps the anti-mash penalty.
+        if (charged) this.fireRiff(ev.time, true);
+        else if (this.lockedPress !== null) this.blockedPress(this.lockedPress);
         this.chargeStart = null;
+        this.lockedPress = null;
       }
     }
   }
