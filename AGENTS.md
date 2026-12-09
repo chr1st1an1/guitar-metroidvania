@@ -51,7 +51,7 @@ src/
     Textures.ts           # proceduralne generowanie sprite'ów pixel art
     PixelFont.ts          # proceduralny font bitmapowy 5x7
     HeroSprites.ts        # PNG bohatera: pozy + animacja biegu, linia stóp, łańcuch fallbacków do sprite'a proceduralnego
-    Parallax.ts           # 3-warstwowe tło paralaksy (TileSprite) + zastępcze tekstury przy braku PNG
+    Parallax.ts           # 3-warstwowe tło paralaksy (kopie Image zapętlone w X) + zastępcze tekstury przy braku PNG
   scenes/
     BootScene.ts          # generowanie tekstur, ekran "kliknij aby zacząć" (odblokowanie AudioContext)
     TestRoomScene.ts      # pokój testowy (Świat 1)
@@ -79,7 +79,9 @@ src/
    Drugi wyjątek: tło paralaksy z `public/assets/bg_layer/` (3 warstwy, dane w `PARALLAX_LAYERS` w `config.ts`:
    plik, `scrollFactor`, `depth` — te same wartości przenosi się do Godot 4 `Parallax2D`). Skala warstwy to
    najmniejsza całkowita wielokrotność pokrywająca ekran 640×360 (320×180 → 2×, 640×360 → 1×, nadmiar przycinany
-   od góry); `tilePositionX = scrollX * scrollFactor / scaleX`. Brakujący plik → tekstura zastępcza z `loaderror`.
+   od góry); przesunięcie w pikselach grafiki `scrollX * scrollFactor / scale`. Warstwa to kilka kopii `Image`
+   obok siebie (pętla w X), **nie `TileSprite`** — w Phaser 3.90 TileSprite z teksturą NPOT (np. 344×192) jest
+   przeskalowywany z wygładzaniem do POT i rozmywa pixel art. Brakujący plik → tekstura zastępcza z `loaderror`.
    Każdy nowy plik graficzny ładuj w `preload()`, z filtrem NEAREST i z fallbackiem. Innych plików graficznych
    nie dodawaj, dopóki nie zostanie to uzgodnione.
 5. **Wrogowie w rytmie:** logikę wroga trzymaj w `src/core/` jako klasę bez Phasera, wywoływaną zdarzeniami

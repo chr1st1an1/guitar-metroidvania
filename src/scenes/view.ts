@@ -12,7 +12,7 @@ import { GAME_HEIGHT, GAME_WIDTH, RENDER_SCALE } from '../config';
  * Under camera zoom, a scrollFactor-0 object at (x, y) is drawn relative to the camera centre,
  * so screen-fixed objects need this offset to keep using 0..GAME_WIDTH coordinates.
  */
-const FIXED_OFFSET = {
+export const FIXED_OFFSET = {
   x: (GAME_WIDTH * (RENDER_SCALE - 1)) / 2,
   y: (GAME_HEIGHT * (RENDER_SCALE - 1)) / 2,
 };

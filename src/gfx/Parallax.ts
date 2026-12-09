@@ -7,6 +7,8 @@
  */
 import Phaser from 'phaser';
 import {
+  GAME_HEIGHT,
+  GAME_WIDTH,
   PARALLAX_DIR,
   PARALLAX_LAYERS,
   PARALLAX_PLACEHOLDER as PH,
@@ -15,7 +17,7 @@ import {
   SCREEN_WIDTH,
   type ParallaxLayerDef,
 } from '../config';
-import { pin } from '../scenes/view';
+import { FIXED_OFFSET, pin } from '../scenes/view';
 
 // ------------------------------------------------------------------ loading
 
@@ -55,12 +57,23 @@ export function coverScale(texW: number, texH: number): number {
 
 interface Layer {
   def: ParallaxLayerDef;
-  sprite: Phaser.GameObjects.TileSprite;
-  /** Screen pixels per texture pixel (2 for 320x180 art). */
+  /** Side-by-side copies of the art; repositioned every frame for seamless X looping. */
+  copies: Phaser.GameObjects.Image[];
+  /** Layer scale in world units (screen pixels per art pixel / RENDER_SCALE). */
+  scale: number;
+  /** Screen pixels per art pixel (2 for 320x180 art). */
   screenScale: number;
+  /** Width of one copy in world units. */
+  span: number;
 }
 
-/** The background for one scene. Call update() every frame after the camera has moved. */
+/**
+ * The background for one scene. Call update() every frame.
+ *
+ * Why not a TileSprite: in Phaser 3.90 a TileSprite with a non-power-of-two texture (e.g. 344x192)
+ * is first redrawn — with smoothing — into a power-of-two canvas and scaled back when rendered,
+ * which blurs pixel art. Plain images drawn 1:1 with NEAREST stay pixel-exact at any art size.
+ */
 export class ParallaxBackground {
   private readonly layers: Layer[] = [];
 
@@ -69,28 +82,28 @@ export class ParallaxBackground {
     for (const def of PARALLAX_LAYERS) {
       const src = scene.textures.get(def.key).getSourceImage();
       const screenScale = coverScale(src.width, src.height);
-      // TileSprite size is in texture pixels: just enough to cover the screen at this scale.
-      const w = Math.ceil(SCREEN_WIDTH / screenScale);
-      const h = Math.ceil(SCREEN_HEIGHT / screenScale);
-      const sprite = scene.add
-        .tileSprite(0, 0, w, h, def.key)
-        .setOrigin(0, 0)
-        // setScale is in world units; the camera zoom (RENDER_SCALE) supplies the rest.
-        .setScale(screenScale / RENDER_SCALE)
-        .setDepth(def.depth);
-      pin(sprite); // setScrollFactor(0), corrected for the camera zoom
+      // setScale is in world units; the camera zoom (RENDER_SCALE) supplies the rest.
+      const scale = screenScale / RENDER_SCALE;
+      const span = src.width * scale;
       // Art taller than the screen: keep the bottom (horizon / ground), crop the top.
-      sprite.tilePositionY = Math.max(0, src.height - h);
-      this.layers.push({ def, sprite, screenScale });
+      const y = Math.min(0, GAME_HEIGHT - src.height * scale);
+      const count = Math.ceil(GAME_WIDTH / span) + 1;
+      const copies: Phaser.GameObjects.Image[] = [];
+      for (let i = 0; i < count; i++) {
+        copies.push(pin(scene.add.image(0, y, def.key).setOrigin(0, 0).setScale(scale).setDepth(def.depth)));
+      }
+      this.layers.push({ def, copies, scale, screenScale, span });
     }
   }
 
   update(cam: Phaser.Cameras.Scene2D.Camera): void {
-    for (const { def, sprite, screenScale } of this.layers) {
-      // Divide by the layer's scale: tilePosition is in texture pixels, scrollX in world units.
-      const x = (cam.scrollX * def.scrollFactor) / sprite.scaleX;
+    for (const { def, copies, scale, screenScale, span } of this.layers) {
+      // Same as TileSprite.tilePositionX = scrollX * scrollFactor / scaleX (in art pixels).
+      const tilePositionX = (cam.scrollX * def.scrollFactor) / scale;
+      const wrapped = ((tilePositionX % (span / scale)) + span / scale) % (span / scale);
       // Snap to whole screen pixels so the scaled art never shimmers.
-      sprite.tilePositionX = Math.round(x * screenScale) / screenScale;
+      const shift = Math.round(wrapped * screenScale) / screenScale;
+      copies.forEach((img, i) => (img.x = FIXED_OFFSET.x - shift * scale + i * span));
     }
   }
 }
