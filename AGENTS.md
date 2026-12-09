@@ -8,7 +8,8 @@
   Przybliżenie zmieniaj przez `GAME_WIDTH/GAME_HEIGHT`; zoom kamery tylko całkowity, przez `setupCamera`.
   Obiekty przypięte do ekranu (HUD) twórz przez `pin()` z `src/scenes/view.ts` — samo `setScrollFactor(0)`
   przy zoomie przesuwa je poza ekran,
-  skalowanie `Phaser.Scale.FIT` — nie włączaj antyaliasingu ani wygładzania tekstur.
+  skalowanie płótna tylko całkowite w fizycznych pikselach (`src/screen.ts`, z uwzględnieniem `devicePixelRatio`;
+  wolne miejsce to czarna ramka) — nie wracaj do `Scale.FIT`, nie włączaj antyaliasingu ani wygładzania tekstur.
 - Fizyka: Phaser Arcade Physics.
 
 ## Komendy
@@ -28,6 +29,7 @@ public/
 vite.config.ts            # plugin `virtual:hero-assets`: lista PNG bohatera generowana w czasie budowania
 src/
   main.ts                 # konfiguracja Phaser.Game
+  screen.ts               # skalowanie pixel-perfect: całkowity zoom płótna 640×360 do okna
   config.ts               # stałe (rozdzielczość, paleta, tuning)
   core/
     RhythmEngine.ts       # zegar rytmu i ocena trafień — BEZ zależności od Phasera
