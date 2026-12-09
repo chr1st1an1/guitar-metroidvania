@@ -31,3 +31,5 @@ export function drumStepAt(step: number): DrumStep {
 }
 
 export const isKickStep = (step: number): boolean => !!drumStepAt(step).kick;
+
+export const isSnareStep = (step: number): boolean => !!drumStepAt(step).snare;

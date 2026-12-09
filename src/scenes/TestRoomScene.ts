@@ -1,18 +1,21 @@
 import Phaser from 'phaser';
-import { COMBAT, GAIN, GAME_HEIGHT, GAME_WIDTH, HURT, KNIGHT, PALETTE, PLAYER, PLAYER_HEALTH, RHYTHM, TILE, WORLD1 } from '../config';
+import { CAMERA, COMBAT, CRAWLER, GAIN, GAME_HEIGHT, GAME_WIDTH, HURT, KNIGHT, PALETTE, PLAYER, PLAYER_HEALTH, RHYTHM, TILE, WORLD1 } from '../config';
 import { getSynth, type GuitarSynth } from '../audio/GuitarSynth';
 import { AttackGate } from '../core/AttackGate';
-import { STEPS_PER_BEAT, isKickStep } from '../core/DrumPattern';
+import { STEPS_PER_BEAT, isKickStep, isSnareStep } from '../core/DrumPattern';
 import { Groove } from '../core/Groove';
 import { Health } from '../core/Health';
 import { RhythmEngine, type HitResult } from '../core/RhythmEngine';
 import { TEST_ROOM, TEST_ROOM_SIGNS } from '../data/testRoom';
+import { Crawler } from '../entities/Crawler';
 import { Knight } from '../entities/Knight';
 import { Player } from '../entities/Player';
 import { TILES } from '../gfx/Textures';
 import { pixelText } from '../gfx/PixelFont';
+import { ParallaxBackground } from '../gfx/Parallax';
 import { Hud } from './ui/Hud';
 import { pin, setupCamera } from './view';
+import { KeyDebug } from './ui/KeyDebug';
 import { RhythmBar } from './ui/RhythmBar';
 
 type WaveKind = 'clean' | 'beat' | 'charged';
@@ -42,7 +45,7 @@ export class TestRoomScene extends Phaser.Scene {
   private groove!: Groove;
   private player!: Player;
   private layer!: Phaser.Tilemaps.TilemapLayer;
-  private bg!: Phaser.GameObjects.TileSprite;
+  private bg!: ParallaxBackground;
   private waves!: Phaser.Physics.Arcade.Group;
   private cracked!: Phaser.Physics.Arcade.StaticGroup;
   private dummies!: Phaser.Physics.Arcade.StaticGroup;
@@ -65,17 +68,24 @@ export class TestRoomScene extends Phaser.Scene {
   private attackQueue: AttackEvent[] = [];
   private attackHeld = false;
   private chargeStart: number | null = null;
+  /**
+   * Time of a press that arrived while the guitar was locked (with Distortion). It is decided on
+   * release: held long enough it becomes a charged attack, a short tap is a too-fast/jammed press.
+   */
+  private lockedPress: number | null = null;
   private hasDistortion = false;
   private barrierBroken = false;
   private finished = false;
   private riffStep = 0;
   private hintCooldown = 0;
   private knights: Knight[] = [];
+  private crawlers: Crawler[] = [];
+  private checkpoints: { x: number; y: number; glow: Phaser.GameObjects.Arc; reached: boolean }[] = [];
   private attackGate!: AttackGate;
   private health!: Health;
   private spawnPoint = { x: 0, y: 0 };
   private deadClickCooldown = 0;
-  private pollKickSteps: () => number[] = () => [];
+  private pollDrumSteps: () => number[] = () => [];
   private bannerItems: Phaser.GameObjects.GameObject[] = [];
   private judgeText?: Phaser.GameObjects.BitmapText;
 
@@ -100,7 +110,7 @@ export class TestRoomScene extends Phaser.Scene {
     const worldH = TEST_ROOM.length * TILE;
     this.physics.world.setBounds(0, 0, worldW, worldH);
 
-    this.bg = pin(this.add.tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, 'bg').setOrigin(0)).setDepth(0);
+    this.bg = new ParallaxBackground(this);
     this.buildTilemap();
     this.buildObjects();
 
@@ -111,14 +121,15 @@ export class TestRoomScene extends Phaser.Scene {
     const cam = this.cameras.main;
     cam.setBounds(0, 0, worldW, worldH);
     setupCamera(cam);
-    cam.startFollow(this.player, true, 0.12, 0.12, 0, 20);
+    cam.startFollow(this.player, true, CAMERA.lerpX, CAMERA.lerpY, 0, CAMERA.offsetY);
     cam.fadeIn(300, 7, 6, 10);
 
     this.hud = new Hud(this, this.engine, this.groove, this.health, WORLD1.name);
     this.bar = new RhythmBar(this, this.engine);
+    new KeyDebug(this);
 
     this.engine.start(RHYTHM.leadInSec);
-    this.pollKickSteps = this.engine.createStepPoller(STEPS_PER_BEAT);
+    this.pollDrumSteps = this.engine.createStepPoller(STEPS_PER_BEAT);
     this.synth.startDrums(this.engine);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.teardown());
@@ -128,6 +139,7 @@ export class TestRoomScene extends Phaser.Scene {
     this.attackQueue = [];
     this.attackHeld = false;
     this.chargeStart = null;
+    this.lockedPress = null;
     this.hasDistortion = false;
     this.barrierBroken = false;
     this.finished = false;
@@ -135,6 +147,8 @@ export class TestRoomScene extends Phaser.Scene {
     this.hintCooldown = 0;
     this.beatTargets = { amps: [], flames: [], glows: [] };
     this.knights = [];
+    this.crawlers = [];
+    this.checkpoints = [];
     this.pedal = undefined;
     this.bannerItems = [];
     this.judgeText = undefined;
@@ -208,6 +222,16 @@ export class TestRoomScene extends Phaser.Scene {
           case 'K':
             this.spawnKnight(r, c);
             break;
+          case 'N':
+            this.spawnCrawler(r, c);
+            break;
+          case 'R': {
+            this.add.image(x + TILE / 2, y + TILE, 'pedestal').setOrigin(0.5, 1).setDepth(15).setTint(PALETTE.purpleLight);
+            const glow = this.add.circle(x + TILE / 2, y + 2, 14, PALETTE.purple, 0.15).setDepth(5);
+            glow.setBlendMode(Phaser.BlendModes.ADD);
+            this.checkpoints.push({ x: x + TILE / 2, y: y + TILE, glow, reached: false });
+            break;
+          }
           case 'E':
             this.gate = this.add.image(x, y + TILE, 'gate').setOrigin(0, 1).setDepth(7);
             break;
@@ -254,6 +278,12 @@ export class TestRoomScene extends Phaser.Scene {
       );
       this.physics.add.overlap(this.player, k.sprite, () => this.hurtPlayer(k.x, 'CLANG!', KNIGHT.contactDamage));
     }
+    for (const c of this.crawlers) {
+      this.physics.add.overlap(this.waves, c.sprite, (a, b) =>
+        this.waveHitsCrawler((a === c.sprite ? b : a) as Phaser.Physics.Arcade.Image, c),
+      );
+      this.physics.add.overlap(this.player, c.sprite, () => c.alive && this.hurtPlayer(c.x, 'BITTEN!', CRAWLER.contactDamage));
+    }
     this.physics.add.overlap(this.waves, this.dummies, (w, d) =>
       this.waveHitsDummy(w as Phaser.Physics.Arcade.Image, d as Phaser.Physics.Arcade.Sprite),
     );
@@ -282,7 +312,8 @@ export class TestRoomScene extends Phaser.Scene {
     this.keys = {
       left: add(K.LEFT, K.A),
       right: add(K.RIGHT, K.D),
-      jump: add(K.SPACE, K.W, K.UP, K.Z),
+      // K: jump under the right hand next to J (attack) — avoids keyboard ghosting of arrows + Space + J.
+      jump: add(K.SPACE, K.W, K.UP, K.Z, K.K),
     };
     kb.addCapture([K.SPACE, K.UP, K.DOWN, K.LEFT, K.RIGHT]);
     kb.on('keydown-R', () => this.scene.restart());
@@ -313,14 +344,16 @@ export class TestRoomScene extends Phaser.Scene {
     this.updateWaves(dt);
 
     for (const b of this.engine.pollBeats()) this.onBeat(b);
-    for (const step of this.pollKickSteps()) if (isKickStep(step)) this.onKick();
+    for (const step of this.pollDrumSteps()) {
+      if (isKickStep(step)) this.onKick();
+      if (isSnareStep(step)) this.onSnare();
+    }
     this.updateKnights(dt);
+    this.updateCheckpoints();
 
     this.groove.update(dt);
     this.hintCooldown = Math.max(0, this.hintCooldown - dt);
-    const view = this.cameras.main.worldView;
-    this.bg.tilePositionX = Math.round(view.x * 0.3);
-    this.bg.tilePositionY = Math.round(view.y * 0.3);
+    this.bg.update(this.cameras.main);
     this.hud.update(dt);
     this.bar.update(dt);
 
@@ -350,15 +383,65 @@ export class TestRoomScene extends Phaser.Scene {
 
   // ------------------------------------------------------------------ knights
 
-  /** Places a knight and derives its patrol range from the floor it stands on. */
-  private spawnKnight(r: number, c: number): void {
+  /** Patrol range (world x of the outermost tile centres) along the floor an enemy stands on. */
+  private patrolRange(r: number, c: number, maxTiles: number): { lo: number; hi: number; centre: number } {
     const walkable = (col: number) => TEST_ROOM[r][col] !== '#' && TEST_ROOM[r][col] !== 'C' && this.isSolid(r + 1, col);
     let lo = c;
     let hi = c;
-    while (c - lo < KNIGHT.patrolTiles && walkable(lo - 1)) lo--;
-    while (hi - c < KNIGHT.patrolTiles && walkable(hi + 1)) hi++;
+    while (c - lo < maxTiles && walkable(lo - 1)) lo--;
+    while (hi - c < maxTiles && walkable(hi + 1)) hi++;
     const centre = (col: number) => col * TILE + TILE / 2;
-    this.knights.push(new Knight(this, centre(c), (r + 1) * TILE, centre(lo), centre(hi)));
+    return { lo: centre(lo), hi: centre(hi), centre: centre(c) };
+  }
+
+  private spawnKnight(r: number, c: number): void {
+    const p = this.patrolRange(r, c, KNIGHT.patrolTiles);
+    this.knights.push(new Knight(this, p.centre, (r + 1) * TILE, p.lo, p.hi));
+  }
+
+  private spawnCrawler(r: number, c: number): void {
+    const p = this.patrolRange(r, c, CRAWLER.patrolTiles);
+    this.crawlers.push(new Crawler(this, p.centre, (r + 1) * TILE, p.lo, p.hi));
+  }
+
+  /** Every snare drum: each crawler hops (or turns) once. */
+  private onSnare(): void {
+    const p = this.player;
+    for (const c of this.crawlers) {
+      if (c.alive) c.snare(p.x, Math.abs(p.y - (c.sprite.body as Phaser.Physics.Arcade.Body).bottom) < 20);
+    }
+  }
+
+  private updateCheckpoints(): void {
+    for (const cp of this.checkpoints) {
+      if (cp.reached || this.player.dead || this.player.x < cp.x) continue;
+      cp.reached = true;
+      this.spawnPoint = { x: cp.x, y: cp.y };
+      cp.glow.setFillStyle(PALETTE.fire, 0.25);
+      this.synth.playPickup();
+      this.sparks(cp.x, cp.y - 12, PALETTE.purpleLight, 10, 70);
+      this.floatText(cp.x, cp.y - 36, 'CHECKPOINT', PALETTE.purpleLight);
+    }
+  }
+
+  private waveHitsCrawler(w: Phaser.Physics.Arcade.Image, c: Crawler): void {
+    const data = w.getData('wave') as WaveData | undefined;
+    if (!data || data.hit.has(c.sprite) || !c.alive) return;
+    data.hit.add(c.sprite);
+    const result = c.brain.takeHit(data.damage);
+    if (result === 'ignored') return;
+    const big = data.kind !== 'clean';
+    c.hitFlash();
+    this.floatText(c.x, c.sprite.y - 20, `-${data.damage}`, big ? PALETTE.gold : PALETTE.steelLight, big ? 2 : 1);
+    this.sparks(c.x, c.sprite.y - 6, big ? PALETTE.fire : PALETTE.steelLight, big ? 8 : 4, 80);
+    if (data.kind === 'clean') this.killWave(w, false);
+    if (result === 'killed') {
+      this.synth.playClink();
+      this.sparks(c.x, c.sprite.y - 6, PALETTE.purpleLight, 12, 110);
+      this.groove.gain = Math.min(GAIN.max, this.groove.gain + CRAWLER.gainReward);
+      this.floatText(c.x, c.sprite.y - 30, 'SQUASHED!', PALETTE.fire);
+      c.die(() => (this.crawlers = this.crawlers.filter((o) => o !== c)));
+    }
   }
 
   /** Every kick drum: each knight takes exactly one action. */
@@ -458,6 +541,7 @@ export class TestRoomScene extends Phaser.Scene {
     this.floatText(this.player.x, top - 6, label, PALETTE.blood);
     this.floatText(this.player.x + this.player.facing * -14, top + 6, `-${taken}`, PALETTE.blood, 2);
     this.chargeStart = null;
+    this.lockedPress = null;
     if (this.health.isDead) this.killPlayer();
   }
 
@@ -466,6 +550,7 @@ export class TestRoomScene extends Phaser.Scene {
     const p = this.player;
     p.dead = true;
     this.chargeStart = null;
+    this.lockedPress = null;
     this.attackQueue = [];
     this.groove.penalize(GAIN.max);
     this.synth.playDistorted(41.2, true); // dive-bombed low chord
@@ -497,20 +582,19 @@ export class TestRoomScene extends Phaser.Scene {
         // Anti-hold: only the key-down edge attacks (auto-repeat is filtered in onKeyDown).
         if (this.attackHeld) continue;
         this.attackHeld = true;
-        if (!this.attackGate.canAttack(ev.time)) {
-          this.blockedPress(ev.time);
-          continue;
-        }
-        const hit = this.fireRiff(ev.time, false);
-        // A charge only starts from an ON-BEAT press: an off-beat press jams the guitar.
-        if (this.hasDistortion && hit.judgement === 'ON_BEAT') this.chargeStart = ev.time;
+        // With Distortion every press starts a charge — off-beat jams and the cooldown never block it.
+        if (this.hasDistortion) this.chargeStart = ev.time;
+        if (this.attackGate.canAttack(ev.time)) this.fireRiff(ev.time, false);
+        else if (this.hasDistortion) this.lockedPress = ev.time;
+        else this.blockedPress(ev.time);
       } else {
         this.attackHeld = false;
-        if (this.chargeStart !== null && ev.time - this.chargeStart >= PLAYER.chargeSec) {
-          if (this.attackGate.canAttack(ev.time)) this.fireRiff(ev.time, true);
-          else this.blockedPress(ev.time);
-        }
+        const charged = this.chargeStart !== null && ev.time - this.chargeStart >= PLAYER.chargeSec;
+        // A full charge always fires (judged on release); a short tap while locked keeps the anti-mash penalty.
+        if (charged) this.fireRiff(ev.time, true);
+        else if (this.lockedPress !== null) this.blockedPress(this.lockedPress);
         this.chargeStart = null;
+        this.lockedPress = null;
       }
     }
   }

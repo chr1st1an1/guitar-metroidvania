@@ -4,7 +4,8 @@ import { getSynth } from '../audio/GuitarSynth';
 import { configureHeroSprites, preloadHeroSprites, resolveHeroLook } from '../gfx/HeroSprites';
 import { generateTextures } from '../gfx/Textures';
 import { createPixelFont, pixelText } from '../gfx/PixelFont';
-import { centerStatic } from './view';
+import { ParallaxBackground, preloadParallax } from '../gfx/Parallax';
+import { centerStatic, pin } from './view';
 
 /**
  * Generates all procedural assets, then waits for a user gesture —
@@ -17,6 +18,7 @@ export class BootScene extends Phaser.Scene {
 
   preload(): void {
     preloadHeroSprites(this);
+    preloadParallax(this);
   }
 
   create(): void {
@@ -25,7 +27,9 @@ export class BootScene extends Phaser.Scene {
     createPixelFont(this);
     centerStatic(this.cameras.main);
 
-    this.add.tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, 'bg').setOrigin(0);
+    new ParallaxBackground(this).update(this.cameras.main);
+    // Darken the backdrop so the title reads clearly.
+    pin(this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.void, 0.45).setOrigin(0));
     const cx = GAME_WIDTH / 2;
     const H = GAME_HEIGHT;
     pixelText(this, cx, H * 0.24, 'RIFF ABYSS', PALETTE.fire).setOrigin(0.5).setScale(3);

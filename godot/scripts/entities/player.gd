@@ -1,0 +1,292 @@
+class_name Player
+extends CharacterBody2D
+## The guitarist — port of src/entities/Player.ts (+ the pose chains of src/gfx/HeroSprites.ts).
+## Platforming feel only (acceleration, coyote time, jump buffering, variable jump height, hurt
+## knockback); combat lives in the world script. The node's origin is the centre of the feet.
+##
+## Art: 64x64 PNG poses + run-animation frames (assigned by tools/build_vertical_slice.gd), drawn
+## at Cfg.HERO_ART.scale (0.5) so they render 1:1 under the 2x camera. The sprite is anchored on
+## the foot line measured from the image's alpha, not on the bottom edge of the file. Any missing
+## pose falls back along a chain, ending at the procedural sheet (assets/generated/hero.png).
+
+signal landed(impact_speed: float)
+
+@export var pose_idle: Texture2D
+@export var pose_run: Texture2D
+@export var pose_jump: Texture2D
+@export var pose_attack: Texture2D
+## Frames of the run cycle, in name order (res://assets/hero_run_annimation/).
+@export var run_frames: Array[Texture2D] = []
+## Procedural fallback sheet: 9 frames of 16x24.
+@export var fallback_sheet: Texture2D = preload("res://assets/generated/hero.png")
+
+const FALLBACK_FRAMES := {"idle0": 0, "idle1": 1, "run0": 2, "run1": 3, "run2": 4, "run3": 5, "jump": 6, "fall": 7, "attack": 8}
+const FALLBACK_FOOT := 24
+
+var facing := 1
+## While dead the hero ignores input and just falls/slides.
+var dead := false
+## Current multiplicative tint (Phaser tintTopLeft), used for the jam tint check.
+var tint_color := Color.WHITE
+
+var _coyote := 0.0
+var _jump_buffer := 0.0
+var _attack_pose := 0.0
+var _run_distance := 0.0
+var _was_grounded := true
+var _jump_held_last := false
+var _stun := 0.0
+var _invuln := 0.0
+var _fall_speed := 0.0
+var _look_id := ""
+var _anim_time := 0.0
+var _anim_frame := -1
+var _foot_cache := {}
+var _run_foot := 0
+var _body_h := 30.0
+
+@onready var sprite: Sprite2D = $Sprite
+@onready var shape: CollisionShape2D = $Shape
+
+
+func _ready() -> void:
+	sprite.material = Fx.tint_material()
+	if not run_frames.is_empty():
+		for f in run_frames:
+			_run_foot = maxi(_run_foot, _foot_line(f))
+	floor_snap_length = 2.0
+	_apply_look(_resolve("idle", "idle0"))
+
+
+## Height of the hitbox in world units (for placing effects above the head).
+func height_px() -> float:
+	return _body_h
+
+
+## World-space hitbox.
+func rect() -> Rect2:
+	var s: Vector2 = (shape.shape as RectangleShape2D).size
+	return Rect2(position.x - s.x / 2.0, position.y - s.y, s.x, s.y)
+
+
+func grounded() -> bool:
+	return is_on_floor()
+
+
+func is_invulnerable() -> bool:
+	return _invuln > 0.0
+
+
+## Knocks the player away from `from_x`. Returns false if still invulnerable.
+func hurt(from_x: float) -> bool:
+	if _invuln > 0.0:
+		return false
+	var dir := -1.0 if position.x < from_x else 1.0
+	velocity = Vector2(dir * Cfg.HURT.knockback_x, -Cfg.HURT.knockback_y)
+	_stun = Cfg.HURT.stun_sec
+	_invuln = Cfg.HURT.invuln_sec
+	return true
+
+
+## Brings the hero back at `at` with a grace period of invulnerability.
+func respawn(at: Vector2, invuln_sec: float) -> void:
+	dead = false
+	position = at
+	velocity = Vector2.ZERO
+	_stun = 0.0
+	_invuln = invuln_sec
+	clear_tint()
+	modulate.a = 1.0
+
+
+func strike_pose() -> void:
+	_attack_pose = Cfg.PLAYER.attack_pose_sec
+
+
+func set_tint(c: Color) -> void:
+	tint_color = c
+	Fx.tint(sprite, c)
+
+
+func set_tint_fill(c: Color) -> void:
+	Fx.fill(sprite, c)
+
+
+func clear_tint() -> void:
+	tint_color = Color.WHITE
+	Fx.clear(sprite)
+
+
+## One physics step. input: {dir: -1|0|1, jump_pressed: bool, jump_held: bool}.
+func step(dt: float, input: Dictionary, beat_phase: float) -> void:
+	var P: Dictionary = Cfg.PLAYER
+	var on_floor := grounded()
+	if on_floor and not _was_grounded:
+		landed.emit(_fall_speed)
+	_was_grounded = on_floor
+
+	_invuln = maxf(0.0, _invuln - dt)
+	_stun = maxf(0.0, _stun - dt)
+	# Blink while invulnerable.
+	if not dead:
+		modulate.a = 0.35 if _invuln > 0.0 and int(floor(_invuln * 20.0)) % 2 == 0 else 1.0
+	if _stun > 0.0 or dead:
+		input = {"dir": 0, "jump_pressed": false, "jump_held": false}
+
+	# --- horizontal: accelerate toward target speed, drag to stop
+	var vx := velocity.x
+	var dir: int = input.dir
+	if _stun > 0.0 or dead:
+		# Knockback / dead: keep momentum, no control (drag still slows a dead hero down).
+		if dead and on_floor:
+			vx = move_toward(vx, 0.0, P.drag_ground * dt)
+	elif dir != 0:
+		var accel: float = P.accel_ground if on_floor else P.accel_air
+		var target: float = dir * P.max_speed
+		# Turning around on the ground is snappier.
+		var turn_boost := 2.0 if int(signf(vx)) != dir and on_floor else 1.0
+		vx = move_toward(vx, target, accel * turn_boost * dt)
+		facing = dir
+	else:
+		vx = move_toward(vx, 0.0, (P.drag_ground if on_floor else P.drag_air) * dt)
+	velocity.x = vx
+
+	# --- jumping
+	_coyote = P.coyote_sec if on_floor else maxf(0.0, _coyote - dt)
+	_jump_buffer = P.jump_buffer_sec if input.jump_pressed else maxf(0.0, _jump_buffer - dt)
+	if _jump_buffer > 0.0 and _coyote > 0.0:
+		velocity.y = -P.jump_velocity
+		_jump_buffer = 0.0
+		_coyote = 0.0
+	if _stun == 0.0 and _jump_held_last and not input.jump_held and velocity.y < 0.0:
+		velocity.y *= P.jump_cut
+	_jump_held_last = input.jump_held
+
+	# --- physics (Arcade: gravity, max fall speed, tile collision)
+	velocity.y = minf(velocity.y + P.gravity * dt, P.max_fall)
+	_fall_speed = velocity.y
+	move_and_slide()
+
+	# --- animation
+	_attack_pose = maxf(0.0, _attack_pose - dt)
+	sprite.flip_h = facing < 0
+	# Priority: attack > jump (airborne) > run (moving on the ground) > idle.
+	# `frame` is only used by the procedural fallback sprite, which has more poses than the PNGs.
+	var pose: String
+	var frame: String
+	if _attack_pose > 0.0:
+		pose = "attack"
+		frame = "attack"
+	elif not on_floor:
+		pose = "jump"
+		frame = "jump" if velocity.y < 0.0 else "fall"
+	elif absf(vx) > 12.0:
+		pose = "run"
+		_run_distance += absf(vx) * dt
+		frame = "run%d" % (int(_run_distance / 9.0) % 4)
+	else:
+		pose = "idle"
+		# Head-bang to the beat while idle (fallback sprite only).
+		frame = "idle1" if beat_phase < 0.35 else "idle0"
+	_apply_look(_resolve(pose, frame))
+	_animate(dt)
+
+
+# ------------------------------------------------------------------ art
+
+## Picks the art for a pose: {tex, anim, scale, body, foot, frame}.
+func _resolve(pose: String, fallback_frame: String) -> Dictionary:
+	var png := {"scale": Cfg.HERO_ART.scale, "body": Cfg.HERO_ART.body, "anim": false, "frame": -1}
+	var chain: Array = {
+		"idle": ["idle"],
+		"run": ["anim", "run", "idle"],
+		"jump": ["jump", "run", "first_run_frame", "idle"],
+		"attack": ["attack", "idle"],
+	}[pose]
+	for c in chain:
+		var tex: Texture2D = null
+		match c:
+			"idle":
+				tex = pose_idle
+			"run":
+				tex = pose_run
+			"jump":
+				tex = pose_jump
+			"attack":
+				tex = pose_attack
+			"anim", "first_run_frame":
+				if not run_frames.is_empty():
+					var look := png.duplicate()
+					look.tex = run_frames[0]
+					look.foot = _run_foot
+					look.anim = c == "anim"
+					return look
+		if tex:
+			var look := png.duplicate()
+			look.tex = tex
+			look.foot = _foot_line(tex)
+			return look
+	return {"tex": fallback_sheet, "scale": 1.0, "body": Cfg.HERO_ART.fallback_body, "anim": false,
+		"frame": FALLBACK_FRAMES[fallback_frame], "foot": FALLBACK_FOOT}
+
+
+## Switches to new art. The sprite is anchored on the art's foot line, and the hitbox keeps the
+## same size in world units with its bottom there, so changing pose never moves the hero's feet.
+func _apply_look(look: Dictionary) -> void:
+	var id := "%s|%s|%s" % [look.tex.get_rid(), look.anim, look.frame]
+	if id == _look_id:
+		return
+	_look_id = id
+	var sheet: bool = look.frame >= 0
+	sprite.texture = look.tex
+	sprite.hframes = 9 if sheet else 1
+	sprite.frame = look.frame if sheet else 0
+	sprite.centered = true
+	sprite.scale = Vector2(look.scale, look.scale)
+	var frame_h: float = look.tex.get_height()
+	sprite.offset = Vector2(0, frame_h / 2.0 - look.foot)
+	if look.anim:
+		_anim_time = 0.0
+		_anim_frame = 0
+	else:
+		_anim_frame = -1
+	var body: Vector2 = look.body
+	_body_h = body.y
+	var rs := shape.shape as RectangleShape2D
+	if rs.size != body:
+		rs.size = body
+		shape.position = Vector2(0, -body.y / 2.0)
+
+
+func _animate(dt: float) -> void:
+	if _anim_frame < 0 or run_frames.is_empty():
+		return
+	_anim_time += dt
+	var f := int(_anim_time * Cfg.HERO_ART.run_fps) % run_frames.size()
+	if f != _anim_frame:
+		_anim_frame = f
+		sprite.texture = run_frames[f]
+
+
+## Row just below the feet (last row with alpha > 16), measured once per texture.
+func _foot_line(tex: Texture2D) -> int:
+	var key := tex.get_rid()
+	if _foot_cache.has(key):
+		return _foot_cache[key]
+	var foot := tex.get_height()
+	var img := tex.get_image()
+	if img:
+		if img.is_compressed():
+			img.decompress()
+		foot = 0
+		var y := img.get_height() - 1
+		while y >= 0 and foot == 0:
+			for x in img.get_width():
+				if img.get_pixel(x, y).a8 > 16:
+					foot = y + 1
+					break
+			y -= 1
+		if foot == 0:
+			foot = img.get_height() # fully transparent image: use the bottom edge
+	_foot_cache[key] = foot
+	return foot

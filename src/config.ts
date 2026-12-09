@@ -2,10 +2,10 @@
 
 /**
  * Visible area in world units (16:9). Smaller = camera closer to the action.
- * 384x216 is 1.25x closer than the original 480x270.
+ * 320x180 world units x RENDER_SCALE 2 = base screen resolution 640x360 px.
  */
-export const GAME_WIDTH = 384;
-export const GAME_HEIGHT = 216;
+export const GAME_WIDTH = 320;
+export const GAME_HEIGHT = 180;
 
 /**
  * Integer render scale: the canvas is GAME_WIDTH*RENDER_SCALE wide and cameras zoom by it.
@@ -13,7 +13,37 @@ export const GAME_HEIGHT = 216;
  * 1/RENDER_SCALE in world units, render 1:1 with full detail. Keep it an integer.
  */
 export const RENDER_SCALE = 2;
+/** Base screen resolution in real pixels (the canvas size): 640x360. */
+export const SCREEN_WIDTH = GAME_WIDTH * RENDER_SCALE;
+export const SCREEN_HEIGHT = GAME_HEIGHT * RENDER_SCALE;
 export const TILE = 16;
+
+/**
+ * Parallax background layers, back to front. Engine-neutral data — the same values map 1:1
+ * onto Godot 4 `Parallax2D` nodes:
+ *   file        -> Sprite2D.texture ("res://assets/bg_layer/<file>")
+ *   scrollFactor-> Parallax2D.scroll_scale = Vector2(scrollFactor, 0)  (0 = fixed, 1 = moves with the world)
+ *   depth       -> Parallax2D.z_index (behind tiles/hero, which sit at depth >= 0)
+ * Seamless horizontal looping = Parallax2D.repeat_size.x = texture width * scale.
+ */
+export const PARALLAX_LAYERS = [
+  { key: 'bg_layer_1_sky', file: 'bg_layer_1_sky.png', scrollFactor: 0.1, depth: -40 },
+  { key: 'bg_layer_2_far', file: 'bg_layer_2_far.png', scrollFactor: 0.25, depth: -25 },
+  { key: 'bg_layer_3_near', file: 'bg_layer_3_near.png', scrollFactor: 0.75, depth: -10 },
+] as const;
+export type ParallaxLayerDef = (typeof PARALLAX_LAYERS)[number];
+export const PARALLAX_DIR = 'assets/bg_layer/';
+
+/** Placeholder palette for missing background layers (Blasphemous-like: void, rust, gold, blood). */
+export const PARALLAX_PLACEHOLDER = {
+  void: 0x0b090c,
+  rust: 0x4d2018,
+  gold: 0xb58f45,
+  blood: 0x8c1424,
+  /** Placeholder textures are drawn at 320x180 so they scale x2 to the 640x360 screen. */
+  width: 320,
+  height: 180,
+} as const;
 
 /** Dark metal palette: black, steel, purple, fire. */
 export const PALETTE = {
@@ -73,6 +103,18 @@ export const HERO_ART = {
   fallbackBody: { w: 8, h: 21 },
 };
 
+/**
+ * Camera follow. Horizontal lerp must stay 1: the camera scroll and the hero are rounded to whole
+ * pixels independently, so a lagging (lerped) camera makes the running hero jitter back and forth
+ * by a pixel every frame, which reads as a blurred run animation. Locked, the hero keeps a fixed
+ * screen position while running. Vertical smoothing is fine (jumps are short).
+ */
+export const CAMERA = {
+  lerpX: 1,
+  lerpY: 0.12,
+  offsetY: 20,
+};
+
 export const PLAYER = {
   maxSpeed: 150,
   accelGround: 1400,
@@ -123,20 +165,34 @@ export const GAIN = {
 
 export const KNIGHT = {
   hp: 30,
-  /** Pixels moved per kick-drum hit. */
+  /** Pixels moved per kick-drum hit while patrolling / while closing in on the player. */
   stepPx: 8,
-  aggroRange: 110,
-  strikeRange: 34,
+  chaseStepPx: 12,
+  aggroRange: 120,
+  strikeRange: 42,
+  /** Wind-up is followed by this many slashes (2 = double slash if the player stays in range). */
+  strikesPerWindup: 2,
   staggerKicks: 4,
   /** Max patrol distance from the spawn point, in tiles. */
   patrolTiles: 6,
   /** Strike hitbox reach in front of the knight (px) and how long it stays active (s). */
-  strikeReach: 28,
+  strikeReach: 32,
   strikeActiveSec: 0.15,
   gainReward: 30,
   /** Damage dealt to the player: touching the knight / its sword strike. */
   contactDamage: 10,
   strikeDamage: 25,
+};
+
+export const CRAWLER = {
+  hp: 10,
+  /** One hop per snare hit (beats 2 and 4). */
+  hopPx: 16,
+  aggroRange: 96,
+  /** Max patrol distance from the spawn point, in tiles. */
+  patrolTiles: 3,
+  contactDamage: 10,
+  gainReward: 10,
 };
 
 export const PLAYER_HEALTH = {

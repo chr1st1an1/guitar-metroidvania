@@ -441,47 +441,6 @@ function fx(scene: Phaser.Scene): void {
   });
 }
 
-// ------------------------------------------------------------------ background
-
-function background(scene: Phaser.Scene): void {
-  const W = 160;
-  const H = 272;
-  canvasTexture(scene, 'bg', W, H, (ctx) => {
-    // vertical gradient in hard bands (no smoothing — 16-bit dithering style)
-    const bands = [PALETTE.void, 0x0d0a14, 0x120c1d, 0x170f27, 0x1b1030, 0x1f1238];
-    const bandH = Math.ceil(H / bands.length);
-    bands.forEach((c, i) => px(ctx, 0, i * bandH, W, bandH, c));
-    // dithered band seams
-    for (let i = 1; i < bands.length; i++) {
-      for (let x = 0; x < W; x += 2) px(ctx, x + (i % 2), i * bandH - 1, 1, 1, bands[i]);
-    }
-    // gothic arches between pillars
-    const pillar = (x: number) => {
-      px(ctx, x, 40, 18, H - 40, 0x110d18);
-      px(ctx, x + 2, 40, 2, H - 40, 0x1a1524);
-      px(ctx, x - 2, 36, 22, 6, 0x15111e);
-    };
-    for (let y = 40; y < 60; y++) {
-      const t = (y - 40) / 20;
-      const w = Math.round((1 - t * t) * 30);
-      px(ctx, 80 - w + 9, y, 1, 1, 0x15111e);
-      px(ctx, 80 + w + 9, y, 1, 1, 0x15111e);
-    }
-    pillar(0);
-    pillar(80);
-    // hanging chains
-    for (const cx of [40, 128]) {
-      for (let y = 0; y < 90; y += 4) {
-        px(ctx, cx, y, 2, 3, 0x2a2536);
-        px(ctx, cx, y + 3, 2, 1, PALETTE.void);
-      }
-    }
-    // dust specks
-    const r = rng(1337);
-    for (let i = 0; i < 40; i++) px(ctx, Math.floor(r() * W), Math.floor(r() * H), 1, 1, 0x2b2140);
-  });
-}
-
 // ------------------------------------------------------------------ metronome knight
 
 export const KNIGHT_FRAMES = ['idle', 'step', 'windup', 'strike', 'stagger'] as const;
@@ -579,12 +538,56 @@ function knightSheet(scene: Phaser.Scene): void {
   });
 }
 
+// ------------------------------------------------------------------ snare crawler
+
+export const CRAWLER_FRAMES = ['idle', 'hop'] as const;
+export const CRAWLER_FRAME = { w: 16, h: 12 } as const;
+
+/** A snare-drum shell on spider legs with one ember eye. Faces right; flipX for left. */
+function crawlerSheet(scene: Phaser.Scene): void {
+  const { w, h } = CRAWLER_FRAME;
+  const body = [
+    '....KKKKKKKK....',
+    '...KLWWWWWWLK...',
+    '..KSLLLLLLLLSK..',
+    '..KRRPRRPRRfFK..',
+    '..KRPRRPRRPRfK..',
+    '..KdSSSSSSSSdK..',
+    '...KKKKKKKKKK...',
+  ];
+  const legs: Record<(typeof CRAWLER_FRAMES)[number], string[]> = {
+    idle: [
+      '..KdK.KdK.KdK.K.',
+      '.KdK..KdK..KdK..',
+      '.KK...KK....KK..',
+      '................',
+      '................',
+    ],
+    hop: [
+      '...KdKdKKdKdK...',
+      '..KdK......KdK..',
+      '..K..........K..',
+      '................',
+      '................',
+    ],
+  };
+  const tex = canvasTexture(scene, 'crawler', w * CRAWLER_FRAMES.length, h, (ctx) => {
+    CRAWLER_FRAMES.forEach((f, i) => {
+      // idle: body low on planted legs (feet on the bottom row); hop: body raised, legs tucked
+      const bodyY = f === 'hop' ? 0 : 2;
+      paint(ctx, legs[f], i * w, bodyY + 7);
+      paint(ctx, body, i * w, bodyY);
+    });
+  });
+  CRAWLER_FRAMES.forEach((name, i) => tex.add(name, 0, i * w, 0, w, h));
+}
+
 /** Generates every placeholder texture. Call once from BootScene. */
 export function generateTextures(scene: Phaser.Scene): void {
   heroSheet(scene);
   knightSheet(scene);
+  crawlerSheet(scene);
   tileset(scene);
   props(scene);
   fx(scene);
-  background(scene);
 }

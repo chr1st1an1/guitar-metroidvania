@@ -9,6 +9,8 @@
  *    otherwise mashing would land on every beat window the moment the cooldown ends.
  *  - Presses during a jam are ignored (they neither attack nor extend the jam).
  * One attack per key press (no auto-fire while held) is enforced by the caller via key-down edges.
+ * A fully charged Distortion attack is not gated: the caller fires it on release even while locked
+ * (and registers it, so an off-beat release still jams); a short tap while locked stays penalised.
  */
 import type { HitResult, RhythmEngine } from './RhythmEngine';
 

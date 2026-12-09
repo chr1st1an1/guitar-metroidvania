@@ -28,9 +28,11 @@ export class Knight {
       maxX,
       hp: KNIGHT.hp,
       stepPx: KNIGHT.stepPx,
+      chaseStepPx: KNIGHT.chaseStepPx,
       aggroRange: KNIGHT.aggroRange,
       strikeRange: KNIGHT.strikeRange,
       staggerKicks: KNIGHT.staggerKicks,
+      strikesPerWindup: KNIGHT.strikesPerWindup,
     });
     this.sprite = scene.physics.add.image(x, floorY, 'knight', 'idle').setDepth(22);
     const body = this.sprite.body as Phaser.Physics.Arcade.Body;

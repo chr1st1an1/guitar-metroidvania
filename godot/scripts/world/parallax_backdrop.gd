@@ -1,0 +1,222 @@
+@tool
+class_name ParallaxBackdrop
+extends Node2D
+## 3-layer parallax backdrop — port of src/gfx/Parallax.ts. Lives in a CanvasLayer (layer -1,
+## scale 2), so its coordinates are the prototype's 320x180 screen units.
+##
+## Layer data is Cfg.PARALLAX_LAYERS (file, scroll_factor, depth) — the same numbers you would
+## put into a Parallax2D (scroll_scale.x = scroll_factor, z_index = depth, repeat_size.x = 344).
+## A custom node is used instead of Parallax2D so the result is pixel-identical to the prototype
+## under the 2x camera zoom: each layer is a row of Sprite2D copies of the art, scaled by the
+## smallest whole factor that covers the 640x360 screen (344x192 -> 2x, 640x360 -> 1x; the excess
+## is cropped from the top), shifted by camera.x * scroll_factor / scale and snapped to whole
+## screen pixels, wrapping seamlessly in X.
+
+const PH := Cfg.PARALLAX_PLACEHOLDER
+
+var _layers: Array[Dictionary] = []
+
+
+## Smallest whole on-screen scale at which the art covers the 640x360 screen
+## (fractional only for art larger than the screen).
+static func cover_scale(w: float, h: float) -> float:
+	var fill := maxf(Cfg.SCREEN_WIDTH / w, Cfg.SCREEN_HEIGHT / h)
+	return ceilf(fill) if fill >= 1.0 else fill
+
+
+## The layer's PNG, or a generated placeholder in the Blasphemous palette if the file is missing.
+static func layer_texture(def: Dictionary) -> Texture2D:
+	if ResourceLoader.exists(def.file):
+		var t: Texture2D = load(def.file)
+		if t:
+			return t
+	push_warning("[parallax] Missing %s — using a placeholder." % def.file)
+	return ImageTexture.create_from_image(make_placeholder(def.depth))
+
+
+## Creates the Sprite2D copies for every layer (used by the build tool and at runtime).
+static func populate(root: Node2D, owner_node: Node = null) -> void:
+	for def in Cfg.PARALLAX_LAYERS:
+		var tex := layer_texture(def)
+		var screen_scale := cover_scale(tex.get_width(), tex.get_height())
+		# Scale is in world units; the 2x CanvasLayer transform supplies the rest.
+		var sc := screen_scale / Cfg.RENDER_SCALE
+		var span := tex.get_width() * sc
+		# Art taller than the screen: keep the bottom (horizon / ground), crop the top.
+		var y := minf(0.0, Cfg.GAME_HEIGHT - tex.get_height() * sc)
+		var count := int(ceil(Cfg.GAME_WIDTH / span)) + 1
+		var layer := Node2D.new()
+		layer.name = def.key
+		layer.z_index = def.depth
+		root.add_child(layer)
+		if owner_node:
+			layer.owner = owner_node
+		for i in count:
+			var s := Sprite2D.new()
+			s.name = "Copy%d" % i
+			s.texture = tex
+			s.centered = false
+			s.scale = Vector2(sc, sc)
+			s.position = Vector2(i * span, y)
+			layer.add_child(s)
+			if owner_node:
+				s.owner = owner_node
+
+
+func _ready() -> void:
+	if get_child_count() == 0:
+		populate(self)
+	for def in Cfg.PARALLAX_LAYERS:
+		var layer := get_node_or_null(NodePath(def.key)) as Node2D
+		if layer == null or layer.get_child_count() == 0:
+			continue
+		var first := layer.get_child(0) as Sprite2D
+		var sc := first.scale.x
+		var tex := first.texture
+		_layers.append({
+			"def": def, "copies": layer.get_children(), "scale": sc,
+			"screen_scale": sc * Cfg.RENDER_SCALE, "span": tex.get_width() * sc,
+		})
+
+
+## scroll_x: left edge of the camera view in world units (Phaser's camera.scrollX).
+func update_scroll(scroll_x: float) -> void:
+	for l in _layers:
+		var sc: float = l.scale
+		var span: float = l.span
+		# Same as TileSprite.tilePositionX = scrollX * scrollFactor / scaleX (in art pixels).
+		var tile_position_x: float = scroll_x * l.def.scroll_factor / sc
+		var period := span / sc
+		var wrapped := fposmod(tile_position_x, period)
+		# Snap to whole screen pixels so the scaled art never shimmers.
+		var shift := roundf(wrapped * l.screen_scale) / l.screen_scale
+		var copies: Array = l.copies
+		for i in copies.size():
+			copies[i].position.x = -shift * sc + i * span
+
+
+# ------------------------------------------------------------------ placeholders
+
+static func make_placeholder(depth: int) -> Image:
+	var img := Image.create(PH.width, PH.height, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	if depth <= -40:
+		_draw_sky(img)
+	elif depth <= -20:
+		_draw_far(img)
+	else:
+		_draw_near(img)
+	return img
+
+
+## Deterministic PRNG (same LCG as the prototype) so placeholders look the same every run.
+class Lcg:
+	var s: int
+	func _init(seed: int) -> void:
+		s = seed & 0xffffffff
+	func next() -> float:
+		s = (s * 1664525 + 1013904223) & 0xffffffff
+		return s / 4294967296.0
+
+
+static func _c(key: String) -> Color:
+	return Cfg.col(PH[key])
+
+
+## fill_rect that wraps around the left/right edge, so the texture tiles seamlessly in X.
+static func _wrap_rect(img: Image, x: float, y: float, w: float, h: float, c: Color) -> void:
+	var W: int = PH.width
+	var x0 := posmod(roundi(x), W)
+	_rect(img, x0, y, w, h, c)
+	if x0 + w > W:
+		_rect(img, x0 - W, y, w, h, c)
+
+
+static func _rect(img: Image, x: float, y: float, w: float, h: float, c: Color) -> void:
+	var r := Rect2i(roundi(x), roundi(y), roundi(w), roundi(h)).intersection(Rect2i(0, 0, img.get_width(), img.get_height()))
+	if r.size.x > 0 and r.size.y > 0:
+		img.fill_rect(r, c)
+
+
+static func _circle(img: Image, cx: int, cy: int, r: int, c: Color) -> void:
+	for y in range(-r, r + 1):
+		for x in range(-r, r + 1):
+			if x * x + y * y <= r * r:
+				_rect(img, cx + x, cy + y, 1, 1, c)
+
+
+## Opaque sky: void -> rust -> blood bands with dithered seams, a gold eclipse and hills.
+static func _draw_sky(img: Image) -> void:
+	var W: int = PH.width
+	var H: int = PH.height
+	var bands := [[0, _c("void")], [60, _c("rust")], [120, _c("blood")]]
+	for i in bands.size():
+		var y: int = bands[i][0]
+		var end: int = bands[i + 1][0] if i + 1 < bands.size() else H
+		_rect(img, 0, y, W, end - y, bands[i][1])
+		if i > 0:
+			# checkerboard dither of the previous colour over the seam
+			for dy in 6:
+				var x := dy % 2
+				while x < W:
+					_rect(img, x, y + dy, 1, 1, bands[i - 1][1])
+					x += 2 + dy
+	# eclipse: gold ring with a void core
+	_circle(img, 210, 70, 15, _c("gold"))
+	_circle(img, 210, 70, 13, _c("void"))
+	# distant hills (wrap-safe sine sum)
+	for x in W:
+		var t := float(x) / W * TAU
+		var top := roundi(138 + sin(t * 3) * 8 + sin(t * 7 + 1) * 4)
+		_rect(img, x, top, 1, H - top, _c("rust"))
+	for x in W:
+		var t := float(x) / W * TAU
+		var top := roundi(156 + sin(t * 4 + 2) * 5 + sin(t * 9) * 2)
+		_rect(img, x, top, 1, H - top, _c("void"))
+
+
+## Transparent layer with silhouettes of ruined towers and spires.
+static func _draw_far(img: Image) -> void:
+	var W: int = PH.width
+	var H: int = PH.height
+	var r := Lcg.new(4242)
+	for i in 9:
+		var x := roundi(float(i) / 9 * W + r.next() * 20)
+		var w := 8 + roundi(r.next() * 14)
+		var top := 70 + roundi(r.next() * 50)
+		_wrap_rect(img, x, top, w, H - top, _c("void"))
+		# spire
+		for s in range(0, ceili(w / 2.0)):
+			_wrap_rect(img, x + s, top - (w / 2.0 - s) * 2, w - s * 2, 2, _c("void"))
+		# rust rim light and gold windows
+		_wrap_rect(img, x, top, 1, H - top, _c("rust"))
+		var wy := top + 8
+		while wy < H - 30:
+			if r.next() < 0.5:
+				_wrap_rect(img, x + floori(w / 2.0) - 1, wy, 2, 3, _c("gold"))
+			wy += 14
+	# rubble line
+	for x in W:
+		var t := float(x) / W * TAU
+		var top := roundi(150 + sin(t * 5) * 4 + sin(t * 13) * 2)
+		_rect(img, x, top, 1, H - top, _c("void"))
+
+
+## Transparent layer with near pillars and hanging chains.
+static func _draw_near(img: Image) -> void:
+	var W: int = PH.width
+	var H: int = PH.height
+	for px in [0, W / 2]:
+		_wrap_rect(img, px, 0, 18, H, _c("void"))
+		_wrap_rect(img, px + 2, 0, 2, H, _c("rust"))
+		_wrap_rect(img, px - 3, 0, 24, 5, _c("rust"))
+	var r := Lcg.new(777)
+	for cx in [48, 92, 128, 208, 252, 296]:
+		var length := 30 + roundi(r.next() * 70)
+		var y := 0
+		while y < length:
+			_wrap_rect(img, cx, y, 3, 4, _c("rust"))
+			_wrap_rect(img, cx + 1, y + 1, 1, 2, _c("void"))
+			y += 5
+		# gold hook / blood drop at the end
+		_wrap_rect(img, cx, length, 3, 3, _c("gold") if r.next() < 0.5 else _c("blood"))

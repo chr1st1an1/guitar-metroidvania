@@ -2,13 +2,16 @@
 
 ## Stack
 - **TypeScript** (strict) + **Vite** + **Phaser 3**.
-- Konfiguracja Phasera: `pixelArt: true` (ostre piksele 16-bit), widoczny obszar świata 384×216 jednostek
-  (`GAME_WIDTH/GAME_HEIGHT` w `src/config.ts`), renderowany w skali całkowitej `RENDER_SCALE` = 2 (płótno 768×432,
+- Konfiguracja Phasera: `pixelArt: true` (ostre piksele 16-bit), widoczny obszar świata 320×180 jednostek
+  (`GAME_WIDTH/GAME_HEIGHT` w `src/config.ts`), renderowany w skali całkowitej `RENDER_SCALE` = 2 (bazowa rozdzielczość ekranu 640×360 = płótno,
   kamery z zoomem 2×). Kafle 16 px wyświetlają się jako bloki 2×2, a PNG bohatera (64 px) 1:1.
   Przybliżenie zmieniaj przez `GAME_WIDTH/GAME_HEIGHT`; zoom kamery tylko całkowity, przez `setupCamera`.
+  Kamera w poziomie trzyma bohatera sztywno (`CAMERA.lerpX = 1`) — wygładzony lerp przy zaokrąglaniu pikseli
+  powoduje drganie bohatera o piksel co klatkę (rozmyta animacja biegu).
   Obiekty przypięte do ekranu (HUD) twórz przez `pin()` z `src/scenes/view.ts` — samo `setScrollFactor(0)`
   przy zoomie przesuwa je poza ekran,
-  skalowanie `Phaser.Scale.FIT` — nie włączaj antyaliasingu ani wygładzania tekstur.
+  skalowanie płótna tylko całkowite w fizycznych pikselach (`src/screen.ts`, z uwzględnieniem `devicePixelRatio`;
+  wolne miejsce to czarna ramka) — nie wracaj do `Scale.FIT`, nie włączaj antyaliasingu ani wygładzania tekstur.
 - Fizyka: Phaser Arcade Physics.
 
 ## Komendy
@@ -24,35 +27,68 @@ npm run build     # tsc --noEmit + vite build
 public/
   assets/                 # grafiki PNG (serwowane jako /assets/...): hero_idle, hero_run, hero_jump (opc.), hero_attack
     hero_run_annimation/  # klatki animacji biegu (dowolne nazwy, odtwarzane w kolejności naturalnej)
+    bg_layer/             # tło paralaksy: bg_layer_1_sky.png, bg_layer_2_far.png, bg_layer_3_near.png
 vite.config.ts            # plugin `virtual:hero-assets`: lista PNG bohatera generowana w czasie budowania
 src/
   main.ts                 # konfiguracja Phaser.Game
+  screen.ts               # skalowanie pixel-perfect: całkowity zoom płótna 640×360 do okna
   config.ts               # stałe (rozdzielczość, paleta, tuning)
   core/
     RhythmEngine.ts       # zegar rytmu i ocena trafień — BEZ zależności od Phasera
     Groove.ts             # combo + pasek Gain — BEZ zależności od Phasera
     DrumPattern.ts        # wzór perkusji (dane) — wspólny dla syntezatora i wrogów ruszających się na stopę
     MetronomeKnight.ts    # logika Metronom-Rycerza (decyzje na każde uderzenie stopy, tarcza, HP)
+    SnareCrawler.ts       # logika Werblowego Pełzacza (skok na każdy werbel, bez tarczy)
     AttackGate.ts         # anty-mash: cooldown jeden atak na beat, zacięcie gitary po pudle
     Health.ts             # punkty życia (gracz)
   audio/
     GuitarSynth.ts        # Web Audio API: perkusja + syntetyczna gitara (Karplus-Strong + WaveShaper)
   data/
-    testRoom.ts           # mapy pokojów jako tablice znaków (czyste dane)
+    testRoom.ts           # mapy pokojów jako tablice znaków (czyste dane, legenda w pliku)
   entities/
     Player.ts             # bohater: fizyka platformówki (coyote time, jump buffer, zmienny skok, odrzut po trafieniu)
     Knight.ts             # widok Phasera dla MetronomeKnight (sprite, tarcza, wahadło, strefa ciosu)
+    Crawler.ts            # widok Phasera dla SnareCrawler (animacja skoku)
   gfx/
     Textures.ts           # proceduralne generowanie sprite'ów pixel art
     PixelFont.ts          # proceduralny font bitmapowy 5x7
     HeroSprites.ts        # PNG bohatera: pozy + animacja biegu, linia stóp, łańcuch fallbacków do sprite'a proceduralnego
+    Parallax.ts           # 3-warstwowe tło paralaksy (kopie Image zapętlone w X) + zastępcze tekstury przy braku PNG
   scenes/
     BootScene.ts          # generowanie tekstur, ekran "kliknij aby zacząć" (odblokowanie AudioContext)
     TestRoomScene.ts      # pokój testowy (Świat 1)
     view.ts               # zoom kamer (RENDER_SCALE) i pin() dla elementów przypiętych do ekranu
     ui/RhythmBar.ts       # metronom na dole ekranu (tylko odczyt RhythmEngine)
     ui/Hud.ts             # pasek HP, Gain, combo, sloty ekwipunku
+    ui/KeyDebug.ts        # F2: lista klawiszy trzymanych wg zdarzeń DOM (diagnoza ghostingu klawiatury)
 ```
+
+### Port Godot 4 (`godot/`)
+
+```
+godot/
+  project.godot            # 640x360, stretch canvas_items + keep (+ integer), filtr Nearest, Input Map, Autoload RhythmManager
+  assets/                  # kopia public/assets + assets/generated/ (proceduralne tekstury wyeksportowane z Phasera do PNG)
+  scenes/main.tscn         # scena startowa: ładuje vertical_slice.tscn albo buduje ją w pamięci (SliceBuilder)
+  tools/build_vertical_slice.gd  # @tool EditorScript (Ctrl+Shift+X): TileSet .tres + scenes/vertical_slice.tscn
+  scripts/
+    config.gd              # Cfg — kopia 1:1 src/config.ts (nazwy w snake_case)
+    rhythm_manager.gd      # Autoload: zegar z AudioServer, judge, poll_beats, StepPoller (port RhythmEngine)
+    core/                  # groove, health, attack_gate, drum_pattern, metronome_knight, snare_crawler — czysta logika
+    audio/dsp.gd, guitar_synth.gd  # synteza offline (oscylatory, Karplus-Strong, biquady, waveshaper) -> AudioStreamWAV
+    entities/              # player (CharacterBody2D), knight, crawler — tylko animują decyzje z core/
+    ui/                    # pixel_text, glow, hud, rhythm_bar, key_debug
+    world/                 # vertical_slice (logika TestRoomScene), slice_builder (budowa drzewa), parallax_backdrop
+    data/test_room.gd      # mapa i napisy (kopia src/data/testRoom.ts)
+  shaders/tint_fill.gdshader  # odpowiednik setTintFill()
+```
+- Zmiana tuningu, mapy lub zachowania w prototypie = ta sama zmiana w `godot/` (stałe w `scripts/config.gd`, mapa w
+  `scripts/data/test_room.gd`), a potem ponowne uruchomienie `tools/build_vertical_slice.gd` w edytorze.
+- Kamera ma zoom 2, więc jednostki świata = jednostki Phasera; HUD i tło są w `CanvasLayer` ze skalą 2 (współrzędne 320×180).
+- Czas rytmu tylko z `RhythmManager.now()` (pozycja pętli perkusji na `AudioServer`), nigdy z `delta`.
+- Klasy nie mogą nazywać się jak klasy wbudowane Godota (stąd `ParallaxBackdrop`, nie `ParallaxBackground`).
+- Skrypty używane przez narzędzie w edytorze (`config`, `fx`, `test_room`, `slice_builder`, `pixel_text`, `glow`,
+  `parallax_backdrop`) mają `@tool`; skrypty węzłów są podpinane przez `set_script()`.
 
 ### Zasady
 1. **Logika gry i zegar rytmu są oddzielone od Phasera.** `src/core/` nie może importować `phaser`.
@@ -70,6 +106,12 @@ src/
    listuje katalogów, więc pliki wykrywa plugin w `vite.config.ts` — nowe klatki wystarczy wrzucić do folderu.
    Kotwica postaci to linia stóp mierzona z przezroczystości obrazka, nie dolna krawędź pliku.
    Proceduralny sprite zostaje jako ostatni fallback, gdy plików brak lub się nie wczytają.
+   Drugi wyjątek: tło paralaksy z `public/assets/bg_layer/` (3 warstwy, dane w `PARALLAX_LAYERS` w `config.ts`:
+   plik, `scrollFactor`, `depth` — te same wartości przenosi się do Godot 4 `Parallax2D`). Skala warstwy to
+   najmniejsza całkowita wielokrotność pokrywająca ekran 640×360 (320×180 → 2×, 640×360 → 1×, nadmiar przycinany
+   od góry); przesunięcie w pikselach grafiki `scrollX * scrollFactor / scale`. Warstwa to kilka kopii `Image`
+   obok siebie (pętla w X), **nie `TileSprite`** — w Phaser 3.90 TileSprite z teksturą NPOT (np. 344×192) jest
+   przeskalowywany z wygładzaniem do POT i rozmywa pixel art. Brakujący plik → tekstura zastępcza z `loaderror`.
    Każdy nowy plik graficzny ładuj w `preload()`, z filtrem NEAREST i z fallbackiem. Innych plików graficznych
    nie dodawaj, dopóki nie zostanie to uzgodnione.
 5. **Wrogowie w rytmie:** logikę wroga trzymaj w `src/core/` jako klasę bez Phasera, wywoływaną zdarzeniami
