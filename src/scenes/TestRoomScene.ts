@@ -310,7 +310,8 @@ export class TestRoomScene extends Phaser.Scene {
     this.keys = {
       left: add(K.LEFT, K.A),
       right: add(K.RIGHT, K.D),
-      jump: add(K.SPACE, K.W, K.UP, K.Z),
+      // K: jump under the right hand next to J (attack) — avoids keyboard ghosting of arrows + Space + J.
+      jump: add(K.SPACE, K.W, K.UP, K.Z, K.K),
     };
     kb.addCapture([K.SPACE, K.UP, K.DOWN, K.LEFT, K.RIGHT]);
     kb.on('keydown-R', () => this.scene.restart());

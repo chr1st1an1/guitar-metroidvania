@@ -17,7 +17,7 @@ npm run dev
 | Akcja | Klawisze |
 |-------|----------|
 | Ruch | ← → / A D |
-| Skok | Spacja / W / ↑ / Z (przytrzymaj = wyżej) |
+| Skok | Spacja / W / ↑ / Z / K (przytrzymaj = wyżej) |
 | Riff | J / X — w takt = ON-BEAT (3× obrażeń, dłuższa fala, Gain); pudło zacina gitarę na 0,7 s, max jeden atak na beat |
 | Atak naładowany | z kostką Distortion: przytrzymaj J/X i puść w takt |
 | Restart | R |

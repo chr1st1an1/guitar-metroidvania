@@ -126,10 +126,13 @@ Dodatkowo:
 | Akcja | Klawiatura |
 |-------|------------|
 | Ruch | ← → / A D |
-| Skok | Spacja / W / ↑ / Z |
+| Skok | Spacja / W / ↑ / Z / K |
 | Atak (riff) | J / X |
 | Atak naładowany (Distortion) | przytrzymaj J / X i puść w takt |
 | Restart pokoju | R |
+
+Zalecany układ bez ghostingu klawiatury: **A/D** ruch, **K** skok, **J** atak (ręce na osobnych klawiszach).
+Na wielu klawiaturach kombinacja strzałka + Spacja + J nie rejestruje trzeciego klawisza (bieg + ładowanie + skok).
 
 ## 8. Pętla gry
 Eksploracja → napotkanie bariery → odnalezienie sprzętu → powrót (backtracking) → nowa strefa → boss świata.
