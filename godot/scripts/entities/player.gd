@@ -97,6 +97,7 @@ func respawn(at: Vector2, invuln_sec: float) -> void:
 	_invuln = invuln_sec
 	clear_tint()
 	modulate.a = 1.0
+	_snap_sprite()
 
 
 func strike_pose() -> void:
@@ -190,6 +191,13 @@ func step(dt: float, input: Dictionary, beat_phase: float) -> void:
 		frame = "idle1" if beat_phase < 0.35 else "idle0"
 	_apply_look(_resolve(pose, frame))
 	_animate(dt)
+	_snap_sprite()
+
+
+## The body moves in fractions of a unit; the sprite is drawn at the nearest whole world unit,
+## the same grid the camera uses, so the hero does not shimmer by a pixel while running.
+func _snap_sprite() -> void:
+	sprite.position = position.round() - position
 
 
 # ------------------------------------------------------------------ art

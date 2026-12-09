@@ -215,7 +215,9 @@ func _update_camera() -> void:
 	_cam_center.y += (target.y - _cam_center.y) * Cfg.CAMERA.lerp_y
 	_cam_center.x = clampf(_cam_center.x, half.x, maxf(half.x, _world_size.x - half.x))
 	_cam_center.y = clampf(_cam_center.y, half.y, maxf(half.y, _world_size.y - half.y))
-	camera.position = _cam_center
+	# Whole world units, like the hero sprite (Player._snap_sprite): camera and hero always sit on
+	# the same pixel grid, so the hero never jitters against the camera.
+	camera.position = _cam_center.round()
 
 
 func _shake(duration: float, intensity: float) -> void:
@@ -629,7 +631,7 @@ func _update_waves(dt: float) -> void:
 ## Same order as the prototype's colliders: stone tiles, cracked barrier, knights, crawlers, dummies.
 func _collide_wave(w: Dictionary) -> void:
 	var r := _wave_rect(w)
-	if _rect_hits_layer(r, tiles):
+	if _wave_hits_wall(r, w.vx):
 		_kill_wave(w, true)
 		return
 	var cell := _first_cell_hit(r, cracked)
@@ -648,8 +650,19 @@ func _collide_wave(w: Dictionary) -> void:
 			_wave_hits_dummy(w, d)
 
 
-func _rect_hits_layer(r: Rect2, layer: TileMapLayer) -> bool:
-	return _first_cell_hit(r, layer) != Vector2i(-1, -1)
+## Like Arcade Physics' tile collision for a wave that only moves horizontally: it is stopped by a
+## solid tile only on an exposed face it moves into (the neighbour on the side it comes from is
+## empty). Floor and ceiling tiles it brushes against never stop it — a tall power-chord wave
+## reaches a little below the hero's feet and would otherwise die on the floor right away.
+func _wave_hits_wall(r: Rect2, vx: float) -> bool:
+	var dir := 1 if vx > 0.0 else -1
+	var a := Vector2i((r.position / Cfg.TILE).floor())
+	var b := Vector2i(((r.end - Vector2(0.001, 0.001)) / Cfg.TILE).floor())
+	for y in range(a.y, b.y + 1):
+		for x in range(a.x, b.x + 1):
+			if tiles.get_cell_source_id(Vector2i(x, y)) != -1 and tiles.get_cell_source_id(Vector2i(x - dir, y)) == -1:
+				return true
+	return false
 
 
 func _first_cell_hit(r: Rect2, layer: TileMapLayer) -> Vector2i:
