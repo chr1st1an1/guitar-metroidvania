@@ -245,7 +245,8 @@ static func barrier_block_name(cell: Vector2i) -> String:
 static func patrol_range(r: int, c: int, max_tiles: int) -> Dictionary:
 	var m := _map
 	var walkable := func(col: int) -> bool:
-		return m[r][col] != "#" and m[r][col] != "C" and _is_solid(r + 1, col)
+		var ch: String = m[r][col]
+		return ch != "#" and ch != "C" and not ch.is_valid_int() and _is_solid(r + 1, col)
 	var lo := c
 	var hi := c
 	while c - lo < max_tiles and walkable.call(lo - 1):
