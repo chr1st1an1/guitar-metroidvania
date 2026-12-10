@@ -92,9 +92,12 @@ godot/
 ```
 - Zmiany robimy tylko tutaj (stałe w `scripts/config.gd`, mapa w `scripts/data/test_room.gd`), a potem ponownie
   uruchamiamy `tools/build_vertical_slice.gd` w edytorze.
-- Bohater w Godocie: pozy `assets/hero_idle.png`, `hero_run.png`, `hero_attack.png` (64×64), animacja biegu
-  `assets/hero_running/east/` i animacja spoczynku `assets/hero_idle_annimation/` (klatki 96×96, kolejność naturalna,
-  tempo `HERO_ART.run_fps` / `idle_fps`); wszystko w skali 0,5, kotwica na linii stóp.
+- Bohater w Godocie: pozy `assets/hero_idle.png`, `hero_run.png`, `hero_jumping.png`, `hero_attack.png` (64×64) oraz
+  animacje (kolejność naturalna klatek): bieg `assets/hero_running/east/` i spoczynek `assets/hero_idle_annimation/`
+  w pętli (`HERO_ART.run_fps` / `idle_fps`), skok `assets/hero_jumping_annimation/east/` — klatka zależy od prędkości
+  pionowej (odbicie → szczyt → opadanie), atak `assets/hero_attack_animation/east/` — raz na cios, `attack_fps`,
+  poza ataku trwa co najmniej tyle co animacja. Wszystko w skali 0,5, kotwica na linii stóp; gracz wczytuje grafiki
+  z folderów przy starcie (`Player._reload_art`), więc nowe pliki działają bez przebudowy sceny.
 - Kamera ma zoom 2, więc jednostki świata = jednostki Phasera; HUD i tło są w `CanvasLayer` ze skalą 2 (współrzędne 320×180).
 - Czas rytmu tylko z `RhythmManager.now()` (pozycja pętli perkusji na `AudioServer`), nigdy z `delta`.
 - Klasy nie mogą nazywać się jak klasy wbudowane Godota (stąd `ParallaxBackdrop`, nie `ParallaxBackground`).

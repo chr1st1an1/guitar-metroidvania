@@ -19,6 +19,11 @@ signal landed(impact_speed: float)
 @export var run_frames: Array[Texture2D] = []
 ## Frames of the idle (breathing) loop, in name order (res://assets/hero_idle_annimation/).
 @export var idle_frames: Array[Texture2D] = []
+## Jump frames, take-off to landing (res://assets/hero_jumping_annimation/east/); the frame follows
+## the vertical speed: rising -> apex -> falling.
+@export var jump_frames: Array[Texture2D] = []
+## Attack frames (res://assets/hero_attack_animation/east/), played once per strike.
+@export var attack_frames: Array[Texture2D] = []
 ## Procedural fallback sheet: 9 frames of 16x24.
 @export var fallback_sheet: Texture2D = preload("res://assets/generated/hero.png")
 
@@ -46,6 +51,12 @@ var _anim_frame := -1
 var _foot_cache := {}
 var _run_foot := 0
 var _idle_foot := 0
+var _jump_foot := 0
+var _attack_foot := 0
+## "run" / "idle" loop by time, "jump" follows velocity.y, "attack" follows the attack timer.
+var _anim_mode := ""
+## Length of the current attack pose (the attack timer counts down from it).
+var _attack_len := 0.0
 ## Frames and fps of the animation playing now (run or idle); empty when a still pose is shown.
 var _anim_frames: Array[Texture2D] = []
 var _anim_fps := 0.0
@@ -62,6 +73,10 @@ func _ready() -> void:
 		_run_foot = maxi(_run_foot, _foot_line(f))
 	for f in idle_frames:
 		_idle_foot = maxi(_idle_foot, _foot_line(f))
+	for f in jump_frames:
+		_jump_foot = maxi(_jump_foot, _foot_line(f))
+	for f in attack_frames:
+		_attack_foot = maxi(_attack_foot, _foot_line(f))
 	floor_snap_length = 2.0
 	_apply_look(_resolve("idle", "idle0"))
 
@@ -75,7 +90,13 @@ func _reload_art() -> void:
 	var idle := SliceBuilder.idle_frames()
 	if not idle.is_empty():
 		idle_frames = idle
-	for p in [["pose_idle", "hero_idle.png"], ["pose_run", "hero_run.png"], ["pose_jump", "hero_jump.png"],
+	var jump := SliceBuilder.jump_frames()
+	if not jump.is_empty():
+		jump_frames = jump
+	var attack := SliceBuilder.attack_frames()
+	if not attack.is_empty():
+		attack_frames = attack
+	for p in [["pose_idle", "hero_idle.png"], ["pose_run", "hero_run.png"], ["pose_jump", "hero_jumping.png"],
 			["pose_attack", "hero_attack.png"]]:
 		var tex := SliceBuilder.hero_pose(p[1])
 		if tex:
@@ -125,7 +146,10 @@ func respawn(at: Vector2, invuln_sec: float) -> void:
 
 
 func strike_pose() -> void:
-	_attack_pose = Cfg.PLAYER.attack_pose_sec
+	_attack_len = Cfg.PLAYER.attack_pose_sec
+	if not attack_frames.is_empty():
+		_attack_len = maxf(_attack_len, attack_frames.size() / Cfg.HERO_ART.attack_fps)
+	_attack_pose = _attack_len
 
 
 func set_tint(c: Color) -> void:
@@ -232,8 +256,8 @@ func _resolve(pose: String, fallback_frame: String) -> Dictionary:
 	var chain: Array = {
 		"idle": ["idle_anim", "idle"],
 		"run": ["anim", "run", "idle"],
-		"jump": ["jump", "run", "first_run_frame", "idle"],
-		"attack": ["attack", "idle"],
+		"jump": ["jump_anim", "jump", "run", "first_run_frame", "idle"],
+		"attack": ["attack_anim", "attack", "idle"],
 	}[pose]
 	for c in chain:
 		var tex: Texture2D = null
@@ -259,6 +283,20 @@ func _resolve(pose: String, fallback_frame: String) -> Dictionary:
 					look.tex = idle_frames[0]
 					look.foot = _idle_foot
 					look.anim = "idle"
+					return look
+			"jump_anim":
+				if not jump_frames.is_empty():
+					var look := png.duplicate()
+					look.tex = jump_frames[0]
+					look.foot = _jump_foot
+					look.anim = "jump"
+					return look
+			"attack_anim":
+				if not attack_frames.is_empty():
+					var look := png.duplicate()
+					look.tex = attack_frames[0]
+					look.foot = _attack_foot
+					look.anim = "attack"
 					return look
 		if tex:
 			var look := png.duplicate()
@@ -291,8 +329,13 @@ func _apply_look(look: Dictionary) -> void:
 		"idle":
 			_anim_frames = idle_frames
 			_anim_fps = Cfg.HERO_ART.idle_fps
+		"jump":
+			_anim_frames = jump_frames
+		"attack":
+			_anim_frames = attack_frames
 		_:
 			_anim_frames = []
+	_anim_mode = look.anim
 	_anim_time = 0.0
 	_anim_frame = 0 if not _anim_frames.is_empty() else -1
 	var body: Vector2 = look.body
@@ -307,7 +350,18 @@ func _animate(dt: float) -> void:
 	if _anim_frame < 0 or _anim_frames.is_empty():
 		return
 	_anim_time += dt
-	var f := int(_anim_time * _anim_fps) % _anim_frames.size()
+	var n := _anim_frames.size()
+	var f: int
+	match _anim_mode:
+		"jump":
+			# Take-off at -jump_velocity, apex at 0, last frame when falling at +jump_velocity.
+			var t := (velocity.y / Cfg.PLAYER.jump_velocity + 1.0) / 2.0
+			f = clampi(int(t * n), 0, n - 1)
+		"attack":
+			var done := 1.0 - _attack_pose / maxf(_attack_len, 0.001)
+			f = clampi(int(done * n), 0, n - 1)
+		_:
+			f = int(_anim_time * _anim_fps) % n
 	if f != _anim_frame:
 		_anim_frame = f
 		sprite.texture = _anim_frames[f]
