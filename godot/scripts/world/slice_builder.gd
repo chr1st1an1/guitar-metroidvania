@@ -71,15 +71,25 @@ static func terrain_tileset() -> TileSet:
 	return ts
 
 
-## Empty, floor or wall — same rule as terrainClass() in src/data/terrain.ts: a solid cell is wall
-## when its solid run is taller than it is wide. Cells outside the map repeat the nearest edge cell.
+## Empty, floor or wall — same rule as terrainClass() in src/data/terrain.ts: a solid cell is in a
+## wall mass when its solid run is taller than it is wide; only the middle column of the mass is
+## drawn as wall, the rest as floor. Cells outside the map repeat the nearest edge cell.
 static func terrain_class(room: Array, r: int, c: int) -> int:
 	var rr := clampi(r, 0, room.size() - 1)
 	var row: String = room[rr]
 	var cc := clampi(c, 0, row.length() - 1)
 	if row[cc] != "#":
 		return EMPTY
-	return WALL if _run(room, rr, cc, 1, 0) > _run(room, rr, cc, 0, 1) else FLOOR
+	if _run(room, rr, cc, 1, 0) <= _run(room, rr, cc, 0, 1):
+		return FLOOR
+	# A wall mass several cells wide gets a single wall column in its middle; the rest is floor fill.
+	var lo := cc
+	var hi := cc
+	while lo > 0 and row[lo - 1] == "#":
+		lo -= 1
+	while hi < row.length() - 1 and row[hi + 1] == "#":
+		hi += 1
+	return WALL if cc == (lo + hi) / 2 else FLOOR
 
 
 ## Atlas index of the dual-grid tile on the corner above-left of cell (vr, vc); 0 = nothing.

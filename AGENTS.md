@@ -123,7 +123,8 @@ godot/
    s = 0 pusto / 1 podłoga / 2 ściana — oraz `world1_cracked.png` (32×32). Po zmianie arkuszy uruchom go ponownie.
    Grafika jest tylko warstwą wizualną: kafle 32×32 w skali 0,5 na rogach komórek (przesunięcie o pół kafla).
    **Kolizje zostają na siatce 16×16** (proceduralne kafle `tiles`, ukryte, gdy grafika jest dostępna — wtedy są
-   też fallbackiem). Klasa komórki: ściana, gdy ciągła kolumna `#` jest wyższa niż ciągły wiersz, inaczej podłoga
+   też fallbackiem). Klasa komórki: masa ściany, gdy ciągła kolumna `#` jest wyższa niż ciągły wiersz, inaczej podłoga;
+   w masie ściany tylko środkowa kolumna jest ścianą, reszta to wypełnienie podłogą
    (`src/data/terrain.ts`; ta sama reguła w `godot/scripts/world/slice_builder.gd` — zmieniaj obie razem).
    Każdy nowy plik graficzny ładuj w `preload()`, z filtrem NEAREST i z fallbackiem. Innych plików graficznych
    nie dodawaj, dopóki nie zostanie to uzgodnione.

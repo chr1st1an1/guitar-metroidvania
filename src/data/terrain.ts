@@ -24,15 +24,22 @@ function run(room: readonly string[], r: number, c: number, dr: number, dc: numb
 }
 
 /**
- * Empty, floor or wall. A solid cell is wall when its solid run is taller than it is wide
- * (border walls, pillars, narrow blocks), otherwise floor (ground, platforms, ceiling).
+ * Empty, floor or wall. A solid cell is in a wall mass when its solid run is taller than it is wide
+ * (border walls, pillars, narrow blocks), otherwise floor (ground, platforms, ceiling). Only the
+ * middle column of a wall mass is drawn as wall (no rows of identical columns side by side).
  * Cells outside the map repeat the nearest edge cell, so the border reaches past the screen.
  */
 export function terrainClass(room: readonly string[], r: number, c: number): number {
   const rr = Math.min(Math.max(r, 0), room.length - 1);
   const cc = Math.min(Math.max(c, 0), room[rr].length - 1);
   if (room[rr][cc] !== '#') return TERRAIN.empty;
-  return run(room, rr, cc, 1, 0) > run(room, rr, cc, 0, 1) ? TERRAIN.wall : TERRAIN.floor;
+  if (run(room, rr, cc, 1, 0) <= run(room, rr, cc, 0, 1)) return TERRAIN.floor;
+  // A wall mass several cells wide gets a single wall column in its middle; the rest is floor fill.
+  let lo = cc;
+  let hi = cc;
+  while (room[rr][lo - 1] === '#') lo--;
+  while (room[rr][hi + 1] === '#') hi++;
+  return cc === Math.floor((lo + hi) / 2) ? TERRAIN.wall : TERRAIN.floor;
 }
 
 /** Atlas index of the dual-grid tile on the corner above-left of cell (vr, vc); 0 = nothing. */
