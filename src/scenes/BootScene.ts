@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH, PALETTE } from '../config';
 import { getSynth } from '../audio/GuitarSynth';
 import { configureHeroSprites, preloadHeroSprites, resolveHeroLook } from '../gfx/HeroSprites';
-import { generateTextures } from '../gfx/Textures';
+import { generateTextures, preloadWorldTiles } from '../gfx/Textures';
 import { createPixelFont, pixelText } from '../gfx/PixelFont';
 import { ParallaxBackground, preloadParallax } from '../gfx/Parallax';
 import { centerStatic, pin } from './view';
@@ -19,6 +19,7 @@ export class BootScene extends Phaser.Scene {
   preload(): void {
     preloadHeroSprites(this);
     preloadParallax(this);
+    preloadWorldTiles(this);
   }
 
   create(): void {

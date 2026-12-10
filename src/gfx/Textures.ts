@@ -3,7 +3,7 @@
  * Everything is painted pixel-by-pixel into canvas textures — no image files.
  */
 import Phaser from 'phaser';
-import { PALETTE, TILE, css } from '../config';
+import { PALETTE, TILE, WORLD_TILES, css } from '../config';
 
 type PixelMap = string[];
 type ColorKey = Record<string, number>;
@@ -210,8 +210,17 @@ function brick(ctx: CanvasRenderingContext2D, ox: number, seed: number, alt: boo
   }
 }
 
+/** Queue the World 1 tile PNGs in a preload(). If a file is missing, tileset() draws the procedural one. */
+export function preloadWorldTiles(scene: Phaser.Scene): void {
+  scene.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, (file: Phaser.Loader.File) => {
+    if (file.key in WORLD_TILES) console.warn(`[tiles] Could not load ${file.src} — using procedural tiles.`);
+  });
+  for (const [key, url] of Object.entries(WORLD_TILES)) scene.load.image(key, url);
+}
+
 function tileset(scene: Phaser.Scene): void {
-  canvasTexture(scene, 'tiles', TILE * 4, TILE, (ctx) => {
+  // PNG tiles from preloadWorldTiles() win; the procedural ones are only drawn when they are missing.
+  if (!scene.textures.exists('tiles')) canvasTexture(scene, 'tiles', TILE * 4, TILE, (ctx) => {
     brick(ctx, 0, 7, false);
     // top: brick + steel plate surface with rivets
     brick(ctx, TILE, 11, false);
@@ -230,7 +239,7 @@ function tileset(scene: Phaser.Scene): void {
   });
 
   // Cracked acoustic barrier: brick + glowing fractures.
-  canvasTexture(scene, 'cracked', TILE, TILE, (ctx) => {
+  if (!scene.textures.exists('cracked')) canvasTexture(scene, 'cracked', TILE, TILE, (ctx) => {
     brick(ctx, 0, 99, false);
     px(ctx, 0, 0, TILE, TILE, PALETTE.iron);
     px(ctx, 0, 0, TILE, 1, PALETTE.gunmetal);
