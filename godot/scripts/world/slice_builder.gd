@@ -18,12 +18,12 @@ const WALL := 2
 ## World 1 dual-grid art: atlas of 32x32 tiles, 9 per row, drawn at scale 0.5 (tools/make_world1_tiles.py).
 const TERRAIN_ART := 32
 const TERRAIN_ATLAS_COLUMNS := 9
-## Variants of the walkable floor surface (atlas 81..86) and of the brick fill (87..91), as in
+## Variants of the walkable floor surface (atlas 81..86) and of the brick fill (87..93), as in
 ## src/data/terrain.ts.
 const FLOOR_TOP := 9 + 27
 const FLOOR_TOP_VARIANTS := 6
 const FLOOR_FILL := 1 + 3 + 9 + 27
-const FLOOR_FILL_VARIANTS := 5
+const FLOOR_FILL_VARIANTS := 7
 const SOURCE_STONE := 0
 const SOURCE_CRACKED := 1
 const GEN := "res://assets/generated/"

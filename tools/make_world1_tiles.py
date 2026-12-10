@@ -14,8 +14,8 @@ It writes, to godot/assets/world_1_assets/ and public/assets/world_1_assets/:
                       with s = 0 empty, 1 floor, 2 wall: every quadrant comes from the floor or the
                       wall sheet, so floor and wall cells can meet inside one tile. Indices 81-86 are
                       variants of the walkable floor surface (index 36): mirrored, cracked, lava
-                      seam, broken ledge, rubble, scorched; 87-91 of the brick fill (index 40):
-                      mirrored, cracked, lava mortar, missing brick, glowing rune.
+                      seam, broken ledge, rubble, scorched; 87-93 of the brick fill (index 40):
+                      mirrored, cracked, missing brick, chipped, sooty, iron plate, worn mortar.
   world1_cracked.png  32x32: cracked barrier (iron wall with a glowing fracture).
 
 The game draws them at scale 0.5 (32 px of art = one 16-unit map cell), offset by half a cell.
@@ -146,29 +146,48 @@ def fill_variants(base):
                     (14, 20), (15, 21), (16, 22), (16, 23), (15, 24), (15, 25), (16, 26), (16, 27)])
     crack(cracked, [(13, 18), (12, 18), (11, 19), (10, 19), (16, 22), (17, 22), (18, 21), (19, 21)])
 
-    lava_mortar = base.copy()
-    lava(lava_mortar, [(x, 8) for x in range(3, 28)])
-    lava(lava_mortar, [(x, 29) for x in range(9, 19)] + [(22, 27), (23, 26), (23, 25)])
-
     hole = base.copy()
     put(hole, [(x, y) for x in range(9, 21) for y in range(10, 28)], DEEP)
     put(hole, [(x, 10) for x in range(9, 21)] + [(9, y) for y in range(10, 28)], DARK)
     put(hole, [(11, 27), (12, 27), (12, 26), (17, 27), (18, 27)], ROCK)
     put(hole, [(12, 26)], ROCK_HI)
 
-    rune = mirror.copy()
-    rune_pts = [(15, y) for y in range(12, 27)] + [(12, 15), (13, 16), (14, 17), (18, 15), (17, 16), (16, 17),
-                                                    (12, 23), (13, 22), (14, 21), (18, 23), (17, 22), (16, 21)]
-    put(rune, [(x + 1, y + 1) for x, y in rune_pts], DEEP)
-    put(rune, rune_pts, FIRE)
-    put(rune, [(15, 12), (15, 19), (15, 26)], HOT)
+    chipped = mirror.copy()   # big brick with broken-off corners and a chunk knocked out of its face
+    for x0, y0, dx, dy in ((8, 10, 1, 1), (21, 10, -1, 1), (8, 27, 1, -1), (21, 27, -1, -1)):
+        put(chipped, [(x0 + dx * i, y0 + dy * j) for i in range(5) for j in range(5) if i + j < 5], DEEP)
+        put(chipped, [(x0 + dx * i, y0 + dy * (4 - i)) for i in range(5)], LIP)
+    put(chipped, [(x, y) for x in range(12, 18) for y in range(15, 20) if abs(x - 14.5) + abs(y - 17) < 4], DEEP)
+    put(chipped, [(x, 15) for x in range(13, 17)] + [(12, 16), (17, 16)], LIP)
+    put(chipped, [(13, 21), (16, 22), (14, 23)], ROCK_HI)
 
-    return [mirror, cracked, lava_mortar, hole, rune]
+    sooty = base.copy()   # blackened, darker brick
+    soot = (24, 16, 32, 255)
+    put(sooty, [(x, y) for x in range(9, 21) for y in range(11, 28) if (x + 2 * y) % 5], soot)
+    put(sooty, [(x, y) for x in range(10, 20) for y in range(13, 26) if (x * y) % 3 == 0], DARK)
+
+    plate = base.copy()   # riveted iron patch bolted over the brick
+    iron, iron_hi, iron_lo = (58, 60, 78, 255), (104, 108, 128, 255), (30, 30, 44, 255)
+    put(plate, [(x, y) for x in range(10, 20) for y in range(12, 25)], iron)
+    put(plate, [(x, 12) for x in range(10, 20)] + [(10, y) for y in range(12, 25)], iron_hi)
+    put(plate, [(x, 24) for x in range(10, 20)] + [(19, y) for y in range(12, 25)], iron_lo)
+    for rx, ry in ((12, 14), (17, 14), (12, 22), (17, 22)):
+        put(plate, [(rx, ry)], iron_hi)
+        put(plate, [(rx + 1, ry + 1)], iron_lo)
+
+    worn = mirror.copy()   # crumbling mortar, a split brick and loose grit
+    put(worn, [(x, y) for x in range(2, 30) for y in (7, 8, 9) if (x // 3) % 2 and (x + y) % 3], DEEP)
+    put(worn, [(x, y) for x in range(4, 27) for y in (28, 29, 30) if (x // 2) % 3 == 0], DEEP)
+    put(worn, [(x, 10) for x in range(3, 30, 3)] + [(x, 27) for x in range(5, 26, 4)], ROCK_HI)
+    crack(worn, [(15, 10), (15, 11), (14, 12), (14, 13), (15, 14), (15, 15), (16, 16), (16, 17), (15, 18), (15, 19),
+                 (15, 20), (16, 21), (16, 22), (17, 23), (17, 24), (16, 25), (16, 26), (16, 27)])
+    crack(worn, [(24, 12), (25, 13), (25, 14), (26, 15), (26, 16)])
+
+    return [mirror, cracked, hole, chipped, sooty, plate, worn]
 
 
 tiles = [terrain_tile((i % 3, i // 3 % 3, i // 9 % 3, i // 27 % 3)) for i in range(81)]
 tiles += floor_top_variants(tiles[FLOOR_TOP])   # 81-86 (FLOOR_TOP_VARIANTS in data/terrain.ts)
-tiles += fill_variants(tiles[FLOOR_FILL])        # 87-91 (FLOOR_FILL_VARIANTS)
+tiles += fill_variants(tiles[FLOOR_FILL])        # 87-93 (FLOOR_FILL_VARIANTS)
 rows = (len(tiles) + 8) // 9
 atlas = Image.new('RGBA', (9 * T, rows * T))
 for i, t in enumerate(tiles):

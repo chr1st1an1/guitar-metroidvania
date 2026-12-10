@@ -120,7 +120,7 @@ godot/
    Źródło to dwa arkusze PixelLab „dual-grid” 4×4 kafli 32×32: `floor_tileset.png` (podłoga) i `wall_tileset.png`
    (ściana) w `godot/assets/world_1_assets/`. `python3 tools/make_world1_tiles.py` rozpoznaje maskę rogów każdego
    kafla po przezroczystości i składa `world1_terrain.png` — atlas 81 kafli, indeks = s(TL) + 3·s(TR) + 9·s(BL) + 27·s(BR),
-   s = 0 pusto / 1 podłoga / 2 ściana, plus 6 wariantów wierzchu podłogi (81–86) i 5 wariantów cegieł (87–91),
+   s = 0 pusto / 1 podłoga / 2 ściana, plus 6 wariantów wierzchu podłogi (81–86) i 7 wariantów cegieł (87–93),
    wybieranych stałym hashem pozycji — oraz `world1_cracked.png` (32×32). Po zmianie arkuszy uruchom go ponownie.
    Grafika jest tylko warstwą wizualną: kafle 32×32 w skali 0,5 na rogach komórek (przesunięcie o pół kafla).
    **Kolizje zostają na siatce 16×16** (proceduralne kafle `tiles`, ukryte, gdy grafika jest dostępna — wtedy są

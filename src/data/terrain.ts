@@ -62,8 +62,8 @@ export const FLOOR_TOP = 9 + 27;
 export const FLOOR_TOP_VARIANTS = 6;
 /** Atlas index of the brick fill (all four corners floor). */
 export const FLOOR_FILL = 1 + 3 + 9 + 27;
-/** Variants of FLOOR_FILL (atlas 87..91: mirrored, cracked, lava mortar, missing brick, glowing rune). */
-export const FLOOR_FILL_VARIANTS = 5;
+/** Variants of FLOOR_FILL (atlas 87..93: mirrored, cracked, missing brick, chipped, sooty, iron plate, worn mortar). */
+export const FLOOR_FILL_VARIANTS = 7;
 
 /** Atlas index of the dual-grid tile on the corner above-left of cell (vr, vc); 0 = nothing. */
 export function terrainTile(room: readonly string[], vr: number, vc: number): number {
@@ -72,7 +72,7 @@ export function terrainTile(room: readonly string[], vr: number, vc: number): nu
     3 * terrainClass(room, vr - 1, vc) +
     9 * terrainClass(room, vr, vc - 1) +
     27 * terrainClass(room, vr, vc);
-  // Variants picked by a fixed hash of the position: about half of the walkable floor, a third of the bricks.
+  // Variants picked by a fixed hash of the position: about half of the walkable floor, 40% of the bricks.
   if (i === FLOOR_TOP) {
     const h = (vc * vc * 7 + vr * 5 + vc * 3) % 13;
     return h < FLOOR_TOP_VARIANTS ? 81 + h : i;
