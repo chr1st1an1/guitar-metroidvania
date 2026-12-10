@@ -1,14 +1,16 @@
 @tool
 class_name SliceBuilder
 extends RefCounted
-## Builds the vertical slice scene tree from TestRoom.MAP — used by tools/build_vertical_slice.gd
-## (which saves it as res://scenes/vertical_slice.tscn) and by scripts/main.gd as an in-memory
-## fallback when the scene has not been generated yet.
+## Builds a room's scene tree from its map (World1.ROOMS; the test room by default) — used by
+## tools/build_vertical_slice.gd (which saves the test room as res://scenes/vertical_slice.tscn) and
+## by scripts/main.gd, which builds every other room (and the test room, if not generated) in memory.
 ##
 ## Node scripts are attached with set_script(), so this also works inside the editor, where
 ## non-tool scripts cannot be instantiated with .new().
 
 const TILE := Cfg.TILE
+## Map of the room being built (set by build()).
+static var _map: Array = TestRoom.MAP
 ## Procedural 16x16 tiles (collision layer; visible only when the World 1 art is missing).
 const TILES := {"stone": 0, "top": 1, "stoneAlt": 2, "ceiling": 3}
 ## Terrain classes of a map cell — same as TERRAIN in src/data/terrain.ts.
@@ -215,8 +217,23 @@ static func _glow(parent: Node, node_name: String, pos: Vector2, radius: float, 
 
 
 static func _is_solid(r: int, c: int) -> bool:
-	var m := TestRoom.MAP
+	var m := _map
 	return r >= 0 and r < m.size() and c >= 0 and c < m[r].length() and m[r][c] == "#"
+
+
+## Door digit cell: one Marker2D per door (World/Doors/Door<digit>, group "door"), meta "door" =
+## digit and "rect" = the opening in world units; its position is the bottom cell's floor point.
+static func _add_door_cell(doors_root: Node2D, digit: String, cell: Rect2) -> void:
+	var m := doors_root.get_node_or_null("Door" + digit) as Marker2D
+	if m == null:
+		m = Marker2D.new()
+		m.set_meta("door", digit)
+		m.set_meta("rect", cell)
+		m.add_to_group("door", true)
+		_node(m, "Door" + digit, doors_root)
+	var r: Rect2 = (m.get_meta("rect") as Rect2).merge(cell)
+	m.set_meta("rect", r)
+	m.position = Vector2(r.get_center().x, r.end.y)
 
 
 ## Node name of the barrier art sprite on a cracked cell (World/BarrierArt/<name>).
@@ -226,9 +243,10 @@ static func barrier_block_name(cell: Vector2i) -> String:
 
 ## Patrol range (world x of the outermost tile centres) along the floor an enemy stands on.
 static func patrol_range(r: int, c: int, max_tiles: int) -> Dictionary:
-	var m := TestRoom.MAP
+	var m := _map
 	var walkable := func(col: int) -> bool:
-		return m[r][col] != "#" and m[r][col] != "C" and _is_solid(r + 1, col)
+		var ch: String = m[r][col]
+		return ch != "#" and ch != "C" and not ch.is_valid_int() and _is_solid(r + 1, col)
 	var lo := c
 	var hi := c
 	while c - lo < max_tiles and walkable.call(lo - 1):
@@ -291,11 +309,13 @@ static func _pose(file: String) -> Texture2D:
 
 
 ## Builds the whole scene. tileset: from build_tileset() (or the saved .tres).
-static func build(tileset: TileSet) -> Node2D:
-	var map := TestRoom.MAP
+static func build(tileset: TileSet, room_id: String = World1.START_ROOM) -> Node2D:
+	_map = World1.map(room_id)
+	var map := _map
 	var root: Node2D = Node2D.new()
 	root.name = "VerticalSlice"
 	root.set_script(load(S_SLICE))
+	root.set("room_id", room_id)
 
 	# --- parallax backdrop (screen space, 2x)
 	var plx := CanvasLayer.new()
@@ -342,6 +362,7 @@ static func build(tileset: TileSet) -> Node2D:
 		else:
 			cracked.modulate = Color.WHITE
 	var barrier_art: Node2D = _node(Node2D.new(), "BarrierArt", world)
+	var doors_root: Node2D = _node(Node2D.new(), "Doors", world)
 	for r in map.size():
 		var row: String = map[r]
 		for c in row.length():
@@ -413,8 +434,10 @@ static func build(tileset: TileSet) -> Node2D:
 					_glow(cp, "Glow", Vector2(0, -14), 14, Cfg.pal("purple", 0.15), 5)
 				"E":
 					_sprite(world, "Gate", "gate.png", Vector2(x, y + TILE), 7, Vector2(0, -48))
+				"1", "2", "3", "4", "5", "6", "7", "8", "9":
+					_add_door_cell(doors_root, ch, Rect2(x, y, TILE, TILE))
 
-	for s in TestRoom.SIGNS:
+	for s in World1.signs(room_id):
 		var label := PixelText.make(s.text, Vector2(s.col * TILE, s.row * TILE), Cfg.pal("steel"))
 		label.z_index = 6
 		label.modulate.a = 0.85

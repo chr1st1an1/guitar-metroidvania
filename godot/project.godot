@@ -15,6 +15,7 @@ config/features=PackedStringArray("4.3", "GL Compatibility")
 [autoload]
 
 RhythmManager="*res://scripts/rhythm_manager.gd"
+GameState="*res://scripts/game_state.gd"
 
 [display]
 
