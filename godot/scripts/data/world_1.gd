@@ -13,10 +13,11 @@ const START_ROOM := "forge_gate"
 const ROOMS := {
 	"forge_gate": preload("res://scripts/data/rooms/forge_gate.gd"),
 	"foundry": preload("res://scripts/data/rooms/foundry.gd"),
+	"anvil_halls": preload("res://scripts/data/rooms/anvil_halls.gd"),
 }
 
 ## Order of the F3 test warp.
-const WARP_ORDER := ["forge_gate", "foundry"]
+const WARP_ORDER := ["forge_gate", "foundry", "anvil_halls"]
 
 
 static func has_room(id: String) -> bool:
