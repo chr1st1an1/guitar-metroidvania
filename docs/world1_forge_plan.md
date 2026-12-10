@@ -292,8 +292,9 @@ Po każdym kroku z mapą: kontrola przechodniości (BFS, obie strony), podgląd 
    nie wymagają (pełzacze), bez rycerzy z tarczą.
 7. W A0 bohater jest bez broni i nie spotyka przeciwników; gitara z ołtarza to Gitara Startowa z GDD.
 8. Arena bossa (R6) dostaje własne kafle (arkusze podłoga + ściana 128×128, w 4a).
+9. Sala Prób (R0) to tylko wstępny Vertical Slice — w docelowej grze zostanie usunięta; grę zacznie sekwencja
+   „Przeniesienie” i A0, a samouczek przejmuje R1 (pełzacze, kostka Distortion, kukła, bariera).
 
 ## 7. Otwarte pytania do użytkownika
 
-1. Czy Sala Prób (R0, z własną kostką Distortion) zostaje w finalnej grze jako osobny samouczek/demo, czy po
-   powstaniu A0 i R1 ją wycofujemy lub przerabiamy?
+Brak — wszystkie rozstrzygnięte (sekcja 6).
