@@ -5,12 +5,23 @@ extends RefCounted
 ## Phaser-style easing for tweens.
 
 const TINT_SHADER := preload("res://shaders/tint_fill.gdshader")
+const HERO_SHADER := preload("res://shaders/hero.gdshader")
 
 
 ## A ShaderMaterial for setTintFill() flashes (one per sprite).
 static func tint_material() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = TINT_SHADER
+	return m
+
+
+## The hero's material: the tint/fill of tint_material() plus a 1-pixel rim and a brightness lift
+## (Cfg.HERO_ART.outline_color / brightness) so the dark character reads against the backdrop.
+static func hero_material() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = HERO_SHADER
+	m.set_shader_parameter("outline_color", Cfg.HERO_ART.outline_color)
+	m.set_shader_parameter("brightness", Cfg.HERO_ART.brightness)
 	return m
 
 

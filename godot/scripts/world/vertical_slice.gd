@@ -580,6 +580,7 @@ func _jam_progress() -> float:
 func _update_lock(dt: float) -> void:
 	_dead_click_cooldown = maxf(0.0, _dead_click_cooldown - dt)
 	var jammed := attack_gate.lock_reason(_rm.now()) == "jam"
+	player.jammed = jammed
 	if not jammed and player.tint_color == Cfg.col(Cfg.MISS_TINT):
 		player.clear_tint()
 

@@ -15,6 +15,7 @@ signal landed(impact_speed: float)
 @export var pose_run: Texture2D
 @export var pose_jump: Texture2D
 @export var pose_attack: Texture2D
+@export var pose_jammed: Texture2D
 ## Frames of the run cycle, in name order (res://assets/hero_running/east/).
 @export var run_frames: Array[Texture2D] = []
 ## Frames of the idle (breathing) loop, in name order (res://assets/hero_idle_annimation/).
@@ -33,6 +34,8 @@ const FALLBACK_FOOT := 24
 var facing := 1
 ## While dead the hero ignores input and just falls/slides.
 var dead := false
+## Set by the world while the guitar is jammed (off-beat lock): standing still shows hero_jammed.png.
+var jammed := false
 ## Current multiplicative tint (Phaser tintTopLeft), used for the jam tint check.
 var tint_color := Color.WHITE
 
@@ -67,7 +70,7 @@ var _body_h := 30.0
 
 
 func _ready() -> void:
-	sprite.material = Fx.tint_material()
+	sprite.material = Fx.hero_material()
 	_reload_art()
 	for f in run_frames:
 		_run_foot = maxi(_run_foot, _foot_line(f))
@@ -97,7 +100,7 @@ func _reload_art() -> void:
 	if not attack.is_empty():
 		attack_frames = attack
 	for p in [["pose_idle", "hero_idle.png"], ["pose_run", "hero_run.png"], ["pose_jump", "hero_jumping.png"],
-			["pose_attack", "hero_attack.png"]]:
+			["pose_attack", "hero_attack.png"], ["pose_jammed", "hero_jammed.png"]]:
 		var tex := SliceBuilder.hero_pose(p[1])
 		if tex:
 			set(p[0], tex)
@@ -234,7 +237,7 @@ func step(dt: float, input: Dictionary, beat_phase: float) -> void:
 		_run_distance += absf(vx) * dt
 		frame = "run%d" % (int(_run_distance / 9.0) % 4)
 	else:
-		pose = "idle"
+		pose = "jammed" if jammed else "idle"
 		# Head-bang to the beat while idle (fallback sprite only).
 		frame = "idle1" if beat_phase < 0.35 else "idle0"
 	_apply_look(_resolve(pose, frame))
@@ -258,6 +261,7 @@ func _resolve(pose: String, fallback_frame: String) -> Dictionary:
 		"run": ["anim", "run", "idle"],
 		"jump": ["jump_anim", "jump", "run", "first_run_frame", "idle"],
 		"attack": ["attack_anim", "attack", "idle"],
+		"jammed": ["jammed", "idle_anim", "idle"],
 	}[pose]
 	for c in chain:
 		var tex: Texture2D = null
@@ -270,6 +274,8 @@ func _resolve(pose: String, fallback_frame: String) -> Dictionary:
 				tex = pose_jump
 			"attack":
 				tex = pose_attack
+			"jammed":
+				tex = pose_jammed
 			"anim", "first_run_frame":
 				if not run_frames.is_empty():
 					var look := png.duplicate()
