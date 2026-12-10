@@ -32,6 +32,8 @@ const WORLD_TILES := "res://assets/world_1_assets/"
 const HERO_DIR := "res://assets/"
 const RUN_DIR := "res://assets/hero_running/east/"
 const IDLE_DIR := "res://assets/hero_idle_annimation/"
+const JUMP_DIR := "res://assets/hero_jumping_annimation/east/"
+const ATTACK_DIR := "res://assets/hero_attack_animation/east/"
 
 const S_SLICE := "res://scripts/world/vertical_slice.gd"
 const S_PARALLAX := "res://scripts/world/parallax_backdrop.gd"
@@ -246,6 +248,16 @@ static func idle_frames() -> Array[Texture2D]:
 	return frames_in(IDLE_DIR)
 
 
+## Hero jump frames (take-off .. landing), same rules as run_frames().
+static func jump_frames() -> Array[Texture2D]:
+	return frames_in(JUMP_DIR)
+
+
+## Hero attack frames, same rules as run_frames().
+static func attack_frames() -> Array[Texture2D]:
+	return frames_in(ATTACK_DIR)
+
+
 static func frames_in(folder: String) -> Array[Texture2D]:
 	var out: Array[Texture2D] = []
 	var names: Array[String] = []
@@ -264,9 +276,13 @@ static func frames_in(folder: String) -> Array[Texture2D]:
 	return out
 
 
-## A hero pose PNG from assets/, or null if it does not exist.
+## A hero pose PNG from assets/, or null if it does not exist. The jump pose is
+## hero_jumping.png, with hero_jump.png as the older name.
 static func hero_pose(file: String) -> Texture2D:
-	return _pose(file)
+	var tex := _pose(file)
+	if tex == null and file == "hero_jumping.png":
+		tex = _pose("hero_jump.png")
+	return tex
 
 
 static func _pose(file: String) -> Texture2D:
@@ -416,10 +432,12 @@ static func build(tileset: TileSet) -> Node2D:
 	player.collision_mask = 1
 	player.set("pose_idle", _pose("hero_idle.png"))
 	player.set("pose_run", _pose("hero_run.png"))
-	player.set("pose_jump", _pose("hero_jump.png"))
+	player.set("pose_jump", hero_pose("hero_jumping.png"))
 	player.set("pose_attack", _pose("hero_attack.png"))
 	player.set("run_frames", run_frames())
 	player.set("idle_frames", idle_frames())
+	player.set("jump_frames", jump_frames())
+	player.set("attack_frames", attack_frames())
 	var hero := Sprite2D.new()
 	var idle: Texture2D = _pose("hero_idle.png")
 	hero.texture = idle if idle else load(GEN + "hero.png")

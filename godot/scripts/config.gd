@@ -71,6 +71,9 @@ const HERO_ART := {
 	"run_fps": 13.0,
 	## Idle (breathing) animation from assets/hero_idle_annimation/.
 	"idle_fps": 6.0,
+	## Attack animation (assets/hero_attack_animation/east/) plays once; the attack pose lasts at
+	## least as long as it (frames / attack_fps). The jump animation follows vertical speed instead.
+	"attack_fps": 30.0,
 	## Hitbox for the procedural fallback sprite (16x24 frames, drawn at scale 1).
 	"fallback_body": Vector2(8, 21),
 }
