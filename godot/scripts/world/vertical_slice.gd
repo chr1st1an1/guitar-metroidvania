@@ -1,7 +1,8 @@
 class_name VerticalSlice
 extends Node2D
 ## World 1 vertical slice — port of src/scenes/TestRoomScene.ts (+ the title screen of BootScene.ts).
-## One room: training dummies, a Distortion pedal, a cracked barrier, Metronome Knights and Snare
+## One room of the world (World1.ROOMS, built by SliceBuilder): dummies, a Distortion pedal, cracked
+## barriers, Metronome Knights and Snare
 ## Crawlers that move on the drums, checkpoints and an exit gate.
 ##
 ## The scene tree is made by tools/build_vertical_slice.gd (see SliceBuilder). Rhythm comes only
@@ -52,6 +53,10 @@ var _shake_intensity := 0.0
 var _world_size := Vector2.ZERO
 ## Pristine copies of the room's enemies, restored on respawn (Cfg.CHECKPOINT.respawn_enemies).
 var _enemy_templates: Array[Node] = []
+## Room this scene was built from (set by SliceBuilder.build).
+var room_id: String = World1.START_ROOM
+## Fading out through a door / warping to another room.
+var _leaving := false
 
 @onready var world: Node2D = $World
 @onready var tiles: TileMapLayer = $World/Tiles
@@ -60,8 +65,8 @@ var _enemy_templates: Array[Node] = []
 @onready var enemies_root: Node2D = $World/Enemies
 @onready var player: Player = $World/Player
 @onready var aura: Sprite2D = $World/Aura
-@onready var pedal: Sprite2D = $World/Pedal
-@onready var gate: Sprite2D = $World/Gate
+@onready var pedal: Sprite2D = get_node_or_null("World/Pedal")
+@onready var gate: Sprite2D = get_node_or_null("World/Gate")
 @onready var camera: Camera2D = $Camera
 @onready var background: ParallaxBackdrop = $Parallax/Background
 @onready var hud: Hud = $HudLayer/Hud
@@ -82,8 +87,18 @@ func _ready() -> void:
 
 	var used := tiles.get_used_rect()
 	_world_size = Vector2(used.end) * Cfg.TILE
-	_spawn_point = ($World/Spawn as Node2D).position
+	_has_distortion = GameState.has_distortion
+	if _has_distortion and is_instance_valid(pedal):
+		_remove_pedal_decor()
+	hud.set_pedal(_has_distortion)
+	if GameState.hp >= 0:
+		health.hp = clampi(GameState.hp, 1, health.max_hp)
+	if GameState.gain >= 0.0:
+		groove.gain = GameState.gain
+	_restore_barriers()
+	_spawn_point = _entry_point()
 	player.position = _spawn_point
+	player.facing = _entry_facing()
 	player.landed.connect(_on_player_landed)
 	aura.material = Fx.add_material()
 	aura.visible = false
@@ -113,12 +128,15 @@ func _start() -> void:
 	world.visible = true
 	$HudLayer.visible = true
 	_fade(1.0, 0.0, 0.3)
-	_rm.start(Cfg.RHYTHM.lead_in_sec)
+	# Music keeps playing when the hero walks into another room.
+	if not _rm.running:
+		_rm.start(Cfg.RHYTHM.lead_in_sec)
+	GameState.transitioning = false
 	_poll_drum_steps = _rm.create_step_poller(DrumPattern.STEPS_PER_BEAT)
 
 
 func _exit_tree() -> void:
-	if _started:
+	if _started and not GameState.transitioning:
 		_rm.stop()
 	for t in _enemy_templates:
 		t.free()
@@ -139,7 +157,13 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("restart"):
+		GameState.reset()
 		get_tree().reload_current_scene()
+		return
+	if key and key.pressed and not key.echo and key.keycode == KEY_F3:
+		# Debug: warp to the next room of World1.WARP_ORDER.
+		var order: Array = World1.WARP_ORDER
+		_leave_room(order[(order.find(room_id) + 1) % order.size()], "")
 		return
 	if key and event.is_action("attack"):
 		if key.echo:
@@ -150,7 +174,7 @@ func _input(event: InputEvent) -> void:
 # ------------------------------------------------------------------ loop
 
 func _physics_process(delta: float) -> void:
-	if not _started:
+	if not _started or _leaving:
 		return
 	var dt := minf(delta, 1.0 / 20.0)
 	var dir := int(Input.is_action_pressed("move_right")) - int(Input.is_action_pressed("move_left"))
@@ -175,6 +199,7 @@ func _physics_process(delta: float) -> void:
 	_update_knights(dt)
 	_update_contacts()
 	_update_checkpoints()
+	_update_doors()
 
 	groove.update(dt)
 	_hint_cooldown = maxf(0.0, _hint_cooldown - dt)
@@ -187,7 +212,7 @@ func _physics_process(delta: float) -> void:
 		# Pedal bobs in time with the music.
 		pedal.position.y = pedal.get_meta("base_y") - roundf(sin((1.0 - _rm.phase()) * PI) * 2.0)
 
-	if _barrier_broken and not _finished and player.position.x > gate.position.x + 4 and player.position.x < gate.position.x + 28:
+	if is_instance_valid(gate) and _barrier_broken and not _finished and player.position.x > gate.position.x + 4 and player.position.x < gate.position.x + 28:
 		_finish()
 
 
@@ -735,6 +760,7 @@ func _shatter_barrier(hit_cell: Vector2i) -> void:
 		if art != null:
 			art.queue_free()
 	_barrier_broken = true
+	GameState.barrier_broken(room_id, hit_cell)
 	_synth.play_shatter()
 	_shake(0.35, 0.012)
 	_flash(0.12, Color8(166, 91, 214))
@@ -745,6 +771,7 @@ func _collect_pedal() -> void:
 	if not is_instance_valid(pedal) or _has_distortion:
 		return
 	_has_distortion = true
+	GameState.has_distortion = true
 	var at := pedal.position
 	pedal.queue_free()
 	pedal = null
@@ -763,6 +790,84 @@ func _collect_pedal() -> void:
 	tw.chain().tween_callback(ring.queue_free)
 	hud.set_pedal(true)
 	_banner("DISTORTION PEDAL", "HOLD J/X AND RELEASE ON THE BEAT TO SMASH BARRIERS", Cfg.pal("fire"))
+
+
+# ------------------------------------------------------------------ rooms
+
+## Where the hero appears: next to the door they came through, else the room's S spawn.
+func _entry_point() -> Vector2:
+	var door := _door_marker(GameState.entry_door)
+	if door != null:
+		var r: Rect2 = door.get_meta("rect")
+		return Vector2(r.get_center().x + _inward(r) * Cfg.TILE * 1.5, r.end.y)
+	return ($World/Spawn as Node2D).position
+
+
+func _entry_facing() -> int:
+	var door := _door_marker(GameState.entry_door)
+	return _inward(door.get_meta("rect")) if door != null else 1
+
+
+## +1 when a door rect sits in the left half of the room (walk right to go inside), else -1.
+func _inward(r: Rect2) -> int:
+	return 1 if r.get_center().x < _world_size.x / 2.0 else -1
+
+
+func _door_marker(digit: String) -> Node2D:
+	if digit == "":
+		return null
+	return get_node_or_null("World/Doors/Door" + digit)
+
+
+## Walking into a door cell leads to the room World1.doors() names for that digit.
+func _update_doors() -> void:
+	if player.dead:
+		return
+	var pr := player.rect()
+	var links: Dictionary = World1.doors(room_id)
+	for d in get_tree().get_nodes_in_group("door"):
+		if not (d.get_meta("rect") as Rect2).intersects(pr):
+			continue
+		var link = links.get(d.get_meta("door"))
+		if link == null or not World1.has_room(link.room):
+			continue
+		_leave_room(link.room, link.door)
+		return
+
+
+func _leave_room(target: String, door: String) -> void:
+	if _leaving or not World1.has_room(target):
+		return
+	_leaving = true
+	GameState.hp = health.hp
+	GameState.gain = groove.gain
+	_charge_start = null
+	_attack_queue.clear()
+	_fade(0.0, 1.0, 0.25)
+	get_tree().create_timer(0.27).timeout.connect(GameState.change_room.bind(target, door))
+
+
+## Barriers broken on an earlier visit stay broken.
+func _restore_barriers() -> void:
+	for hit in GameState.broken_in(room_id):
+		for cell in cracked.get_used_cells():
+			if absi(cell.x - hit.x) > 2:
+				continue
+			cracked.erase_cell(cell)
+			var art := get_node_or_null("World/BarrierArt/" + SliceBuilder.barrier_block_name(cell))
+			if art != null:
+				art.free()
+		_barrier_broken = true
+
+
+## The pedal was already picked up in another visit: hide it and its pedestal glow.
+func _remove_pedal_decor() -> void:
+	pedal.free()
+	pedal = null
+	for n in ["World/Decor/PedalGlow"]:
+		var g := get_node_or_null(n)
+		if g != null:
+			g.free()
 
 
 func _finish() -> void:

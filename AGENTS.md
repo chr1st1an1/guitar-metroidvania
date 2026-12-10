@@ -118,6 +118,13 @@ godot/
   2 px podłogi to ciemny obrys — bez tego stopy wyglądają, jakby wisiały nad ziemią.
 - Tło Godota: dwie warstwy `assets/world_1_forge/` (`world_1_forge_bg.png` 0.15, `world_1_forge_mid.png` 0.5) w
   `Cfg.PARALLAX_LAYERS`; scena zapisana ze starymi warstwami przebudowuje je przy starcie (`ParallaxBackdrop._ready`).
+- Pokoje świata: dane w `scripts/data/test_room.gd` i `scripts/data/rooms/*.gd` (`ID`, `TITLE`, `MAP`, `SIGNS`,
+  `DOORS`), rejestr w `scripts/data/world_1.gd` (`World1.ROOMS`, `START_ROOM`, `WARP_ORDER`). Drzwi to cyfry `1`–`9`
+  przy krawędzi mapy (komórki niesolidne); `DOORS` mapuje cyfrę na `{"room", "door"}` pokoju docelowego, bohater
+  pojawia się 1,5 kafla w głąb od drzwi. `main.gd` podmienia pokój na sygnał `GameState.room_requested`
+  (pokój startowy z zapisanej sceny, pozostałe budowane w pamięci przez `SliceBuilder.build(tileset, room_id)`).
+  Autoload `GameState` trzyma stan między pokojami: kostka Distortion, rozbite bariery, HP i Gain; muzyka nie
+  zatrzymuje się przy przejściu. R resetuje cały stan, F3 (debug) przenosi do następnego pokoju z `WARP_ORDER`.
 - Kamera ma zoom 2, więc jednostki świata = jednostki Phasera; HUD i tło są w `CanvasLayer` ze skalą 2 (współrzędne 320×180).
 - Czas rytmu tylko z `RhythmManager.now()` (pozycja pętli perkusji na `AudioServer`), nigdy z `delta`.
 - Klasy nie mogą nazywać się jak klasy wbudowane Godota (stąd `ParallaxBackdrop`, nie `ParallaxBackground`).
