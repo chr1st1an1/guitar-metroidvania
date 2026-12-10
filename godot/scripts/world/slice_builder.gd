@@ -71,25 +71,39 @@ static func terrain_tileset() -> TileSet:
 	return ts
 
 
-## Empty, floor or wall — same rule as terrainClass() in src/data/terrain.ts: a solid cell is in a
-## wall mass when its solid run is taller than it is wide; only the middle column of the mass is
-## drawn as wall, the rest as floor. Cells outside the map repeat the nearest edge cell.
+## Empty, floor or wall — same rule as terrainClass() in src/data/terrain.ts: a wall column
+## continues up and down through the solid cells it touches, to the edge of the map. Cells outside
+## the map repeat the nearest edge cell.
 static func terrain_class(room: Array, r: int, c: int) -> int:
 	var rr := clampi(r, 0, room.size() - 1)
-	var row: String = room[rr]
-	var cc := clampi(c, 0, row.length() - 1)
-	if row[cc] != "#":
+	var cc := clampi(c, 0, (room[rr] as String).length() - 1)
+	var own := _base_class(room, rr, cc)
+	if own != FLOOR:
+		return own
+	for dr in [-1, 1]:
+		var y: int = rr + dr
+		while _in_room(room, y, cc) and _room_at(room, y, cc) == "#":
+			if _base_class(room, y, cc) == WALL:
+				return WALL
+			y += dr
+	return FLOOR
+
+
+## Class of a solid cell on its own: wall when its solid run is taller than it is wide, but only
+## the middle column of such a mass (no identical columns side by side); otherwise floor.
+static func _base_class(room: Array, r: int, c: int) -> int:
+	var row: String = room[r]
+	if row[c] != "#":
 		return EMPTY
-	if _run(room, rr, cc, 1, 0) <= _run(room, rr, cc, 0, 1):
+	if _run(room, r, c, 1, 0) <= _run(room, r, c, 0, 1):
 		return FLOOR
-	# A wall mass several cells wide gets a single wall column in its middle; the rest is floor fill.
-	var lo := cc
-	var hi := cc
+	var lo := c
+	var hi := c
 	while lo > 0 and row[lo - 1] == "#":
 		lo -= 1
 	while hi < row.length() - 1 and row[hi + 1] == "#":
 		hi += 1
-	return WALL if cc == (lo + hi) / 2 else FLOOR
+	return WALL if c == (lo + hi) / 2 else FLOOR
 
 
 ## Atlas index of the dual-grid tile on the corner above-left of cell (vr, vc); 0 = nothing.

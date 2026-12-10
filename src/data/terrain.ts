@@ -24,22 +24,36 @@ function run(room: readonly string[], r: number, c: number, dr: number, dc: numb
 }
 
 /**
- * Empty, floor or wall. A solid cell is in a wall mass when its solid run is taller than it is wide
- * (border walls, pillars, narrow blocks), otherwise floor (ground, platforms, ceiling). Only the
- * middle column of a wall mass is drawn as wall (no rows of identical columns side by side).
+ * Class of a solid cell on its own: wall when its solid run is taller than it is wide (border
+ * walls, pillars, narrow blocks) — but only the middle column of such a mass, so there are no
+ * rows of identical columns side by side; everything else is floor (ground, platforms, ceiling).
+ */
+function baseClass(room: readonly string[], r: number, c: number): number {
+  if (room[r][c] !== '#') return TERRAIN.empty;
+  if (run(room, r, c, 1, 0) <= run(room, r, c, 0, 1)) return TERRAIN.floor;
+  let lo = c;
+  let hi = c;
+  while (room[r][lo - 1] === '#') lo--;
+  while (room[r][hi + 1] === '#') hi++;
+  return c === Math.floor((lo + hi) / 2) ? TERRAIN.wall : TERRAIN.floor;
+}
+
+/**
+ * Empty, floor or wall. A wall column continues up and down through the solid cells it touches
+ * (floor under a block, the ceiling above a pillar), so it runs to the edge of the map.
  * Cells outside the map repeat the nearest edge cell, so the border reaches past the screen.
  */
 export function terrainClass(room: readonly string[], r: number, c: number): number {
   const rr = Math.min(Math.max(r, 0), room.length - 1);
   const cc = Math.min(Math.max(c, 0), room[rr].length - 1);
-  if (room[rr][cc] !== '#') return TERRAIN.empty;
-  if (run(room, rr, cc, 1, 0) <= run(room, rr, cc, 0, 1)) return TERRAIN.floor;
-  // A wall mass several cells wide gets a single wall column in its middle; the rest is floor fill.
-  let lo = cc;
-  let hi = cc;
-  while (room[rr][lo - 1] === '#') lo--;
-  while (room[rr][hi + 1] === '#') hi++;
-  return cc === Math.floor((lo + hi) / 2) ? TERRAIN.wall : TERRAIN.floor;
+  const own = baseClass(room, rr, cc);
+  if (own !== TERRAIN.floor) return own;
+  for (const dr of [-1, 1]) {
+    for (let y = rr + dr; room[y]?.[cc] === '#'; y += dr) {
+      if (baseClass(room, y, cc) === TERRAIN.wall) return TERRAIN.wall;
+    }
+  }
+  return TERRAIN.floor;
 }
 
 /** Atlas index of the dual-grid tile on the corner above-left of cell (vr, vc); 0 = nothing. */
