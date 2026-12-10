@@ -434,6 +434,7 @@ static func build(tileset: TileSet) -> Node2D:
 	player.set("pose_run", _pose("hero_run.png"))
 	player.set("pose_jump", hero_pose("hero_jumping.png"))
 	player.set("pose_attack", _pose("hero_attack.png"))
+	player.set("pose_jammed", _pose("hero_jammed.png"))
 	player.set("run_frames", run_frames())
 	player.set("idle_frames", idle_frames())
 	player.set("jump_frames", jump_frames())

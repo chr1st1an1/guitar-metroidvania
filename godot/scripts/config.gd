@@ -74,6 +74,14 @@ const HERO_ART := {
 	## Attack animation (assets/hero_attack_animation/east/) plays once; the attack pose lasts at
 	## least as long as it (frames / attack_fps). The jump animation follows vertical speed instead.
 	"attack_fps": 30.0,
+	## Readability against the dark backdrop (shaders/hero.gdshader): a pale steel 1-pixel rim and a
+	## brightness lift. outline_color alpha 0 turns the rim off; brightness 1.0 = the art as drawn.
+	"outline_color": Color(0.745, 0.745, 0.843, 0.667),
+	"brightness": 1.2,
+	## Run / jump / attack art drawn darker than the idle art is lifted to the idle's mean brightness
+	## (measured at start-up), at most max_lift times; brighter art is left as it is.
+	"match_brightness": true,
+	"max_lift": 1.5,
 	## Hitbox for the procedural fallback sprite (16x24 frames, drawn at scale 1).
 	"fallback_body": Vector2(8, 21),
 }
