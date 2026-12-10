@@ -102,6 +102,14 @@ godot/
   Czytelność na ciemnym tle: shader `shaders/hero.gdshader` (obrys 1 px + rozjaśnienie, `HERO_ART.outline_color` / `brightness`);
   ciemniejsze animacje (bieg, skok) są przy starcie rozjaśniane do średniej jasności spoczynku (`match_brightness`, `max_lift`). Wszystko w skali 0,5, kotwica na linii stóp; gracz wczytuje grafiki
   z folderów przy starcie (`Player._reload_art`), więc nowe pliki działają bez przebudowy sceny.
+- Metronom-Rycerz w Godocie: grafiki PixelLab ze źródeł `assets/knight_src/` (ignorowane przez Godota, `.gdignore`):
+  poza spoczynku, cykl chodu, atak (klatki 0–2 zamach, 3–8 cios) i „down” (bez tarczy: ogłuszenie po rozbiciu tarczy,
+  potem upadek przy śmierci), osobne klatki east/west, skala 0,5. `python3 tools/make_knight_art.py` wycina z każdej klatki
+  narysowany metronom (pręt z czerwoną kulką) i zapisuje `assets/knight/` oraz `scripts/data/knight_art.gd` (`KnightArt`:
+  ścieżki, środek, linia stóp, punkt zaczepienia i kąt metronomu w każdej klatce). Węzeł `Pendulum` kołysze się w tym
+  miejscu w rytm (`Knight._render`); klatki, w których metronomu nie da się oddzielić od płonącego miecza, zachowują
+  narysowany. Chód zsynchronizowany z beatem (cykl na 2 beaty). Po zmianie grafik uruchom skrypt ponownie.
+  Bez tych plików rycerz wraca do proceduralnego `knight.png`.
 - Kamera ma zoom 2, więc jednostki świata = jednostki Phasera; HUD i tło są w `CanvasLayer` ze skalą 2 (współrzędne 320×180).
 - Czas rytmu tylko z `RhythmManager.now()` (pozycja pętli perkusji na `AudioServer`), nigdy z `delta`.
 - Klasy nie mogą nazywać się jak klasy wbudowane Godota (stąd `ParallaxBackdrop`, nie `ParallaxBackground`).

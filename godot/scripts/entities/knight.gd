@@ -3,8 +3,22 @@ extends Node2D
 ## View of the Armored Metronome Knight — port of src/entities/Knight.ts. All decisions come from
 ## the engine-free MetronomeKnight; this node only animates them when a kick drum sounds.
 ## Origin: centre of the body at floor level. Children (made by the build tool): Sprite, Pendulum, Shield.
+##
+## Art: the PixelLab knight (assets/knight/, prepared by tools/make_knight_art.py, frame data in
+## KnightArt) — idle pose, walk cycle, attack and down animations, separate east and west frames,
+## drawn at scale 0.5. The metronome drawn on the helmet is cut out of the frames; the Pendulum
+## node swings in its place on the beat. Without the art files: the procedural sheet knight.png.
 
 const BODY := Vector2(14, 24)
+## Hitbox of the PixelLab knight (taller than the procedural one).
+const ART_BODY := Vector2(16, 32)
+const ART_SCALE := 0.5
+## Frame rates of the art clips and how long the walk cycle keeps playing after a step.
+const ART_FPS := {"windup": 20.0, "strike": 24.0, "stagger": 20.0, "death": 15.0}
+const WALK_HOLD_SEC := 0.6
+## Metronome swing amplitude (radians) and the furthest the drawn rest angle may lean.
+const SWING := 0.55
+const MAX_LEAN := 1.0
 ## Frame size and the x of the body's centre inside the frame (frames are wider for the sword).
 const FRAME := {"w": 32, "h": 28, "body_x": 12}
 const FRAMES := {"idle": 0, "step": 1, "windup": 2, "strike": 3, "stagger": 4}
@@ -18,6 +32,14 @@ var _pose := "idle"
 var _pose_timer := 0.0
 var _strike_timer := 0.0
 
+var _use_art := false
+## "walking/east" -> {frames: Array[Texture2D], centre_x, foot, anchors}
+var _art := {}
+var _body := BODY
+## Playing clip: set name ("idle" | "walking" | "attack" | "down"), frames from..to at fps, time t.
+var _clip := {"set": "idle", "from": 0, "to": 0, "fps": 0.0, "t": 0.0}
+var _walk_timer := 0.0
+var _beat := 0.0
 @onready var sprite: Sprite2D = $Sprite
 @onready var pendulum: Sprite2D = $Pendulum
 @onready var shield: Sprite2D = $Shield
@@ -32,6 +54,7 @@ func _ready() -> void:
 	})
 	sprite.material = Fx.tint_material()
 	shield.material = Fx.tint_material()
+	_load_art()
 	_apply_facing()
 
 
@@ -43,7 +66,7 @@ func alive() -> bool:
 func body_rect() -> Rect2:
 	if not brain.alive:
 		return Rect2()
-	return Rect2(position.x - BODY.x / 2.0, position.y - BODY.y, BODY.x, BODY.y)
+	return Rect2(position.x - _body.x / 2.0, position.y - _body.y, _body.x, _body.y)
 
 
 ## World-space hitbox of an active strike, or an empty Rect2.
@@ -53,7 +76,7 @@ func strike_zone() -> Rect2:
 	var d := brain.dir
 	var near := position.x + d * 6.0
 	var far: float = position.x + d * (6.0 + Cfg.KNIGHT.strike_reach)
-	return Rect2(minf(near, far), position.y - BODY.y, absf(far - near), BODY.y)
+	return Rect2(minf(near, far), position.y - _body.y, absf(far - near), _body.y)
 
 
 ## Called on every kick drum hit.
@@ -62,6 +85,7 @@ func kick(player_x: float, player_on_level: bool) -> String:
 	match action:
 		"step":
 			_set_pose("step", 0.12)
+			_walk_timer = WALK_HOLD_SEC
 			var tw := create_tween()
 			Fx.eased(tw.tween_property(self, "position:x", brain.x, 0.07), "Quad.out")
 			var hop := create_tween()
@@ -99,8 +123,14 @@ func tick(dt: float, beat_position: float) -> void:
 		_set_pose("idle", 0.0)
 
 	# The helmet's metronome rod: hits each extreme exactly on a beat.
+	var swing := cos(beat_position * PI) * SWING if is_finite(beat_position) else 0.0
+	if _use_art:
+		_beat = beat_position if is_finite(beat_position) else 0.0
+		_walk_timer = maxf(0.0, _walk_timer - dt)
+		_clip.t += dt
+		_render(swing)
+		return
 	var sag := 2.0 if _pose == "stagger" else 0.0
-	var swing := cos(beat_position * PI) * 0.55 if is_finite(beat_position) else 0.0
 	pendulum.position = Vector2(0, -22 + sag)
 	pendulum.rotation = swing
 	if is_instance_valid(shield):
@@ -109,6 +139,10 @@ func tick(dt: float, beat_position: float) -> void:
 
 ## Visual feedback when a hit bounces off the shield.
 func block_flash() -> void:
+	if _use_art:
+		Fx.fill(sprite, Cfg.pal("steelLight"))
+		get_tree().create_timer(0.04).timeout.connect(_unflash.bind(sprite))
+		return
 	if not is_instance_valid(shield):
 		return
 	Fx.fill(shield, Color.WHITE)
@@ -122,7 +156,9 @@ func block_flash() -> void:
 ## Removes the shield sprite and returns its last world position for effects.
 func drop_shield() -> Vector2:
 	var pos := position + Vector2(0, -11)
-	if is_instance_valid(shield):
+	if _use_art:
+		pos = position + Vector2(-5.0, -18.0)
+	elif is_instance_valid(shield):
 		pos = shield.global_position
 		shield.queue_free()
 	shield = null
@@ -136,6 +172,9 @@ func hit_flash() -> void:
 
 
 func die(on_done: Callable) -> void:
+	if _use_art:
+		_die_art(on_done)
+		return
 	_set_pose("stagger", 99.0)
 	Fx.tint(sprite, Cfg.pal("purpleLight"))
 	var tw := create_tween().set_parallel()
@@ -147,13 +186,28 @@ func die(on_done: Callable) -> void:
 
 
 func _set_pose(p: String, hold_sec: float) -> void:
+	var was := _pose
 	_pose = p
-	sprite.frame = FRAMES[p]
 	_pose_timer = hold_sec
+	if not _use_art:
+		sprite.frame = FRAMES[p]
+		return
+	match p:
+		"windup":
+			_play("attack", 0, 2, ART_FPS.windup)
+		"strike":
+			_play("attack", 3, 8, ART_FPS.strike)
+		"stagger":
+			if was != "stagger":
+				_play("down", 0, 4, ART_FPS.stagger)
+		_:
+			_play("idle", 0, 0, 0.0)
 
 
 ## Flipping must keep the body centred on the same x, so the sprite offset flips too.
 func _apply_facing() -> void:
+	if _use_art:
+		return # separate east and west frames, picked in _render
 	var left := brain.dir < 0
 	var cx: float = FRAME.w - FRAME.body_x if left else FRAME.body_x
 	sprite.flip_h = left
@@ -171,3 +225,86 @@ func _unflash(n: CanvasItem) -> void:
 func _finish_death(on_done: Callable) -> void:
 	on_done.call()
 	queue_free()
+
+
+# ------------------------------------------------------------------ PixelLab art
+
+func _load_art() -> void:
+	for key in KnightArt.SETS:
+		var d: Dictionary = KnightArt.SETS[key]
+		var frames: Array[Texture2D] = []
+		for path in d.paths:
+			var t := load(path) as Texture2D
+			if t == null:
+				return
+			frames.append(t)
+		_art[key] = {"frames": frames, "centre_x": float(d.centre_x), "foot": float(d.foot), "anchors": d.anchors}
+	var rod := load(KnightArt.METRONOME) as Texture2D
+	for key in ["idle/east", "idle/west", "walking/east", "walking/west", "attack/east", "attack/west", "down/east", "down/west"]:
+		if not _art.has(key):
+			return
+	if rod == null:
+		return
+	_use_art = true
+	_body = ART_BODY
+	sprite.hframes = 1
+	sprite.frame = 0
+	sprite.centered = false
+	sprite.flip_h = false
+	sprite.scale = Vector2(ART_SCALE, ART_SCALE)
+	pendulum.texture = rod
+	pendulum.centered = false
+	pendulum.offset = Vector2(-rod.get_width() / 2.0, -rod.get_height())
+	pendulum.scale = Vector2(ART_SCALE, ART_SCALE)
+	pendulum.z_index = -1
+	shield.visible = false
+	_render(0.0)
+
+
+func _play(set_name: String, from: int, to: int, fps: float) -> void:
+	_clip = {"set": set_name, "from": from, "to": to, "fps": fps, "t": 0.0}
+
+
+## Shows the current frame and puts the swinging metronome where the drawn one was.
+func _render(swing: float) -> void:
+	var set_name: String = _clip.set
+	var f: int = _clip.from
+	if _clip.fps > 0.0:
+		f = mini(_clip.from + int(_clip.t * _clip.fps), _clip.to)
+	if set_name == "idle":
+		if not brain.shield:
+			set_name = "down" # standing without the shield: first frame of the down animation
+			f = 0
+		elif _walk_timer > 0.0:
+			# Walk cycle locked to the music: one cycle every two beats.
+			set_name = "walking"
+			var n: int = _art["walking/east"].frames.size()
+			f = posmod(int(floor(_beat * n / 2.0)), n)
+	_show(set_name, f, swing)
+
+
+func _show(set_name: String, f: int, swing: float) -> void:
+	var a: Dictionary = _art["%s/%s" % [set_name, "east" if brain.dir > 0 else "west"]]
+	f = clampi(f, 0, a.frames.size() - 1)
+	sprite.texture = a.frames[f]
+	sprite.offset = Vector2(-a.centre_x, -a.foot)
+	var anchor = a.anchors[f]
+	pendulum.visible = anchor != null
+	if anchor != null:
+		var base := Vector2(anchor.x - a.centre_x, anchor.y - a.foot) * ART_SCALE
+		pendulum.position = sprite.position + base
+		pendulum.rotation = clampf(anchor.z, -MAX_LEAN, MAX_LEAN) + swing
+
+
+## Plays the whole down animation (falling over), then fades out.
+func _die_art(on_done: Callable) -> void:
+	_pose = "dead"
+	Fx.tint(sprite, Cfg.pal("purpleLight"))
+	var last: int = _art["down/east"].frames.size() - 1
+	var tw := create_tween()
+	tw.tween_method(func(f: float) -> void: _show("down", int(f), 0.0), 0.0, last + 0.99, (last + 1) / ART_FPS.death)
+	tw.tween_interval(0.2)
+	var fade := tw.chain().set_parallel()
+	for n in [sprite, pendulum]:
+		Fx.eased(fade.tween_property(n, "modulate:a", 0.0, 0.4), "Quad.in")
+	tw.chain().tween_callback(_finish_death.bind(on_done))
