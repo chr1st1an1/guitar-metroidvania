@@ -14,14 +14,17 @@ const BODY := Vector2(14, 24)
 const ART_BODY := Vector2(16, 32)
 const ART_SCALE := 0.5
 ## Frame rates of the art clips and how long the walk cycle keeps playing after a step.
-const ART_FPS := {"windup": 20.0, "strike": 24.0, "stagger": 20.0, "death": 15.0}
+const ART_FPS := {"windup": 20.0, "strike": 24.0, "stagger": 20.0, "death": 15.0, "leap": 30.0}
+## Leap duration and how long the blocking pose shows after the shield stops a hit.
+const LEAP_SEC := 0.28
+const BLOCK_POSE_SEC := 0.35
 const WALK_HOLD_SEC := 0.6
 ## Metronome swing amplitude (radians) and the furthest the drawn rest angle may lean.
 const SWING := 0.55
 const MAX_LEAN := 1.0
 ## Frame size and the x of the body's centre inside the frame (frames are wider for the sword).
 const FRAME := {"w": 32, "h": 28, "body_x": 12}
-const FRAMES := {"idle": 0, "step": 1, "windup": 2, "strike": 3, "stagger": 4}
+const FRAMES := {"idle": 0, "step": 1, "windup": 2, "strike": 3, "stagger": 4, "leap": 1, "block": 0}
 
 ## Patrol limits (world x of the outermost floor tile centres), set by the build tool.
 @export var min_x := 0.0
@@ -51,6 +54,7 @@ func _ready() -> void:
 		"x": position.x, "min_x": min_x, "max_x": max_x, "hp": K.hp, "step_px": K.step_px,
 		"chase_step_px": K.chase_step_px, "aggro_range": K.aggro_range, "strike_range": K.strike_range,
 		"stagger_kicks": K.stagger_kicks, "strikes_per_windup": K.strikes_per_windup,
+		"leap_range": K.leap_range, "leap_px": K.leap_px, "leap_cooldown_kicks": K.leap_cooldown_kicks,
 	})
 	sprite.material = Fx.tint_material()
 	shield.material = Fx.tint_material()
@@ -91,6 +95,13 @@ func kick(player_x: float, player_on_level: bool) -> String:
 			var hop := create_tween()
 			hop.tween_property(sprite, "position:y", -2.0, 0.035)
 			hop.tween_property(sprite, "position:y", 0.0, 0.035)
+		"leap":
+			_set_pose("leap", LEAP_SEC + 0.05)
+			var tw := create_tween()
+			Fx.eased(tw.tween_property(self, "position:x", brain.x, LEAP_SEC), "Quad.out")
+			var hop := create_tween()
+			Fx.eased(hop.tween_property(sprite, "position:y", -float(Cfg.KNIGHT.leap_hop), LEAP_SEC / 2.0), "Quad.out")
+			Fx.eased(hop.tween_property(sprite, "position:y", 0.0, LEAP_SEC / 2.0), "Quad.in")
 		"turn":
 			_apply_facing()
 			_set_pose("idle", 0.0)
@@ -140,6 +151,8 @@ func tick(dt: float, beat_position: float) -> void:
 ## Visual feedback when a hit bounces off the shield.
 func block_flash() -> void:
 	if _use_art:
+		if _pose in ["idle", "step", "block"]:
+			_set_pose("block", BLOCK_POSE_SEC)
 		Fx.fill(sprite, Cfg.pal("steelLight"))
 		get_tree().create_timer(0.04).timeout.connect(_unflash.bind(sprite))
 		return
@@ -200,6 +213,10 @@ func _set_pose(p: String, hold_sec: float) -> void:
 		"stagger":
 			if was != "stagger":
 				_play("down", 0, 4, ART_FPS.stagger)
+		"leap":
+			_play("jumping", 0, _art["jumping/east"].frames.size() - 1, ART_FPS.leap)
+		"block":
+			_play("blocking", 0, 0, 0.0)
 		_:
 			_play("idle", 0, 0, 0.0)
 
@@ -240,7 +257,8 @@ func _load_art() -> void:
 			frames.append(t)
 		_art[key] = {"frames": frames, "centre_x": float(d.centre_x), "foot": float(d.foot), "anchors": d.anchors}
 	var rod := load(KnightArt.METRONOME) as Texture2D
-	for key in ["idle/east", "idle/west", "walking/east", "walking/west", "attack/east", "attack/west", "down/east", "down/west"]:
+	for key in ["idle/east", "idle/west", "blocking/east", "blocking/west", "walking/east", "walking/west",
+			"jumping/east", "jumping/west", "attack/east", "attack/west", "down/east", "down/west"]:
 		if not _art.has(key):
 			return
 	if rod == null:
@@ -287,11 +305,11 @@ func _show(set_name: String, f: int, swing: float) -> void:
 	var a: Dictionary = _art["%s/%s" % [set_name, "east" if brain.dir > 0 else "west"]]
 	f = clampi(f, 0, a.frames.size() - 1)
 	sprite.texture = a.frames[f]
-	sprite.offset = Vector2(-a.centre_x, -a.foot)
+	sprite.offset = Vector2(-a.centre_x, -a.foot + Cfg.GROUND_SINK_PX)
 	var anchor = a.anchors[f]
 	pendulum.visible = anchor != null
 	if anchor != null:
-		var base := Vector2(anchor.x - a.centre_x, anchor.y - a.foot) * ART_SCALE
+		var base := Vector2(anchor.x - a.centre_x, anchor.y - a.foot + Cfg.GROUND_SINK_PX) * ART_SCALE
 		pendulum.position = sprite.position + base
 		pendulum.rotation = clampf(anchor.z, -MAX_LEAN, MAX_LEAN) + swing
 

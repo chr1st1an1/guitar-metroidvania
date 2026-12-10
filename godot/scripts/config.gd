@@ -18,9 +18,8 @@ const TILE := 16
 ## Parallax layers, back to front (same data as PARALLAX_LAYERS in the prototype).
 ## scroll_factor: 0 = fixed to the screen, 1 = moves with the world. depth = z order (behind tiles).
 const PARALLAX_LAYERS := [
-	{"key": "bg_layer_1_sky", "file": "res://assets/bg_layer/bg_layer_1_sky.png", "scroll_factor": 0.1, "depth": -40},
-	{"key": "bg_layer_2_far", "file": "res://assets/bg_layer/bg_layer_2_far.png", "scroll_factor": 0.25, "depth": -25},
-	{"key": "bg_layer_3_near", "file": "res://assets/bg_layer/bg_layer_3_near.png", "scroll_factor": 0.75, "depth": -10},
+	{"key": "world_1_forge_bg", "file": "res://assets/world_1_forge/world_1_forge_bg.png", "scroll_factor": 0.15, "depth": -40},
+	{"key": "world_1_forge_mid", "file": "res://assets/world_1_forge/world_1_forge_mid.png", "scroll_factor": 0.5, "depth": -20},
 ]
 
 ## Placeholder palette for missing background layers (void, rust, gold, blood).
@@ -82,9 +81,9 @@ const HERO_ART := {
 	## (measured at start-up), at most max_lift times; brighter art is left as it is.
 	"match_brightness": true,
 	"max_lift": 1.5,
-	## false: in the air show the still pose hero_jumping.png (guitar clearly visible) instead of the
-	## jump animation (hero_jumping_annimation/east/), whose later frames hide the guitar.
-	"jump_animation": false,
+	## true: in the air play the running jump (hero_jumping_annimation/east/, frame picked by the
+	## vertical speed); false: the still pose hero_jumping.png.
+	"jump_animation": true,
 	## Hitbox for the procedural fallback sprite (16x24 frames, drawn at scale 1).
 	"fallback_body": Vector2(8, 21),
 }
@@ -133,6 +132,11 @@ const GAIN := {
 	"decay_per_sec": 3.0,
 }
 
+## The floor art's top 2 pixels are a dark outline, so feet resting on the collision line look
+## like they float. PixelLab characters (hero, knight) are drawn this many art pixels (scale 0.5)
+## lower, so their feet stand on the outline.
+const GROUND_SINK_PX := 2
+
 const KNIGHT := {
 	"hp": 30,
 	"step_px": 8.0,
@@ -143,6 +147,12 @@ const KNIGHT := {
 	"stagger_kicks": 4,
 	"patrol_tiles": 6,
 	"strike_reach": 32.0,
+	## Leap at the hero: when it is within leap_range but out of strike_range, the knight covers up
+	## to leap_px on one kick (stopping short of the hero), at most once every leap_cooldown_kicks kicks.
+	"leap_range": 96.0,
+	"leap_px": 40.0,
+	"leap_cooldown_kicks": 4,
+	"leap_hop": 6.0,
 	"strike_active_sec": 0.15,
 	"gain_reward": 30.0,
 	"contact_damage": 10,

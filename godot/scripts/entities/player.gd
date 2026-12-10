@@ -339,7 +339,7 @@ func _apply_look(look: Dictionary) -> void:
 	sprite.scale = Vector2(look.scale, look.scale)
 	(sprite.material as ShaderMaterial).set_shader_parameter("brightness", Cfg.HERO_ART.brightness * look.get("lift", 1.0))
 	var frame_h: float = look.tex.get_height()
-	sprite.offset = Vector2(0, frame_h / 2.0 - look.foot)
+	sprite.offset = Vector2(0, frame_h / 2.0 - look.foot + Cfg.GROUND_SINK_PX)
 	match look.anim:
 		"run":
 			_anim_frames = run_frames

@@ -64,6 +64,13 @@ static func populate(root: Node2D, owner_node: Node = null) -> void:
 
 
 func _ready() -> void:
+	# A scene saved with other layers (Cfg.PARALLAX_LAYERS changed since): rebuild them.
+	for def in Cfg.PARALLAX_LAYERS:
+		if get_node_or_null(NodePath(def.key)) == null:
+			for c in get_children():
+				remove_child(c)
+				c.queue_free()
+			break
 	if get_child_count() == 0:
 		populate(self)
 	for def in Cfg.PARALLAX_LAYERS:

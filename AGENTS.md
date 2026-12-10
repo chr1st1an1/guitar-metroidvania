@@ -95,21 +95,27 @@ godot/
 - Bohater w Godocie: pozy `assets/hero_idle.png`, `hero_run.png`, `hero_jumping.png`, `hero_attack.png` (64×64) oraz
   animacje (kolejność naturalna klatek): bieg `assets/hero_running/east/` i spoczynek `assets/hero_idle_annimation/`
   w pętli (`HERO_ART.run_fps` / `idle_fps`), skok `assets/hero_jumping_annimation/east/` — klatka zależy od prędkości
-  pionowej (odbicie → szczyt → opadanie; domyślnie wyłączona, `HERO_ART.jump_animation = false` → statyczna poza
-  `hero_jumping.png`, bo w późniejszych klatkach animacji nie widać gitary), atak `assets/hero_attack_animation/east/` — raz na cios, `attack_fps`,
+  pionowej (odbicie → szczyt → opadanie; „running jump” z PixelLab, `HERO_ART.jump_animation = false` → statyczna poza
+  `hero_jumping.png`), atak `assets/hero_attack_animation/east/` — raz na cios, `attack_fps`,
   poza ataku trwa co najmniej tyle co animacja. Poza `hero_jammed.png` — gdy gitara jest zacięta, a bohater stoi (bez czerwonego
   odcienia `MISS_TINT`, który dotyczy tylko innych póz).
   Czytelność na ciemnym tle: shader `shaders/hero.gdshader` (obrys 1 px + rozjaśnienie, `HERO_ART.outline_color` / `brightness`);
   ciemniejsze animacje (bieg, skok) są przy starcie rozjaśniane do średniej jasności spoczynku (`match_brightness`, `max_lift`). Wszystko w skali 0,5, kotwica na linii stóp; gracz wczytuje grafiki
   z folderów przy starcie (`Player._reload_art`), więc nowe pliki działają bez przebudowy sceny.
 - Metronom-Rycerz w Godocie: grafiki PixelLab ze źródeł `assets/knight_src/` (ignorowane przez Godota, `.gdignore`):
-  poza spoczynku, cykl chodu, atak (klatki 0–2 zamach, 3–8 cios) i „down” (bez tarczy: ogłuszenie po rozbiciu tarczy,
-  potem upadek przy śmierci), osobne klatki east/west, skala 0,5. `python3 tools/make_knight_art.py` wycina z każdej klatki
+  poza spoczynku, poza blokowania (gdy tarcza zatrzyma cios), cykl chodu, doskok do bohatera (`jumping`, akcja „leap”
+  w `MetronomeKnight`: `KNIGHT.leap_range` / `leap_px` / `leap_cooldown_kicks`), atak (klatki 0–2 zamach, 3–8 cios)
+  i „down” (bez tarczy: ogłuszenie po rozbiciu tarczy, potem upadek przy śmierci), osobne klatki east/west, skala 0,5.
+  Linia stóp zestawu = dół pierwszej klatki. `python3 tools/make_knight_art.py` wycina z każdej klatki
   narysowany metronom (pręt z czerwoną kulką) i zapisuje `assets/knight/` oraz `scripts/data/knight_art.gd` (`KnightArt`:
   ścieżki, środek, linia stóp, punkt zaczepienia i kąt metronomu w każdej klatce). Węzeł `Pendulum` kołysze się w tym
   miejscu w rytm (`Knight._render`); klatki, w których metronomu nie da się oddzielić od płonącego miecza, zachowują
   narysowany. Chód zsynchronizowany z beatem (cykl na 2 beaty). Po zmianie grafik uruchom skrypt ponownie.
   Bez tych plików rycerz wraca do proceduralnego `knight.png`.
+- Postacie PixelLab (bohater, rycerz) są rysowane `Cfg.GROUND_SINK_PX` (2 px grafiki) niżej niż linia kolizji, bo górne
+  2 px podłogi to ciemny obrys — bez tego stopy wyglądają, jakby wisiały nad ziemią.
+- Tło Godota: dwie warstwy `assets/world_1_forge/` (`world_1_forge_bg.png` 0.15, `world_1_forge_mid.png` 0.5) w
+  `Cfg.PARALLAX_LAYERS`; scena zapisana ze starymi warstwami przebudowuje je przy starcie (`ParallaxBackdrop._ready`).
 - Kamera ma zoom 2, więc jednostki świata = jednostki Phasera; HUD i tło są w `CanvasLayer` ze skalą 2 (współrzędne 320×180).
 - Czas rytmu tylko z `RhythmManager.now()` (pozycja pętli perkusji na `AudioServer`), nigdy z `delta`.
 - Klasy nie mogą nazywać się jak klasy wbudowane Godota (stąd `ParallaxBackdrop`, nie `ParallaxBackground`).
