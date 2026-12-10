@@ -28,6 +28,8 @@ public/
   assets/                 # grafiki PNG (serwowane jako /assets/...): hero_idle, hero_run, hero_jump (opc.), hero_attack
     hero_run_annimation/  # klatki animacji biegu (dowolne nazwy, odtwarzane w kolejności naturalnej)
     bg_layer/             # tło paralaksy: bg_layer_1_sky.png, bg_layer_2_far.png, bg_layer_3_near.png
+    world_1_assets/       # kafle platform Świata 1: world1_tiles.png (64x16), world1_cracked.png (16x16)
+tools/make_world1_tiles.py  # składa kafle z arkusza PixelLab godot/assets/world_1_assets/floor_tileset.png
 vite.config.ts            # plugin `virtual:hero-assets`: lista PNG bohatera generowana w czasie budowania
 src/
   main.ts                 # konfiguracja Phaser.Game
@@ -69,6 +71,7 @@ src/
 godot/
   project.godot            # 640x360, stretch canvas_items + keep (+ integer), filtr Nearest, Input Map, Autoload RhythmManager
   assets/                  # kopia public/assets + assets/generated/ (proceduralne tekstury wyeksportowane z Phasera do PNG)
+                           # world_1_assets/: arkusz PixelLab floor_tileset.png + kafle z tools/make_world1_tiles.py
   scenes/main.tscn         # scena startowa: ładuje vertical_slice.tscn albo buduje ją w pamięci (SliceBuilder)
   tools/build_vertical_slice.gd  # @tool EditorScript (Ctrl+Shift+X): TileSet .tres + scenes/vertical_slice.tscn
   scripts/
@@ -112,6 +115,11 @@ godot/
    od góry); przesunięcie w pikselach grafiki `scrollX * scrollFactor / scale`. Warstwa to kilka kopii `Image`
    obok siebie (pętla w X), **nie `TileSprite`** — w Phaser 3.90 TileSprite z teksturą NPOT (np. 344×192) jest
    przeskalowywany z wygładzaniem do POT i rozmywa pixel art. Brakujący plik → tekstura zastępcza z `loaderror`.
+   Trzeci wyjątek: kafle platform Świata 1 (`public/assets/world_1_assets/`, ścieżki w `WORLD_TILES` w `config.ts`),
+   ładowane pod kluczami `tiles` i `cracked`, układ jak `TILES` w `Textures.ts` (stone, top, stoneAlt, ceiling).
+   Robi je `python3 tools/make_world1_tiles.py` z arkusza PixelLab (komórki arkusza są przesunięte o 1 px i mają
+   przezroczysty brzeg, więc skrypt dopełnia brzegi) — po zmianie arkusza uruchom go ponownie. Proceduralne kafle
+   zostają jako fallback.
    Każdy nowy plik graficzny ładuj w `preload()`, z filtrem NEAREST i z fallbackiem. Innych plików graficznych
    nie dodawaj, dopóki nie zostanie to uzgodnione.
 5. **Wrogowie w rytmie:** logikę wroga trzymaj w `src/core/` jako klasę bez Phasera, wywoływaną zdarzeniami

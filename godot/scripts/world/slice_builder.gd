@@ -13,6 +13,8 @@ const TILES := {"stone": 0, "top": 1, "stoneAlt": 2, "ceiling": 3}
 const SOURCE_STONE := 0
 const SOURCE_CRACKED := 1
 const GEN := "res://assets/generated/"
+## Platform tiles built from the PixelLab sheet (64x16: stone, top, stoneAlt, ceiling + 16x16 cracked).
+const WORLD_TILES := "res://assets/world_1_assets/"
 const HERO_DIR := "res://assets/"
 const RUN_DIR := "res://assets/hero_run_annimation/"
 
@@ -37,9 +39,17 @@ static func build_tileset() -> TileSet:
 	ts.add_physics_layer()
 	ts.set_physics_layer_collision_layer(0, 1)
 	ts.set_physics_layer_collision_mask(0, 0)
-	_add_atlas(ts, SOURCE_STONE, load(GEN + "tiles.png"))
-	_add_atlas(ts, SOURCE_CRACKED, load(GEN + "cracked.png"))
+	_add_atlas(ts, SOURCE_STONE, _tile_texture(WORLD_TILES + "world1_tiles.png", "tiles.png"))
+	_add_atlas(ts, SOURCE_CRACKED, _tile_texture(WORLD_TILES + "world1_cracked.png", "cracked.png"))
 	return ts
+
+
+## World 1 tiles (tools/make_world1_tiles.py), or the procedural ones exported from Phaser if missing.
+static func _tile_texture(path: String, fallback: String) -> Texture2D:
+	if ResourceLoader.exists(path):
+		return load(path)
+	push_warning("[tiles] Missing %s — using %s." % [path, fallback])
+	return load(GEN + fallback)
 
 
 static func _add_atlas(ts: TileSet, id: int, tex: Texture2D) -> void:

@@ -12,6 +12,12 @@ Port 1:1 prototypu Vertical Slice (TypeScript + Phaser 3) do Godot 4.3+ (rendere
 
 Skrypt z kroku 2 uruchom ponownie po zmianie mapy (`scripts/data/test_room.gd`), grafik bohatera lub klatek biegu.
 
+## Kafle platform
+Kafle Świata 1 pochodzą z arkusza PixelLab `assets/world_1_assets/floor_tileset.png`. Skrypt
+`python3 tools/make_world1_tiles.py` (w katalogu głównym repozytorium) wycina z niego ścianę z cegieł, krawędź platformy,
+sufit i popękaną barierę i zapisuje `world1_tiles.png` + `world1_cracked.png` (tu i w `public/assets/world_1_assets/`).
+Po zmianie kafli uruchom ponownie `tools/build_vertical_slice.gd` (Ctrl+Shift+X), żeby odświeżyć TileSet.
+
 ## Co odpowiada czemu
 | Prototyp (Phaser) | Godot |
 |---|---|

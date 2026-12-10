@@ -26,6 +26,16 @@ export const TILE = 16;
  *   depth       -> Parallax2D.z_index (behind tiles/hero, which sit at depth >= 0)
  * Seamless horizontal looping = Parallax2D.repeat_size.x = texture width * scale.
  */
+/**
+ * World 1 platform tiles (built from the PixelLab sheet by tools/make_world1_tiles.py).
+ * Loaded under the same keys as the procedural textures, which stay as the fallback.
+ * tiles: 64x16 = stone, top, stoneAlt, ceiling (see TILES in gfx/Textures.ts); cracked: 16x16.
+ */
+export const WORLD_TILES = {
+  tiles: 'assets/world_1_assets/world1_tiles.png',
+  cracked: 'assets/world_1_assets/world1_cracked.png',
+} as const;
+
 export const PARALLAX_LAYERS = [
   { key: 'bg_layer_1_sky', file: 'bg_layer_1_sky.png', scrollFactor: 0.1, depth: -40 },
   { key: 'bg_layer_2_far', file: 'bg_layer_2_far.png', scrollFactor: 0.25, depth: -25 },
