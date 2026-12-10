@@ -89,7 +89,9 @@ const HERO_ART := {
 }
 
 ## Camera follow. Horizontal lerp must stay 1 (a lagging camera makes the hero jitter by a pixel).
-const CAMERA := {"lerp_x": 1.0, "lerp_y": 0.12, "offset_y": 20.0}
+## hud_bottom: screen units covered by the rhythm bar at the bottom; the camera may scroll that far
+## past the bottom of the map, so the lowest floors (pits, vats) stay visible above the bar.
+const CAMERA := {"lerp_x": 1.0, "lerp_y": 0.12, "offset_y": 20.0, "hud_bottom": 26.0}
 
 const PLAYER := {
 	"max_speed": 150.0,

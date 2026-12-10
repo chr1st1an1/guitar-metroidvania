@@ -87,6 +87,14 @@ func _ready() -> void:
 
 	var used := tiles.get_used_rect()
 	_world_size = Vector2(used.end) * Cfg.TILE
+	# Below the map, behind the rhythm bar: solid dark instead of the backdrop.
+	var under := ColorRect.new()
+	under.name = "BelowMap"
+	under.color = Cfg.pal("black")
+	under.position = Vector2(-Cfg.GAME_WIDTH, _world_size.y)
+	under.size = Vector2(_world_size.x + Cfg.GAME_WIDTH * 2.0, Cfg.CAMERA.hud_bottom + 16.0)
+	under.z_index = -5
+	world.add_child(under)
 	_has_distortion = GameState.has_distortion
 	if _has_distortion and is_instance_valid(pedal):
 		_remove_pedal_decor()
@@ -239,7 +247,7 @@ func _update_camera() -> void:
 	_cam_center.x += (target.x - _cam_center.x) * Cfg.CAMERA.lerp_x
 	_cam_center.y += (target.y - _cam_center.y) * Cfg.CAMERA.lerp_y
 	_cam_center.x = clampf(_cam_center.x, half.x, maxf(half.x, _world_size.x - half.x))
-	_cam_center.y = clampf(_cam_center.y, half.y, maxf(half.y, _world_size.y - half.y))
+	_cam_center.y = clampf(_cam_center.y, half.y, maxf(half.y, _world_size.y + Cfg.CAMERA.hud_bottom - half.y))
 	# Whole world units, like the hero sprite (Player._snap_sprite): camera and hero always sit on
 	# the same pixel grid, so the hero never jitters against the camera.
 	camera.position = _cam_center.round()
