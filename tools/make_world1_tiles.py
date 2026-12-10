@@ -10,11 +10,12 @@ of tiles in the sheet does not matter.
 
 It writes, to godot/assets/world_1_assets/ and public/assets/world_1_assets/:
 
-  world1_terrain.png  288x320: 32x32 tiles, 9 per row. Tile index = s(TL) + 3*s(TR) + 9*s(BL) + 27*s(BR)
+  world1_terrain.png  288x352: 32x32 tiles, 9 per row. Tile index = s(TL) + 3*s(TR) + 9*s(BL) + 27*s(BR)
                       with s = 0 empty, 1 floor, 2 wall: every quadrant comes from the floor or the
                       wall sheet, so floor and wall cells can meet inside one tile. Indices 81-86 are
-                      variants of the walkable floor surface (index 36): mirrored, cracked, embers,
-                      worn, pebbles, scorched.
+                      variants of the walkable floor surface (index 36): mirrored, cracked, lava
+                      seam, broken ledge, rubble, scorched; 87-91 of the brick fill (index 40):
+                      mirrored, cracked, lava mortar, missing brick, glowing rune.
   world1_cracked.png  32x32: cracked barrier (iron wall with a glowing fracture).
 
 The game draws them at scale 0.5 (32 px of art = one 16-unit map cell), offset by half a cell.
@@ -72,48 +73,102 @@ def terrain_tile(states):
     return out
 
 
-FLOOR_TOP = 9 + 27   # index of the walkable floor surface: TL, TR empty; BL, BR floor
+FLOOR_TOP = 9 + 27      # walkable floor surface: TL, TR empty; BL, BR floor
+FLOOR_FILL = 1 + 3 + 9 + 27   # brick fill: all four corners floor
+
+# Detail colours: the sheet's own darks plus the game's fire palette.
+DEEP, DARK, LIP = (10, 6, 16, 255), (18, 11, 29, 255), (110, 92, 108, 255)
+ROCK, ROCK_HI = (70, 55, 73, 255), (130, 114, 128, 255)
+EMBER, FIRE, HOT = (140, 20, 36, 255), (214, 74, 26, 255), (255, 160, 60, 255)
+
+
+def put(t, pts, c, keep_empty=True):
+    """Paint pixels; keep_empty leaves transparent pixels alone (the silhouette never changes)."""
+    for x, y in pts:
+        if not keep_empty or t.getpixel((x, y))[3]:
+            t.putpixel((x, y), c)
+
+
+def crack(t, pts):
+    """A crack: deep core with a lighter lip on its right."""
+    put(t, pts, DEEP)
+    put(t, [(x + 1, y) for x, y in pts if (x + 1, y) not in pts], LIP)
+
+
+def lava(t, pts):
+    """A glowing seam: hot core, fire around it, ember fringe."""
+    put(t, pts, HOT)
+    ring = {(x + dx, y + dy) for x, y in pts for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))} - set(pts)
+    put(t, ring, FIRE)
 
 
 def floor_top_variants(base):
-    """Variants of the walkable floor surface, in the sheet's own colours, so long floors do not
-    repeat one tile. Edges stay where they are (the tiles still join) — only details change."""
-    def bright(c):
-        return sum(c[:3])
-    pal = sorted({base.getpixel((x, y)) for y in range(Q, T) for x in range(T) if base.getpixel((x, y))[3]}, key=bright)
-    dark, mid, light = pal[0], pal[len(pal) // 2], pal[-1]
-    stone = (95, 78, 92, 255)
-    ember, hot = (140, 20, 36, 255), (255, 122, 26, 255)
+    """Variants of the walkable floor surface. The silhouette stays the same (only the broken
+    ledge loses a few pixels at the top), so the tiles still join."""
     mirror = base.transpose(Image.FLIP_LEFT_RIGHT)
 
-    def edit(src, pts):
-        t = src.copy()
-        for (x, y), c in pts:
-            if c is None or t.getpixel((x, y))[3]:
-                t.putpixel((x, y), c if c is not None else (0, 0, 0, 0))
-        return t
+    cracked = base.copy()
+    crack(cracked, [(8, 16), (8, 17), (9, 18), (9, 19), (10, 20), (10, 21), (11, 22), (11, 23), (12, 24), (12, 25), (13, 26), (13, 27)])
+    crack(cracked, [(10, 20), (11, 20), (12, 19), (13, 19), (14, 18), (24, 17), (24, 18), (23, 19), (23, 20), (24, 21)])
 
-    def add(src, pts):   # may also draw on empty pixels (pebbles on top of the ledge)
-        t = src.copy()
-        for (x, y), c in pts:
-            t.putpixel((x, y), c)
-        return t
+    lava_seam = mirror.copy()
+    lava(lava_seam, [(x, 28) for x in range(5, 22)])
+    lava(lava_seam, [(16, 22), (17, 21), (17, 20), (18, 19), (18, 18)])
+    put(lava_seam, [(6, 26), (13, 25), (20, 26), (9, 30)], EMBER)
 
-    cracked = edit(base, [((x, y), dark) for x, y in ((9, 17), (10, 18), (10, 19), (11, 20), (12, 20), (13, 21),
-                                                      (22, 18), (23, 19), (23, 20), (24, 21))])
-    embers = edit(mirror, [((x, y), ember) for x, y in ((6, 24), (7, 24), (19, 25), (20, 25), (27, 23))]
-                  + [((x, y), hot) for x, y in ((7, 24), (20, 25))])
-    worn = edit(base, [((x, 19), mid) for x in (3, 4, 5, 14, 15, 26, 27, 28)]
-                + [((x, 16), None) for x in (20, 21, 22)] + [((x, 17), dark) for x in (20, 21, 22)])
-    pebbles = add(mirror, [((5, 15), stone), ((6, 15), mid), ((17, 15), mid), ((25, 15), stone), ((26, 15), stone),
-                           ((26, 14), mid)])
-    scorched = edit(base, [((x, y), dark) for x in range(12, 20) for y in (17, 18) if (x + y) % 3]
-                    + [((14, 17), ember), ((17, 18), ember)])
-    return [mirror, cracked, embers, worn, pebbles, scorched]
+    broken = base.copy()
+    for y, (x0, x1) in ((16, (18, 26)), (17, (19, 25)), (18, (20, 24))):
+        put(broken, [(x, y) for x in range(x0, x1)], (0, 0, 0, 0), keep_empty=False)
+    put(broken, [(17, 16), (18, 17), (19, 18), (20, 19), (21, 19), (22, 19), (23, 19), (24, 18), (25, 17), (26, 16)], DARK)
+    crack(broken, [(22, 20), (22, 21), (21, 22), (21, 23)])
+
+    rubble = mirror.copy()
+    for x0, w, h in ((3, 3, 2), (12, 2, 1), (24, 4, 3), (29, 2, 1)):
+        put(rubble, [(x, y) for x in range(x0, x0 + w) for y in range(16 - h, 16)], ROCK, keep_empty=False)
+        put(rubble, [(x0, 16 - h)], ROCK_HI, keep_empty=False)
+        put(rubble, [(x0 + w - 1, 15)], DARK, keep_empty=False)
+
+    scorched = base.copy()
+    put(scorched, [(x, y) for x in range(9, 25) for y in range(16, 22) if (x * 3 + y) % 4 and abs(x - 17) + abs(y - 18) < 9], DARK)
+    put(scorched, [(15, 17), (19, 19), (12, 20)], EMBER)
+    put(scorched, [(16, 15), (21, 14), (11, 15)], HOT, keep_empty=False)
+    put(scorched, [(16, 14), (21, 13)], FIRE, keep_empty=False)
+
+    return [mirror, cracked, lava_seam, broken, rubble, scorched]
+
+
+def fill_variants(base):
+    """Variants of the brick fill (inside floors, blocks and pillars)."""
+    mirror = base.transpose(Image.FLIP_LEFT_RIGHT)
+
+    cracked = base.copy()
+    crack(cracked, [(14, 10), (14, 11), (13, 12), (13, 13), (14, 14), (15, 15), (15, 16), (14, 17), (13, 18), (13, 19),
+                    (14, 20), (15, 21), (16, 22), (16, 23), (15, 24), (15, 25), (16, 26), (16, 27)])
+    crack(cracked, [(13, 18), (12, 18), (11, 19), (10, 19), (16, 22), (17, 22), (18, 21), (19, 21)])
+
+    lava_mortar = base.copy()
+    lava(lava_mortar, [(x, 8) for x in range(3, 28)])
+    lava(lava_mortar, [(x, 29) for x in range(9, 19)] + [(22, 27), (23, 26), (23, 25)])
+
+    hole = base.copy()
+    put(hole, [(x, y) for x in range(9, 21) for y in range(10, 28)], DEEP)
+    put(hole, [(x, 10) for x in range(9, 21)] + [(9, y) for y in range(10, 28)], DARK)
+    put(hole, [(11, 27), (12, 27), (12, 26), (17, 27), (18, 27)], ROCK)
+    put(hole, [(12, 26)], ROCK_HI)
+
+    rune = mirror.copy()
+    rune_pts = [(15, y) for y in range(12, 27)] + [(12, 15), (13, 16), (14, 17), (18, 15), (17, 16), (16, 17),
+                                                    (12, 23), (13, 22), (14, 21), (18, 23), (17, 22), (16, 21)]
+    put(rune, [(x + 1, y + 1) for x, y in rune_pts], DEEP)
+    put(rune, rune_pts, FIRE)
+    put(rune, [(15, 12), (15, 19), (15, 26)], HOT)
+
+    return [mirror, cracked, lava_mortar, hole, rune]
 
 
 tiles = [terrain_tile((i % 3, i // 3 % 3, i // 9 % 3, i // 27 % 3)) for i in range(81)]
-tiles += floor_top_variants(tiles[FLOOR_TOP])   # indices 81.. (see FLOOR_TOP_VARIANTS in data/terrain.ts)
+tiles += floor_top_variants(tiles[FLOOR_TOP])   # 81-86 (FLOOR_TOP_VARIANTS in data/terrain.ts)
+tiles += fill_variants(tiles[FLOOR_FILL])        # 87-91 (FLOOR_FILL_VARIANTS)
 rows = (len(tiles) + 8) // 9
 atlas = Image.new('RGBA', (9 * T, rows * T))
 for i, t in enumerate(tiles):

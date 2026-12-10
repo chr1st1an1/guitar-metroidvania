@@ -18,13 +18,16 @@ const WALL := 2
 ## World 1 dual-grid art: atlas of 32x32 tiles, 9 per row, drawn at scale 0.5 (tools/make_world1_tiles.py).
 const TERRAIN_ART := 32
 const TERRAIN_ATLAS_COLUMNS := 9
-## Walkable floor surface tile and its variants (atlas indices 81..86), as in src/data/terrain.ts.
+## Variants of the walkable floor surface (atlas 81..86) and of the brick fill (87..91), as in
+## src/data/terrain.ts.
 const FLOOR_TOP := 9 + 27
 const FLOOR_TOP_VARIANTS := 6
+const FLOOR_FILL := 1 + 3 + 9 + 27
+const FLOOR_FILL_VARIANTS := 5
 const SOURCE_STONE := 0
 const SOURCE_CRACKED := 1
 const GEN := "res://assets/generated/"
-## World 1 terrain art: world1_terrain.png (288x320 dual-grid atlas), world1_cracked.png (32x32).
+## World 1 terrain art: world1_terrain.png (288x352 dual-grid atlas), world1_cracked.png (32x32).
 const WORLD_TILES := "res://assets/world_1_assets/"
 const HERO_DIR := "res://assets/"
 const RUN_DIR := "res://assets/hero_run_annimation/"
@@ -69,7 +72,7 @@ static func terrain_tileset() -> TileSet:
 	src.texture = tex
 	src.texture_region_size = Vector2i(TERRAIN_ART, TERRAIN_ART)
 	ts.add_source(src, 0)
-	for i in range(1, 81 + FLOOR_TOP_VARIANTS):
+	for i in range(1, 81 + FLOOR_TOP_VARIANTS + FLOOR_FILL_VARIANTS):
 		src.create_tile(Vector2i(i % TERRAIN_ATLAS_COLUMNS, i / TERRAIN_ATLAS_COLUMNS))
 	return ts
 
@@ -113,11 +116,14 @@ static func _base_class(room: Array, r: int, c: int) -> int:
 static func terrain_tile(room: Array, vr: int, vc: int) -> int:
 	var i := terrain_class(room, vr - 1, vc - 1) + 3 * terrain_class(room, vr - 1, vc) \
 		+ 9 * terrain_class(room, vr, vc - 1) + 27 * terrain_class(room, vr, vc)
-	if i != FLOOR_TOP:
-		return i
-	# Walkable floor: about half of the tiles get a variant (same hash as src/data/terrain.ts).
-	var h := (vc * vc * 7 + vr * 5 + vc * 3) % 13
-	return 81 + h if h < FLOOR_TOP_VARIANTS else i
+	# Variants picked by a fixed hash of the position (same as src/data/terrain.ts).
+	if i == FLOOR_TOP:
+		var h := (vc * vc * 7 + vr * 5 + vc * 3) % 13
+		return 81 + h if h < FLOOR_TOP_VARIANTS else i
+	if i == FLOOR_FILL:
+		var h := (vc * vc * 7 + vr * vr * 11 + vc * vr * 3 + vr) % 17
+		return 81 + FLOOR_TOP_VARIANTS + h if h < FLOOR_FILL_VARIANTS else i
+	return i
 
 
 ## Procedural tile of a solid cell — same as fallbackTile() in src/data/terrain.ts.

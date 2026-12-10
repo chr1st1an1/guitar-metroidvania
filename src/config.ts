@@ -28,7 +28,7 @@ export const TILE = 16;
  */
 /**
  * World 1 terrain art (built from the PixelLab floor + wall sheets by tools/make_world1_tiles.py).
- * terrain: 288x320 atlas of 32x32 dual-grid tiles (see data/terrain.ts), drawn at scale 0.5;
+ * terrain: 288x352 atlas of 32x32 dual-grid tiles (see data/terrain.ts), drawn at scale 0.5;
  * cracked: 32x32 barrier block, drawn at scale 0.5. Missing files -> procedural 16x16 tiles.
  */
 export const WORLD_TILES = {

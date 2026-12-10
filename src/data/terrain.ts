@@ -58,8 +58,12 @@ export function terrainClass(room: readonly string[], r: number, c: number): num
 
 /** Atlas index of the walkable floor surface (corners: top two empty, bottom two floor). */
 export const FLOOR_TOP = 9 + 27;
-/** Variants of FLOOR_TOP in the atlas (indices 81..86: mirrored, cracked, embers, worn, pebbles, scorched). */
+/** Variants of FLOOR_TOP (atlas 81..86: mirrored, cracked, lava seam, broken ledge, rubble, scorched). */
 export const FLOOR_TOP_VARIANTS = 6;
+/** Atlas index of the brick fill (all four corners floor). */
+export const FLOOR_FILL = 1 + 3 + 9 + 27;
+/** Variants of FLOOR_FILL (atlas 87..91: mirrored, cracked, lava mortar, missing brick, glowing rune). */
+export const FLOOR_FILL_VARIANTS = 5;
 
 /** Atlas index of the dual-grid tile on the corner above-left of cell (vr, vc); 0 = nothing. */
 export function terrainTile(room: readonly string[], vr: number, vc: number): number {
@@ -68,10 +72,16 @@ export function terrainTile(room: readonly string[], vr: number, vc: number): nu
     3 * terrainClass(room, vr - 1, vc) +
     9 * terrainClass(room, vr, vc - 1) +
     27 * terrainClass(room, vr, vc);
-  if (i !== FLOOR_TOP) return i;
-  // Walkable floor: about half of the tiles get a variant, picked by a fixed hash of the position.
-  const h = (vc * vc * 7 + vr * 5 + vc * 3) % 13;
-  return h < FLOOR_TOP_VARIANTS ? 81 + h : i;
+  // Variants picked by a fixed hash of the position: about half of the walkable floor, a third of the bricks.
+  if (i === FLOOR_TOP) {
+    const h = (vc * vc * 7 + vr * 5 + vc * 3) % 13;
+    return h < FLOOR_TOP_VARIANTS ? 81 + h : i;
+  }
+  if (i === FLOOR_FILL) {
+    const h = (vc * vc * 7 + vr * vr * 11 + vc * vr * 3 + vr) % 17;
+    return h < FLOOR_FILL_VARIANTS ? 81 + FLOOR_TOP_VARIANTS + h : i;
+  }
+  return i;
 }
 
 /** Fallback tile of a solid cell: ledge on top, ceiling underneath, stone elsewhere. */
