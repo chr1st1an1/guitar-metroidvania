@@ -730,6 +730,9 @@ func _shatter_barrier(hit_cell: Vector2i) -> void:
 			_shard(c + Vector2(randi_range(-6, 6), randi_range(-6, 6)), Vector2(randi_range(10, 70), randi_range(-40, 30)), randf_range(0.4, 0.8), Color.WHITE, "Quad.out")
 		_sparks(c.x, c.y, Cfg.pal("purpleLight"), 6, 120)
 		cracked.erase_cell(cell)
+		var art := get_node_or_null("World/BarrierArt/" + SliceBuilder.barrier_block_name(cell))
+		if art != null:
+			art.queue_free()
 	_barrier_broken = true
 	_synth.play_shatter()
 	_shake(0.35, 0.012)

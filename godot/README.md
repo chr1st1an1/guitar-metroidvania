@@ -13,13 +13,16 @@ Port 1:1 prototypu Vertical Slice (TypeScript + Phaser 3) do Godot 4.3+ (rendere
 Skrypt z kroku 2 uruchom ponownie po zmianie mapy (`scripts/data/test_room.gd`), grafik bohatera lub klatek biegu.
 
 ## Kafle platform
-Kafle Świata 1 pochodzą z arkusza PixelLab `assets/world_1_assets/floor_tileset.png`. Skrypt
-`python3 tools/make_world1_tiles.py` (w katalogu głównym repozytorium) wycina z niego ścianę z cegieł, krawędź platformy,
-sufit, popękaną barierę oraz 6 wariantów ściany (cegły z żyłami lawy, ciemny gruz, płyty z łańcuchem / herbem / kratką)
-i zapisuje `world1_tiles.png` + `world1_cracked.png` (tu i w `public/assets/world_1_assets/`).
-Który wariant trafia na którą komórkę ściany, decyduje `SliceBuilder.wall_tile()` — ta sama reguła co `wallTile()`
-w `src/data/wallTiles.ts`.
-Po zmianie kafli uruchom ponownie `tools/build_vertical_slice.gd` (Ctrl+Shift+X), żeby odświeżyć TileSet.
+Teren Świata 1 pochodzi z dwóch arkuszy PixelLab w `assets/world_1_assets/`: `floor_tileset.png` (podłoga)
+i `wall_tileset.png` (ściana) — „dual-grid”, 4×4 kafle 32×32. `python3 tools/make_world1_tiles.py` (w katalogu
+głównym repozytorium) składa z nich `world1_terrain.png` (atlas 81 kafli: każda ćwiartka podłoga albo ściana)
+i `world1_cracked.png` (bariera 32×32), tu i w `public/assets/world_1_assets/`.
+
+W scenie: warstwa `World/Terrain` rysuje grafikę (kafle 32×32 w skali 0,5, przesunięte o pół komórki), a kolizje
+zostają w `World/Tiles` i `World/Cracked` na siatce 16×16 — przezroczyste (`modulate` alfa 0), gdy grafika istnieje.
+Bloki bariery to sprite'y w `World/BarrierArt`. Która komórka jest podłogą, a która ścianą, decyduje
+`SliceBuilder.terrain_class()` — ta sama reguła co `terrainClass()` w `src/data/terrain.ts`.
+Po zmianie kafli uruchom ponownie `tools/build_vertical_slice.gd` (Ctrl+Shift+X).
 
 ## Co odpowiada czemu
 | Prototyp (Phaser) | Godot |

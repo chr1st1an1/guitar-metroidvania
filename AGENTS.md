@@ -28,8 +28,8 @@ public/
   assets/                 # grafiki PNG (serwowane jako /assets/...): hero_idle, hero_run, hero_jump (opc.), hero_attack
     hero_run_annimation/  # klatki animacji biegu (dowolne nazwy, odtwarzane w kolejności naturalnej)
     bg_layer/             # tło paralaksy: bg_layer_1_sky.png, bg_layer_2_far.png, bg_layer_3_near.png
-    world_1_assets/       # kafle platform Świata 1: world1_tiles.png (160x16), world1_cracked.png (16x16)
-tools/make_world1_tiles.py  # składa kafle z arkusza PixelLab godot/assets/world_1_assets/floor_tileset.png
+    world_1_assets/       # grafika terenu Świata 1: world1_terrain.png (atlas 9x9 kafli 32x32), world1_cracked.png (32x32)
+tools/make_world1_tiles.py  # składa atlas terenu z arkuszy PixelLab godot/assets/world_1_assets/{floor,wall}_tileset.png
 vite.config.ts            # plugin `virtual:hero-assets`: lista PNG bohatera generowana w czasie budowania
 src/
   main.ts                 # konfiguracja Phaser.Game
@@ -47,6 +47,7 @@ src/
     GuitarSynth.ts        # Web Audio API: perkusja + syntetyczna gitara (Karplus-Strong + WaveShaper)
   data/
     testRoom.ts           # mapy pokojów jako tablice znaków (czyste dane, legenda w pliku)
+    terrain.ts            # reguły terenu: podłoga/ściana, indeks kafla dual-grid, kafle zastępcze
   entities/
     Player.ts             # bohater: fizyka platformówki (coyote time, jump buffer, zmienny skok, odrzut po trafieniu)
     Knight.ts             # widok Phasera dla MetronomeKnight (sprite, tarcza, wahadło, strefa ciosu)
@@ -71,7 +72,7 @@ src/
 godot/
   project.godot            # 640x360, stretch canvas_items + keep (+ integer), filtr Nearest, Input Map, Autoload RhythmManager
   assets/                  # kopia public/assets + assets/generated/ (proceduralne tekstury wyeksportowane z Phasera do PNG)
-                           # world_1_assets/: arkusz PixelLab floor_tileset.png + kafle z tools/make_world1_tiles.py
+                           # world_1_assets/: arkusze PixelLab floor_ i wall_tileset.png + atlas z tools/make_world1_tiles.py
   scenes/main.tscn         # scena startowa: ładuje vertical_slice.tscn albo buduje ją w pamięci (SliceBuilder)
   tools/build_vertical_slice.gd  # @tool EditorScript (Ctrl+Shift+X): TileSet .tres + scenes/vertical_slice.tscn
   scripts/
@@ -115,13 +116,15 @@ godot/
    od góry); przesunięcie w pikselach grafiki `scrollX * scrollFactor / scale`. Warstwa to kilka kopii `Image`
    obok siebie (pętla w X), **nie `TileSprite`** — w Phaser 3.90 TileSprite z teksturą NPOT (np. 344×192) jest
    przeskalowywany z wygładzaniem do POT i rozmywa pixel art. Brakujący plik → tekstura zastępcza z `loaderror`.
-   Trzeci wyjątek: kafle platform Świata 1 (`public/assets/world_1_assets/`, ścieżki w `WORLD_TILES` w `config.ts`),
-   ładowane pod kluczami `tiles` i `cracked`, układ jak `WALL_TILES` w `src/data/wallTiles.ts` (stone, top, stoneAlt, ceiling + 6 wariantów wypełnienia ściany:
-   cegły z lawą, gruz ×2, płyty ×3). Wybór kafla dla komórki `#` (`wallTile()`) to deterministyczny hash pozycji —
-   ta sama reguła jest w `godot/scripts/world/slice_builder.gd` (`wall_tile()`); zmieniaj obie razem.
-   Robi je `python3 tools/make_world1_tiles.py` z arkusza PixelLab (komórki arkusza są przesunięte o 1 px i mają
-   przezroczysty brzeg, więc skrypt dopełnia brzegi) — po zmianie arkusza uruchom go ponownie. Proceduralne kafle
-   zostają jako fallback.
+   Trzeci wyjątek: teren Świata 1 (`public/assets/world_1_assets/`, ścieżki w `WORLD_TILES` w `config.ts`).
+   Źródło to dwa arkusze PixelLab „dual-grid” 4×4 kafli 32×32: `floor_tileset.png` (podłoga) i `wall_tileset.png`
+   (ściana) w `godot/assets/world_1_assets/`. `python3 tools/make_world1_tiles.py` rozpoznaje maskę rogów każdego
+   kafla po przezroczystości i składa `world1_terrain.png` — atlas 81 kafli, indeks = s(TL) + 3·s(TR) + 9·s(BL) + 27·s(BR),
+   s = 0 pusto / 1 podłoga / 2 ściana — oraz `world1_cracked.png` (32×32). Po zmianie arkuszy uruchom go ponownie.
+   Grafika jest tylko warstwą wizualną: kafle 32×32 w skali 0,5 na rogach komórek (przesunięcie o pół kafla).
+   **Kolizje zostają na siatce 16×16** (proceduralne kafle `tiles`, ukryte, gdy grafika jest dostępna — wtedy są
+   też fallbackiem). Klasa komórki: ściana, gdy ciągła kolumna `#` jest wyższa niż ciągły wiersz, inaczej podłoga
+   (`src/data/terrain.ts`; ta sama reguła w `godot/scripts/world/slice_builder.gd` — zmieniaj obie razem).
    Każdy nowy plik graficzny ładuj w `preload()`, z filtrem NEAREST i z fallbackiem. Innych plików graficznych
    nie dodawaj, dopóki nie zostanie to uzgodnione.
 5. **Wrogowie w rytmie:** logikę wroga trzymaj w `src/core/` jako klasę bez Phasera, wywoływaną zdarzeniami
