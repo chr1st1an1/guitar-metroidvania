@@ -207,14 +207,15 @@ func _set_pose(p: String, hold_sec: float) -> void:
 		return
 	match p:
 		"windup":
-			_play("attack", 0, 2, ART_FPS.windup)
+			_play(_shield_set("attack"), 0, 2, ART_FPS.windup)
 		"strike":
-			_play("attack", 3, 8, ART_FPS.strike)
+			_play(_shield_set("attack"), 3, 8, ART_FPS.strike)
 		"stagger":
 			if was != "stagger":
 				_play("down", 0, 4, ART_FPS.stagger)
 		"leap":
-			_play("jumping", 0, _art["jumping/east"].frames.size() - 1, ART_FPS.leap)
+			var leap := _shield_set("jumping")
+			_play(leap, 0, _art[leap + "/east"].frames.size() - 1, ART_FPS.leap)
 		"block":
 			_play("blocking", 0, 0, 0.0)
 		_:
@@ -279,6 +280,14 @@ func _load_art() -> void:
 	_render(0.0)
 
 
+## The shieldless variant of a set ("down_walking", "down_attack", "down_jumping") once the
+## shield is broken, if that art exists.
+func _shield_set(set_name: String) -> String:
+	if not brain.shield and _art.has("down_%s/east" % set_name) and _art.has("down_%s/west" % set_name):
+		return "down_" + set_name
+	return set_name
+
+
 func _play(set_name: String, from: int, to: int, fps: float) -> void:
 	_clip = {"set": set_name, "from": from, "to": to, "fps": fps, "t": 0.0}
 
@@ -290,14 +299,14 @@ func _render(swing: float) -> void:
 	if _clip.fps > 0.0:
 		f = mini(_clip.from + int(_clip.t * _clip.fps), _clip.to)
 	if set_name == "idle":
-		if not brain.shield:
+		if _walk_timer > 0.0:
+			# Walk cycle locked to the music: one cycle every two beats.
+			set_name = _shield_set("walking")
+			var n: int = _art[set_name + "/east"].frames.size()
+			f = posmod(int(floor(_beat * n / 2.0)), n)
+		elif not brain.shield:
 			set_name = "down" # standing without the shield: first frame of the down animation
 			f = 0
-		elif _walk_timer > 0.0:
-			# Walk cycle locked to the music: one cycle every two beats.
-			set_name = "walking"
-			var n: int = _art["walking/east"].frames.size()
-			f = posmod(int(floor(_beat * n / 2.0)), n)
 	_show(set_name, f, swing)
 
 

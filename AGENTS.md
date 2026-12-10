@@ -106,7 +106,9 @@ godot/
   poza spoczynku, poza blokowania (gdy tarcza zatrzyma cios), cykl chodu, doskok do bohatera (`jumping`, akcja „leap”
   w `MetronomeKnight`: `KNIGHT.leap_range` / `leap_px` / `leap_cooldown_kicks`), atak (klatki 0–2 zamach, 3–8 cios)
   i „down” (bez tarczy: ogłuszenie po rozbiciu tarczy, potem upadek przy śmierci), osobne klatki east/west, skala 0,5.
-  Linia stóp zestawu = dół pierwszej klatki. `python3 tools/make_knight_art.py` wycina z każdej klatki
+  Po rozbiciu tarczy chód, atak i doskok używają wersji bez tarczy (`down_walking`, `down_attack`, `down_jumping`,
+  `Knight._shield_set`). Linia stóp zestawu = dół pierwszej klatki. Metronom jest wycinany tylko, gdy pręt styka się
+  z hełmem (iskry płomienia nie są brane za metronom). `python3 tools/make_knight_art.py` wycina z każdej klatki
   narysowany metronom (pręt z czerwoną kulką) i zapisuje `assets/knight/` oraz `scripts/data/knight_art.gd` (`KnightArt`:
   ścieżki, środek, linia stóp, punkt zaczepienia i kąt metronomu w każdej klatce). Węzeł `Pendulum` kołysze się w tym
   miejscu w rytm (`Knight._render`); klatki, w których metronomu nie da się oddzielić od płonącego miecza, zachowują
