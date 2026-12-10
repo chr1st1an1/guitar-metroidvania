@@ -57,12 +57,29 @@ var _body_h := 30.0
 
 func _ready() -> void:
 	sprite.material = Fx.tint_material()
+	_reload_art()
 	for f in run_frames:
 		_run_foot = maxi(_run_foot, _foot_line(f))
 	for f in idle_frames:
 		_idle_foot = maxi(_idle_foot, _foot_line(f))
 	floor_snap_length = 2.0
 	_apply_look(_resolve("idle", "idle0"))
+
+
+## Reads the hero art from the asset folders at start-up, so new PNGs show up even when
+## scenes/vertical_slice.tscn was generated before they were added (it stores the old frame lists).
+func _reload_art() -> void:
+	var run := SliceBuilder.run_frames()
+	if not run.is_empty():
+		run_frames = run
+	var idle := SliceBuilder.idle_frames()
+	if not idle.is_empty():
+		idle_frames = idle
+	for p in [["pose_idle", "hero_idle.png"], ["pose_run", "hero_run.png"], ["pose_jump", "hero_jump.png"],
+			["pose_attack", "hero_attack.png"]]:
+		var tex := SliceBuilder.hero_pose(p[1])
+		if tex:
+			set(p[0], tex)
 
 
 ## Height of the hitbox in world units (for placing effects above the head).

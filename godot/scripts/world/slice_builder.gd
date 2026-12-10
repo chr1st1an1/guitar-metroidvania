@@ -264,6 +264,11 @@ static func frames_in(folder: String) -> Array[Texture2D]:
 	return out
 
 
+## A hero pose PNG from assets/, or null if it does not exist.
+static func hero_pose(file: String) -> Texture2D:
+	return _pose(file)
+
+
 static func _pose(file: String) -> Texture2D:
 	var path := HERO_DIR + file
 	return load(path) if ResourceLoader.exists(path) else null
