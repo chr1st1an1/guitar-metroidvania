@@ -28,7 +28,7 @@ public/
   assets/                 # grafiki PNG (serwowane jako /assets/...): hero_idle, hero_run, hero_jump (opc.), hero_attack
     hero_run_annimation/  # klatki animacji biegu (dowolne nazwy, odtwarzane w kolejności naturalnej)
     bg_layer/             # tło paralaksy: bg_layer_1_sky.png, bg_layer_2_far.png, bg_layer_3_near.png
-    world_1_assets/       # grafika terenu Świata 1: world1_terrain.png (atlas 9x9 kafli 32x32), world1_cracked.png (32x32)
+    world_1_assets/       # grafika terenu Świata 1: world1_terrain.png (atlas kafli 32x32, 9 w rzędzie), world1_cracked.png (32x32)
 tools/make_world1_tiles.py  # składa atlas terenu z arkuszy PixelLab godot/assets/world_1_assets/{floor,wall}_tileset.png
 vite.config.ts            # plugin `virtual:hero-assets`: lista PNG bohatera generowana w czasie budowania
 src/
@@ -120,7 +120,8 @@ godot/
    Źródło to dwa arkusze PixelLab „dual-grid” 4×4 kafli 32×32: `floor_tileset.png` (podłoga) i `wall_tileset.png`
    (ściana) w `godot/assets/world_1_assets/`. `python3 tools/make_world1_tiles.py` rozpoznaje maskę rogów każdego
    kafla po przezroczystości i składa `world1_terrain.png` — atlas 81 kafli, indeks = s(TL) + 3·s(TR) + 9·s(BL) + 27·s(BR),
-   s = 0 pusto / 1 podłoga / 2 ściana — oraz `world1_cracked.png` (32×32). Po zmianie arkuszy uruchom go ponownie.
+   s = 0 pusto / 1 podłoga / 2 ściana, plus 6 wariantów wierzchu podłogi (indeksy 81–86, wybierane stałym hashem
+   pozycji) — oraz `world1_cracked.png` (32×32). Po zmianie arkuszy uruchom go ponownie.
    Grafika jest tylko warstwą wizualną: kafle 32×32 w skali 0,5 na rogach komórek (przesunięcie o pół kafla).
    **Kolizje zostają na siatce 16×16** (proceduralne kafle `tiles`, ukryte, gdy grafika jest dostępna — wtedy są
    też fallbackiem). Klasa komórki: masa ściany, gdy ciągła kolumna `#` jest wyższa niż ciągły wiersz, inaczej podłoga;

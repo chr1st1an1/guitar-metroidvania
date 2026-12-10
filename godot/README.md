@@ -15,7 +15,7 @@ Skrypt z kroku 2 uruchom ponownie po zmianie mapy (`scripts/data/test_room.gd`),
 ## Kafle platform
 Teren Świata 1 pochodzi z dwóch arkuszy PixelLab w `assets/world_1_assets/`: `floor_tileset.png` (podłoga)
 i `wall_tileset.png` (ściana) — „dual-grid”, 4×4 kafle 32×32. `python3 tools/make_world1_tiles.py` (w katalogu
-głównym repozytorium) składa z nich `world1_terrain.png` (atlas 81 kafli: każda ćwiartka podłoga albo ściana)
+głównym repozytorium) składa z nich `world1_terrain.png` (atlas 81 kafli: każda ćwiartka podłoga albo ściana, plus 6 wariantów wierzchu podłogi)
 i `world1_cracked.png` (bariera 32×32), tu i w `public/assets/world_1_assets/`.
 
 W scenie: warstwa `World/Terrain` rysuje grafikę (kafle 32×32 w skali 0,5, przesunięte o pół komórki), a kolizje

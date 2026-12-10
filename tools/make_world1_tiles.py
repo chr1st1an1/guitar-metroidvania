@@ -10,9 +10,11 @@ of tiles in the sheet does not matter.
 
 It writes, to godot/assets/world_1_assets/ and public/assets/world_1_assets/:
 
-  world1_terrain.png  288x288: 9x9 tiles of 32x32. Tile index = s(TL) + 3*s(TR) + 9*s(BL) + 27*s(BR)
+  world1_terrain.png  288x320: 32x32 tiles, 9 per row. Tile index = s(TL) + 3*s(TR) + 9*s(BL) + 27*s(BR)
                       with s = 0 empty, 1 floor, 2 wall: every quadrant comes from the floor or the
-                      wall sheet, so floor and wall cells can meet inside one tile.
+                      wall sheet, so floor and wall cells can meet inside one tile. Indices 81-86 are
+                      variants of the walkable floor surface (index 36): mirrored, cracked, embers,
+                      worn, pebbles, scorched.
   world1_cracked.png  32x32: cracked barrier (iron wall with a glowing fracture).
 
 The game draws them at scale 0.5 (32 px of art = one 16-unit map cell), offset by half a cell.
@@ -70,10 +72,52 @@ def terrain_tile(states):
     return out
 
 
-atlas = Image.new('RGBA', (9 * T, 9 * T))
-for i in range(81):
-    states = (i % 3, i // 3 % 3, i // 9 % 3, i // 27 % 3)
-    atlas.paste(terrain_tile(states), (i % 9 * T, i // 9 * T))
+FLOOR_TOP = 9 + 27   # index of the walkable floor surface: TL, TR empty; BL, BR floor
+
+
+def floor_top_variants(base):
+    """Variants of the walkable floor surface, in the sheet's own colours, so long floors do not
+    repeat one tile. Edges stay where they are (the tiles still join) — only details change."""
+    def bright(c):
+        return sum(c[:3])
+    pal = sorted({base.getpixel((x, y)) for y in range(Q, T) for x in range(T) if base.getpixel((x, y))[3]}, key=bright)
+    dark, mid, light = pal[0], pal[len(pal) // 2], pal[-1]
+    stone = (95, 78, 92, 255)
+    ember, hot = (140, 20, 36, 255), (255, 122, 26, 255)
+    mirror = base.transpose(Image.FLIP_LEFT_RIGHT)
+
+    def edit(src, pts):
+        t = src.copy()
+        for (x, y), c in pts:
+            if c is None or t.getpixel((x, y))[3]:
+                t.putpixel((x, y), c if c is not None else (0, 0, 0, 0))
+        return t
+
+    def add(src, pts):   # may also draw on empty pixels (pebbles on top of the ledge)
+        t = src.copy()
+        for (x, y), c in pts:
+            t.putpixel((x, y), c)
+        return t
+
+    cracked = edit(base, [((x, y), dark) for x, y in ((9, 17), (10, 18), (10, 19), (11, 20), (12, 20), (13, 21),
+                                                      (22, 18), (23, 19), (23, 20), (24, 21))])
+    embers = edit(mirror, [((x, y), ember) for x, y in ((6, 24), (7, 24), (19, 25), (20, 25), (27, 23))]
+                  + [((x, y), hot) for x, y in ((7, 24), (20, 25))])
+    worn = edit(base, [((x, 19), mid) for x in (3, 4, 5, 14, 15, 26, 27, 28)]
+                + [((x, 16), None) for x in (20, 21, 22)] + [((x, 17), dark) for x in (20, 21, 22)])
+    pebbles = add(mirror, [((5, 15), stone), ((6, 15), mid), ((17, 15), mid), ((25, 15), stone), ((26, 15), stone),
+                           ((26, 14), mid)])
+    scorched = edit(base, [((x, y), dark) for x in range(12, 20) for y in (17, 18) if (x + y) % 3]
+                    + [((14, 17), ember), ((17, 18), ember)])
+    return [mirror, cracked, embers, worn, pebbles, scorched]
+
+
+tiles = [terrain_tile((i % 3, i // 3 % 3, i // 9 % 3, i // 27 % 3)) for i in range(81)]
+tiles += floor_top_variants(tiles[FLOOR_TOP])   # indices 81.. (see FLOOR_TOP_VARIANTS in data/terrain.ts)
+rows = (len(tiles) + 8) // 9
+atlas = Image.new('RGBA', (9 * T, rows * T))
+for i, t in enumerate(tiles):
+    atlas.paste(t, (i % 9 * T, i // 9 * T))
 
 # Cracked barrier: a full iron-wall tile, darkened, with a glowing zigzag fracture.
 cracked = wall[15].copy()

@@ -56,14 +56,22 @@ export function terrainClass(room: readonly string[], r: number, c: number): num
   return TERRAIN.floor;
 }
 
+/** Atlas index of the walkable floor surface (corners: top two empty, bottom two floor). */
+export const FLOOR_TOP = 9 + 27;
+/** Variants of FLOOR_TOP in the atlas (indices 81..86: mirrored, cracked, embers, worn, pebbles, scorched). */
+export const FLOOR_TOP_VARIANTS = 6;
+
 /** Atlas index of the dual-grid tile on the corner above-left of cell (vr, vc); 0 = nothing. */
 export function terrainTile(room: readonly string[], vr: number, vc: number): number {
-  return (
+  const i =
     terrainClass(room, vr - 1, vc - 1) +
     3 * terrainClass(room, vr - 1, vc) +
     9 * terrainClass(room, vr, vc - 1) +
-    27 * terrainClass(room, vr, vc)
-  );
+    27 * terrainClass(room, vr, vc);
+  if (i !== FLOOR_TOP) return i;
+  // Walkable floor: about half of the tiles get a variant, picked by a fixed hash of the position.
+  const h = (vc * vc * 7 + vr * 5 + vc * 3) % 13;
+  return h < FLOOR_TOP_VARIANTS ? 81 + h : i;
 }
 
 /** Fallback tile of a solid cell: ledge on top, ceiling underneath, stone elsewhere. */
