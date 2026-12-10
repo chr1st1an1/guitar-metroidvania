@@ -9,11 +9,14 @@ extends RefCounted
 ## non-tool scripts cannot be instantiated with .new().
 
 const TILE := Cfg.TILE
-const TILES := {"stone": 0, "top": 1, "stoneAlt": 2, "ceiling": 3}
+const TILES := {"stone": 0, "top": 1, "stoneAlt": 2, "ceiling": 3, "bricksLava": 4, "rubble": 5,
+	"rubbleAlt": 6, "plateChain": 7, "plateCrown": 8, "plateVent": 9}
+## Tiles in the full World 1 sheet; the procedural fallback (4 tiles) gets no wall variants.
+const WALL_TILE_COUNT := 10
 const SOURCE_STONE := 0
 const SOURCE_CRACKED := 1
 const GEN := "res://assets/generated/"
-## Platform tiles built from the PixelLab sheet (64x16: stone, top, stoneAlt, ceiling + 16x16 cracked).
+## Platform tiles built from the PixelLab sheet (160x16: stone, top, stoneAlt, ceiling + 6 wall variants; 16x16 cracked).
 const WORLD_TILES := "res://assets/world_1_assets/"
 const HERO_DIR := "res://assets/"
 const RUN_DIR := "res://assets/hero_run_annimation/"
@@ -50,6 +53,45 @@ static func _tile_texture(path: String, fallback: String) -> Texture2D:
 		return load(path)
 	push_warning("[tiles] Missing %s — using %s." % [path, fallback])
 	return load(GEN + fallback)
+
+
+## Tile for a solid '#' cell — same rule as src/data/wallTiles.ts (wallTile): ledge on top,
+## ceiling underneath, otherwise wall fill varied by a deterministic hash of the cell.
+static func wall_tile(room: Array, r: int, c: int, variants: bool) -> int:
+	var top_open := r > 0 and _room_at(room, r - 1, c) != "#"
+	if top_open:
+		return TILES.top
+	if r < room.size() - 1 and _room_at(room, r + 1, c) != "#" and _room_at(room, r + 1, c) != "C":
+		return TILES.ceiling
+	var h := (c * c * 7 + r * r * 13 + c * r * 5 + c * 3 + r) % 31
+	if not variants:
+		return TILES.stoneAlt if h < 8 else TILES.stone
+	var deep := _room_at(room, r - 1, c) == "#" and _room_at(room, r + 1, c) == "#" \
+		and _room_at(room, r, c - 1) == "#" and _room_at(room, r, c + 1) == "#"
+	var near_barrier := false
+	for dr in range(-2, 3):
+		for dc in range(-2, 3):
+			if _room_at(room, r + dr, c + dc) == "C":
+				near_barrier = true
+	if h == 0:
+		return TILES.plateChain + c % 3
+	if h < 3 and not near_barrier:
+		return TILES.bricksLava
+	if deep and h < 10:
+		return TILES.rubble + (r + c) % 2
+	if h < 8:
+		return TILES.stoneAlt
+	return TILES.stone
+
+
+## Map character; outside the map counts as solid.
+static func _room_at(room: Array, r: int, c: int) -> String:
+	if r < 0 or r >= room.size():
+		return "#"
+	var row: String = room[r]
+	if c < 0 or c >= row.length():
+		return "#"
+	return row[c]
 
 
 static func _add_atlas(ts: TileSet, id: int, tex: Texture2D) -> void:
@@ -171,6 +213,8 @@ static func build(tileset: TileSet) -> Node2D:
 	var enemies: Node2D = _node(Node2D.new(), "Enemies", world)
 	var spawn := Vector2(64, 13 * TILE)
 
+	var stone_src := tiles.tile_set.get_source(SOURCE_STONE) as TileSetAtlasSource
+	var variants := stone_src.has_tile(Vector2i(WALL_TILE_COUNT - 1, 0))
 	for r in map.size():
 		var row: String = map[r]
 		for c in row.length():
@@ -179,13 +223,7 @@ static func build(tileset: TileSet) -> Node2D:
 			var y := float(r * TILE)
 			match ch:
 				"#":
-					var t: int
-					if r > 0 and not _is_solid(r - 1, c):
-						t = TILES.top
-					elif r < map.size() - 1 and not _is_solid(r + 1, c) and map[r + 1][c] != "C":
-						t = TILES.ceiling
-					else:
-						t = TILES.stoneAlt if (c * 7 + r * 13) % 11 == 0 else TILES.stone
+					var t := wall_tile(map, r, c, variants)
 					tiles.set_cell(Vector2i(c, r), SOURCE_STONE, Vector2i(t, 0))
 				"C":
 					cracked.set_cell(Vector2i(c, r), SOURCE_CRACKED, Vector2i(0, 0))

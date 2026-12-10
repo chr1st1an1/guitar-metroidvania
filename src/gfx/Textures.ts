@@ -176,7 +176,7 @@ function mirrorLegs(map: PixelMap): PixelMap {
 
 // ------------------------------------------------------------------ tiles
 
-/** Tileset indices used by the tilemap. */
+/** Tileset indices of the procedural fallback sheet (the World 1 sheet adds wall variants: data/wallTiles.ts). */
 export const TILES = { stone: 0, top: 1, stoneAlt: 2, ceiling: 3 } as const;
 
 function brick(ctx: CanvasRenderingContext2D, ox: number, seed: number, alt: boolean): void {

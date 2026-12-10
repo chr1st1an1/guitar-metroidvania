@@ -29,7 +29,7 @@ export const TILE = 16;
 /**
  * World 1 platform tiles (built from the PixelLab sheet by tools/make_world1_tiles.py).
  * Loaded under the same keys as the procedural textures, which stay as the fallback.
- * tiles: 64x16 = stone, top, stoneAlt, ceiling (see TILES in gfx/Textures.ts); cracked: 16x16.
+ * * tiles: 160x16 = stone, top, stoneAlt, ceiling + 6 wall variants (see WALL_TILES in data/wallTiles.ts); cracked: 16x16.
  */
 export const WORLD_TILES = {
   tiles: 'assets/world_1_assets/world1_tiles.png',

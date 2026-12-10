@@ -4,8 +4,12 @@ The sheet is an 8x8 grid of 16x16 cells, but its art is shifted by 1 px and has 
 borders, so cells cannot be used as-is. This picks the cells we need, fills the empty border by
 repeating the nearest opaque row/column and writes, in the layout the game expects:
 
-  world1_tiles.png    64x16: stone (brick wall), top (brick + orange-trimmed ledge),
-                      stoneAlt (mirrored brick), ceiling (brick + ledge underneath)
+  world1_tiles.png    160x16: stone (brick wall), top (brick + orange-trimmed ledge),
+                      stoneAlt (mirrored brick), ceiling (brick + ledge underneath),
+                      then wall-fill variants that break up the brick pattern:
+                      bricksLava (bricks with lava veins), rubble + rubbleAlt (dark cracked stone
+                      with embers), plateChain / plateCrown / plateVent (riveted plates set into
+                      the brick wall)
   world1_cracked.png  16x16: cracked barrier (brick with a glowing fracture)
 
 to godot/assets/world_1_assets/ and public/assets/world_1_assets/.
@@ -43,8 +47,19 @@ top = stone.copy(); top.alpha_composite(strip.crop((0, 1, 16, 5)), (0, 0))
 ceil = stone.copy(); ceil.alpha_composite(ImageOps.flip(strip.crop((0, 1, 16, 5))), (0, 12))
 cracked = fill_edges(cell(1, 5))
 
-sheet = Image.new('RGBA', (64, 16))
-for i, t in enumerate([stone, top, alt, ceil]):   # TILES = {stone:0, top:1, stoneAlt:2, ceiling:3}
+def inset(t):
+    """A plate with a transparent border, set into the brick wall."""
+    out = stone.copy(); out.alpha_composite(t); return out
+
+# Wall-fill variants: (1,6) lava-vein bricks, (4,6)/(4,7) cracked stone, (5,4)/(5,6)/(5,7) plates.
+variants = [fill_edges(cell(1, 6)), fill_edges(cell(4, 6)), fill_edges(cell(4, 7)),
+            inset(cell(5, 4)), inset(cell(5, 6)), inset(cell(5, 7))]
+
+tiles = [stone, top, alt, ceil] + variants
+# TILES = {stone:0, top:1, stoneAlt:2, ceiling:3, bricksLava:4, rubble:5, rubbleAlt:6,
+#          plateChain:7, plateCrown:8, plateVent:9}
+sheet = Image.new('RGBA', (16 * len(tiles), 16))
+for i, t in enumerate(tiles):
     sheet.paste(t, (i*16, 0))
 for out_dir in OUT_DIRS:
     os.makedirs(out_dir, exist_ok=True)

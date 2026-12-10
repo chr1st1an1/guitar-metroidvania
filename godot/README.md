@@ -15,7 +15,10 @@ Skrypt z kroku 2 uruchom ponownie po zmianie mapy (`scripts/data/test_room.gd`),
 ## Kafle platform
 Kafle Świata 1 pochodzą z arkusza PixelLab `assets/world_1_assets/floor_tileset.png`. Skrypt
 `python3 tools/make_world1_tiles.py` (w katalogu głównym repozytorium) wycina z niego ścianę z cegieł, krawędź platformy,
-sufit i popękaną barierę i zapisuje `world1_tiles.png` + `world1_cracked.png` (tu i w `public/assets/world_1_assets/`).
+sufit, popękaną barierę oraz 6 wariantów ściany (cegły z żyłami lawy, ciemny gruz, płyty z łańcuchem / herbem / kratką)
+i zapisuje `world1_tiles.png` + `world1_cracked.png` (tu i w `public/assets/world_1_assets/`).
+Który wariant trafia na którą komórkę ściany, decyduje `SliceBuilder.wall_tile()` — ta sama reguła co `wallTile()`
+w `src/data/wallTiles.ts`.
 Po zmianie kafli uruchom ponownie `tools/build_vertical_slice.gd` (Ctrl+Shift+X), żeby odświeżyć TileSet.
 
 ## Co odpowiada czemu

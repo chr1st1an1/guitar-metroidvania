@@ -10,7 +10,7 @@ import { TEST_ROOM, TEST_ROOM_SIGNS } from '../data/testRoom';
 import { Crawler } from '../entities/Crawler';
 import { Knight } from '../entities/Knight';
 import { Player } from '../entities/Player';
-import { TILES } from '../gfx/Textures';
+import { WALL_TILE_COUNT, wallTile } from '../data/wallTiles';
 import { pixelText } from '../gfx/PixelFont';
 import { ParallaxBackground } from '../gfx/Parallax';
 import { Hud } from './ui/Hud';
@@ -162,21 +162,16 @@ export class TestRoomScene extends Phaser.Scene {
   }
 
   private buildTilemap(): void {
-    const data = TEST_ROOM.map((row, r) =>
-      [...row].map((ch, c) => {
-        if (ch !== '#') return -1;
-        if (r > 0 && !this.isSolid(r - 1, c)) return TILES.top;
-        if (r < TEST_ROOM.length - 1 && !this.isSolid(r + 1, c) && TEST_ROOM[r + 1][c] !== 'C') return TILES.ceiling;
-        return (c * 7 + r * 13) % 11 === 0 ? TILES.stoneAlt : TILES.stone;
-      }),
-    );
+    // Wall-fill variants only when the World 1 sheet loaded (the procedural fallback has 4 tiles).
+    const variants = this.textures.get('tiles').getSourceImage().width >= WALL_TILE_COUNT * TILE;
+    const data = TEST_ROOM.map((row, r) => [...row].map((ch, c) => (ch === '#' ? wallTile(TEST_ROOM, r, c, variants) : -1)));
     const map = this.make.tilemap({ data, tileWidth: TILE, tileHeight: TILE });
     const tiles = map.addTilesetImage('tiles', 'tiles', TILE, TILE, 0, 0);
     if (!tiles) throw new Error('tileset missing');
     const layer = map.createLayer(0, tiles, 0, 0);
     if (!layer) throw new Error('layer missing');
     layer.setDepth(10);
-    layer.setCollision([TILES.stone, TILES.top, TILES.stoneAlt, TILES.ceiling]);
+    layer.setCollisionByExclusion([-1]);
     this.layer = layer;
   }
 
