@@ -1,6 +1,7 @@
 """Builds the World 1 terrain art from the two PixelLab sheets in godot/assets/world_1_assets/:
 
-  floor_tileset.png   128x128: 4x4 "dual-grid" tiles of 32x32 (brick floor, grey ledge on top)
+  floor_1_tileset.png 128x128: 4x4 "dual-grid" tiles of 32x32 (brick floor, rusty ledge on top);
+                      floor_tileset.png is the grey-ledge alternative (FLOOR_SHEET below)
   wall_tileset.png    128x128: same layout (riveted iron wall)
 
 Dual grid: each 32x32 tile sits on a corner between four map cells and its four 16x16 quadrants
@@ -57,7 +58,8 @@ def load_sheet(name):
     return tiles
 
 
-floor = load_sheet('floor_tileset.png')
+FLOOR_SHEET = 'floor_1_tileset.png'   # alternative: 'floor_tileset.png' (grey ledges)
+floor = load_sheet(FLOOR_SHEET)
 wall = load_sheet('wall_tileset.png')
 QUADS = ((0, 0), (Q, 0), (0, Q), (Q, Q))   # TL, TR, BL, BR
 
@@ -123,7 +125,7 @@ def floor_top_variants(base):
     crack(broken, [(22, 20), (22, 21), (21, 22), (21, 23)])
 
     rubble = mirror.copy()
-    for x0, w, h in ((3, 3, 2), (12, 2, 1), (24, 4, 3), (29, 2, 1)):
+    for x0, w, h in ((2, 3, 2), (18, 2, 1), (24, 4, 3), (29, 2, 1)):   # on the ledge, not over its notch
         put(rubble, [(x, y) for x in range(x0, x0 + w) for y in range(16 - h, 16)], ROCK, keep_empty=False)
         put(rubble, [(x0, 16 - h)], ROCK_HI, keep_empty=False)
         put(rubble, [(x0 + w - 1, 15)], DARK, keep_empty=False)

@@ -13,7 +13,8 @@ Port 1:1 prototypu Vertical Slice (TypeScript + Phaser 3) do Godot 4.3+ (rendere
 Skrypt z kroku 2 uruchom ponownie po zmianie mapy (`scripts/data/test_room.gd`), grafik bohatera lub klatek biegu.
 
 ## Kafle platform
-Teren Świata 1 pochodzi z dwóch arkuszy PixelLab w `assets/world_1_assets/`: `floor_tileset.png` (podłoga)
+Teren Świata 1 pochodzi z dwóch arkuszy PixelLab w `assets/world_1_assets/`: `floor_1_tileset.png` (podłoga;
+zamiennik `floor_tileset.png` — zmień `FLOOR_SHEET` w skrypcie)
 i `wall_tileset.png` (ściana) — „dual-grid”, 4×4 kafle 32×32. `python3 tools/make_world1_tiles.py` (w katalogu
 głównym repozytorium) składa z nich `world1_terrain.png` (atlas 81 kafli: każda ćwiartka podłoga albo ściana, plus 6 wariantów wierzchu podłogi i 7 wariantów cegieł)
 i `world1_cracked.png` (bariera 32×32), tu i w `public/assets/world_1_assets/`.

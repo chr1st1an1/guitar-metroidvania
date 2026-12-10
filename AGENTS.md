@@ -29,7 +29,7 @@ public/
     hero_run_annimation/  # klatki animacji biegu (dowolne nazwy, odtwarzane w kolejności naturalnej)
     bg_layer/             # tło paralaksy: bg_layer_1_sky.png, bg_layer_2_far.png, bg_layer_3_near.png
     world_1_assets/       # grafika terenu Świata 1: world1_terrain.png (atlas kafli 32x32, 9 w rzędzie), world1_cracked.png (32x32)
-tools/make_world1_tiles.py  # składa atlas terenu z arkuszy PixelLab godot/assets/world_1_assets/{floor,wall}_tileset.png
+tools/make_world1_tiles.py  # składa atlas terenu z arkuszy PixelLab godot/assets/world_1_assets/{floor_1,wall}_tileset.png
 vite.config.ts            # plugin `virtual:hero-assets`: lista PNG bohatera generowana w czasie budowania
 src/
   main.ts                 # konfiguracja Phaser.Game
@@ -72,7 +72,7 @@ src/
 godot/
   project.godot            # 640x360, stretch canvas_items + keep (+ integer), filtr Nearest, Input Map, Autoload RhythmManager
   assets/                  # kopia public/assets + assets/generated/ (proceduralne tekstury wyeksportowane z Phasera do PNG)
-                           # world_1_assets/: arkusze PixelLab floor_ i wall_tileset.png + atlas z tools/make_world1_tiles.py
+                           # world_1_assets/: arkusze PixelLab floor_1_ (lub floor_) i wall_tileset.png + atlas z tools/make_world1_tiles.py
   scenes/main.tscn         # scena startowa: ładuje vertical_slice.tscn albo buduje ją w pamięci (SliceBuilder)
   tools/build_vertical_slice.gd  # @tool EditorScript (Ctrl+Shift+X): TileSet .tres + scenes/vertical_slice.tscn
   scripts/
@@ -117,8 +117,8 @@ godot/
    obok siebie (pętla w X), **nie `TileSprite`** — w Phaser 3.90 TileSprite z teksturą NPOT (np. 344×192) jest
    przeskalowywany z wygładzaniem do POT i rozmywa pixel art. Brakujący plik → tekstura zastępcza z `loaderror`.
    Trzeci wyjątek: teren Świata 1 (`public/assets/world_1_assets/`, ścieżki w `WORLD_TILES` w `config.ts`).
-   Źródło to dwa arkusze PixelLab „dual-grid” 4×4 kafli 32×32: `floor_tileset.png` (podłoga) i `wall_tileset.png`
-   (ściana) w `godot/assets/world_1_assets/`. `python3 tools/make_world1_tiles.py` rozpoznaje maskę rogów każdego
+   Źródło to dwa arkusze PixelLab „dual-grid” 4×4 kafli 32×32: `floor_1_tileset.png` (podłoga; `FLOOR_SHEET` w skrypcie,
+   alternatywa `floor_tileset.png`) i `wall_tileset.png` (ściana) w `godot/assets/world_1_assets/`. `python3 tools/make_world1_tiles.py` rozpoznaje maskę rogów każdego
    kafla po przezroczystości i składa `world1_terrain.png` — atlas 81 kafli, indeks = s(TL) + 3·s(TR) + 9·s(BL) + 27·s(BR),
    s = 0 pusto / 1 podłoga / 2 ściana, plus 6 wariantów wierzchu podłogi (81–86) i 7 wariantów cegieł (87–93),
    wybieranych stałym hashem pozycji — oraz `world1_cracked.png` (32×32). Po zmianie arkuszy uruchom go ponownie.
