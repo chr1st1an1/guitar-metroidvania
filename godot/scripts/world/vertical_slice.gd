@@ -1,6 +1,6 @@
 class_name VerticalSlice
 extends Node2D
-## World 1 vertical slice — port of src/scenes/TestRoomScene.ts (+ the title screen of BootScene.ts).
+## World 1 room logic — grown from the Phaser TestRoomScene.ts (+ the title screen of BootScene.ts).
 ## One room of the world (World1.ROOMS, built by SliceBuilder): dummies, a Distortion pedal, cracked
 ## barriers, Metronome Knights and Snare
 ## Crawlers that move on the drums, checkpoints and an exit gate.

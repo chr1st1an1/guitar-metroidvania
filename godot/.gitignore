@@ -1,3 +1,6 @@
 .godot/
 *.translation
 export_presets.cfg
+scenes/rooms/
+scenes/vertical_slice.tscn
+tiles/

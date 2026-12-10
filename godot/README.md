@@ -5,13 +5,11 @@ Port 1:1 prototypu Vertical Slice (TypeScript + Phaser 3) do Godot 4.3+ (rendere
 ## Uruchomienie
 1. Otwórz `godot/project.godot` w Godot 4.3 lub nowszym (pierwsze otwarcie importuje PNG).
 2. Otwórz `res://tools/build_vertical_slice.gd` w edytorze skryptów i uruchom go: **File → Run** (`Ctrl+Shift+X`).
-   Powstaną `res://tiles/vertical_slice_tileset.tres` (kafle 16×16 z kolizjami) i
-   `res://scenes/vertical_slice.tscn` (kompletny pokój).
-3. Uruchom projekt (`F5`). Scena startowa `scenes/main.tscn` ładuje `vertical_slice.tscn`; jeśli jej jeszcze nie ma,
-   buduje ten sam pokój w pamięci, więc gra startuje także bez kroku 2.
-
-Skrypt z kroku 2 uruchom ponownie po zmianie mapy (`scripts/data/test_room.gd`), grafik bohatera lub klatek animacji
-(`assets/hero_running/east/`, `assets/hero_idle_annimation/`).
+   Powstaną `res://tiles/vertical_slice_tileset.tres` (kafle 16×16 z kolizjami) i podgląd każdego pokoju
+   w `res://scenes/rooms/<id>.tscn` (tylko do oglądania w edytorze).
+3. Uruchom projekt (`F5`). Scena startowa `scenes/main.tscn` buduje bieżący pokój w pamięci z jego mapy
+   (`scripts/data/rooms/*.gd`), więc gra startuje także bez kroku 2. Gra zaczyna się w Bramie Kuźni;
+   F3 przenosi do następnego pokoju (test), R zaczyna od nowa.
 
 ## Kafle platform
 Teren Świata 1 pochodzi z dwóch arkuszy PixelLab w `assets/world_1_assets/`: `floor_1_tileset.png` (podłoga;

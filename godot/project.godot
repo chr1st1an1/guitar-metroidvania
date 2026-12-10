@@ -1,5 +1,5 @@
 ; Riff Abyss — Godot 4 port of the Phaser 3 vertical slice.
-; Main scene: scenes/main.tscn (loads scenes/vertical_slice.tscn, or builds it in memory).
+; Main scene: scenes/main.tscn (builds the current room of GameState in memory).
 ; Generate the scene + TileSet in the editor: open res://tools/build_vertical_slice.gd
 ; and run it with File > Run (Ctrl+Shift+X).
 
