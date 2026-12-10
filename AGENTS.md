@@ -97,7 +97,8 @@ godot/
   w pętli (`HERO_ART.run_fps` / `idle_fps`), skok `assets/hero_jumping_annimation/east/` — klatka zależy od prędkości
   pionowej (odbicie → szczyt → opadanie), atak `assets/hero_attack_animation/east/` — raz na cios, `attack_fps`,
   poza ataku trwa co najmniej tyle co animacja. Poza `hero_jammed.png` — gdy gitara jest zacięta, a bohater stoi.
-  Czytelność na ciemnym tle: shader `shaders/hero.gdshader` (obrys 1 px + rozjaśnienie, `HERO_ART.outline_color` / `brightness`). Wszystko w skali 0,5, kotwica na linii stóp; gracz wczytuje grafiki
+  Czytelność na ciemnym tle: shader `shaders/hero.gdshader` (obrys 1 px + rozjaśnienie, `HERO_ART.outline_color` / `brightness`);
+  ciemniejsze animacje (bieg, skok) są przy starcie rozjaśniane do średniej jasności spoczynku (`match_brightness`, `max_lift`). Wszystko w skali 0,5, kotwica na linii stóp; gracz wczytuje grafiki
   z folderów przy starcie (`Player._reload_art`), więc nowe pliki działają bez przebudowy sceny.
 - Kamera ma zoom 2, więc jednostki świata = jednostki Phasera; HUD i tło są w `CanvasLayer` ze skalą 2 (współrzędne 320×180).
 - Czas rytmu tylko z `RhythmManager.now()` (pozycja pętli perkusji na `AudioServer`), nigdy z `delta`.

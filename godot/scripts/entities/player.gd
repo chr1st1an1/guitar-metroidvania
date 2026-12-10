@@ -56,6 +56,8 @@ var _run_foot := 0
 var _idle_foot := 0
 var _jump_foot := 0
 var _attack_foot := 0
+## Brightness lift per art source (chain names of _resolve), from _match_brightness().
+var _lift := {}
 ## "run" / "idle" loop by time, "jump" follows velocity.y, "attack" follows the attack timer.
 var _anim_mode := ""
 ## Length of the current attack pose (the attack timer counts down from it).
@@ -80,6 +82,7 @@ func _ready() -> void:
 		_jump_foot = maxi(_jump_foot, _foot_line(f))
 	for f in attack_frames:
 		_attack_foot = maxi(_attack_foot, _foot_line(f))
+	_match_brightness()
 	floor_snap_length = 2.0
 	_apply_look(_resolve("idle", "idle0"))
 
@@ -255,7 +258,7 @@ func _snap_sprite() -> void:
 
 ## Picks the art for a pose: {tex, anim, scale, body, foot, frame}.
 func _resolve(pose: String, fallback_frame: String) -> Dictionary:
-	var png := {"scale": Cfg.HERO_ART.scale, "body": Cfg.HERO_ART.body, "anim": "", "frame": -1}
+	var png := {"scale": Cfg.HERO_ART.scale, "body": Cfg.HERO_ART.body, "anim": "", "frame": -1, "lift": 1.0}
 	var chain: Array = {
 		"idle": ["idle_anim", "idle"],
 		"run": ["anim", "run", "idle"],
@@ -279,6 +282,7 @@ func _resolve(pose: String, fallback_frame: String) -> Dictionary:
 			"anim", "first_run_frame":
 				if not run_frames.is_empty():
 					var look := png.duplicate()
+					look.lift = _lift.get(c, 1.0)
 					look.tex = run_frames[0]
 					look.foot = _run_foot
 					look.anim = "run" if c == "anim" else ""
@@ -286,6 +290,7 @@ func _resolve(pose: String, fallback_frame: String) -> Dictionary:
 			"idle_anim":
 				if not idle_frames.is_empty():
 					var look := png.duplicate()
+					look.lift = _lift.get(c, 1.0)
 					look.tex = idle_frames[0]
 					look.foot = _idle_foot
 					look.anim = "idle"
@@ -293,6 +298,7 @@ func _resolve(pose: String, fallback_frame: String) -> Dictionary:
 			"jump_anim":
 				if not jump_frames.is_empty():
 					var look := png.duplicate()
+					look.lift = _lift.get(c, 1.0)
 					look.tex = jump_frames[0]
 					look.foot = _jump_foot
 					look.anim = "jump"
@@ -300,6 +306,7 @@ func _resolve(pose: String, fallback_frame: String) -> Dictionary:
 			"attack_anim":
 				if not attack_frames.is_empty():
 					var look := png.duplicate()
+					look.lift = _lift.get(c, 1.0)
 					look.tex = attack_frames[0]
 					look.foot = _attack_foot
 					look.anim = "attack"
@@ -307,6 +314,7 @@ func _resolve(pose: String, fallback_frame: String) -> Dictionary:
 		if tex:
 			var look := png.duplicate()
 			look.tex = tex
+			look.lift = _lift.get(c, 1.0)
 			look.foot = _foot_line(tex)
 			return look
 	return {"tex": fallback_sheet, "scale": 1.0, "body": Cfg.HERO_ART.fallback_body, "anim": "",
@@ -326,6 +334,7 @@ func _apply_look(look: Dictionary) -> void:
 	sprite.frame = look.frame if sheet else 0
 	sprite.centered = true
 	sprite.scale = Vector2(look.scale, look.scale)
+	(sprite.material as ShaderMaterial).set_shader_parameter("brightness", Cfg.HERO_ART.brightness * look.get("lift", 1.0))
 	var frame_h: float = look.tex.get_height()
 	sprite.offset = Vector2(0, frame_h / 2.0 - look.foot)
 	match look.anim:
@@ -371,6 +380,48 @@ func _animate(dt: float) -> void:
 	if f != _anim_frame:
 		_anim_frame = f
 		sprite.texture = _anim_frames[f]
+
+
+## Measures the mean brightness of each art source and lifts the darker ones (run, jump...) to
+## the idle art's level, so the hero does not get darker when it starts to move.
+func _match_brightness() -> void:
+	_lift = {}
+	if not Cfg.HERO_ART.match_brightness:
+		return
+	var sources := {
+		"idle_anim": idle_frames, "idle": [pose_idle], "anim": run_frames, "first_run_frame": run_frames,
+		"run": [pose_run], "jump_anim": jump_frames, "jump": [pose_jump], "attack_anim": attack_frames,
+		"attack": [pose_attack], "jammed": [pose_jammed],
+	}
+	var target := _luma(idle_frames) if not idle_frames.is_empty() else _luma([pose_idle])
+	if target <= 0.0:
+		return
+	for key in sources:
+		var l := _luma(sources[key])
+		if l > 0.0:
+			_lift[key] = clampf(target / l, 1.0, Cfg.HERO_ART.max_lift)
+
+
+## Mean luma of the opaque pixels of some textures (every 2nd pixel is enough).
+func _luma(textures: Array) -> float:
+	var total := 0.0
+	var n := 0
+	for t in textures:
+		var tex := t as Texture2D
+		if tex == null:
+			continue
+		var img := tex.get_image()
+		if img == null:
+			continue
+		if img.is_compressed():
+			img.decompress()
+		for y in range(0, img.get_height(), 2):
+			for x in range(0, img.get_width(), 2):
+				var c := img.get_pixel(x, y)
+				if c.a > 0.5:
+					total += 0.299 * c.r + 0.587 * c.g + 0.114 * c.b
+					n += 1
+	return total / n if n > 0 else 0.0
 
 
 ## Row just below the feet (last row with alpha > 16), measured once per texture.
