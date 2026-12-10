@@ -27,12 +27,12 @@ export const TILE = 16;
  * Seamless horizontal looping = Parallax2D.repeat_size.x = texture width * scale.
  */
 /**
- * World 1 platform tiles (built from the PixelLab sheet by tools/make_world1_tiles.py).
- * Loaded under the same keys as the procedural textures, which stay as the fallback.
- * tiles: 64x16 = stone, top, stoneAlt, ceiling (see TILES in gfx/Textures.ts); cracked: 16x16.
+ * World 1 terrain art (built from the PixelLab floor + wall sheets by tools/make_world1_tiles.py).
+ * terrain: 288x352 atlas of 32x32 dual-grid tiles (see data/terrain.ts), drawn at scale 0.5;
+ * cracked: 32x32 barrier block, drawn at scale 0.5. Missing files -> procedural 16x16 tiles.
  */
 export const WORLD_TILES = {
-  tiles: 'assets/world_1_assets/world1_tiles.png',
+  terrain: 'assets/world_1_assets/world1_terrain.png',
   cracked: 'assets/world_1_assets/world1_cracked.png',
 } as const;
 

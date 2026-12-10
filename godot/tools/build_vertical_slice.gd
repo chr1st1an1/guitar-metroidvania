@@ -3,8 +3,9 @@ extends EditorScript
 ## Builds the vertical slice: open this file in the Script editor and press Ctrl+Shift+X
 ## (File > Run).
 ##
-##  1. res://tiles/vertical_slice_tileset.tres — TileSet of 16x16 tiles (tiles.png: stone, top,
-##     stoneAlt, ceiling; cracked.png: barrier), each with a full-square collision polygon.
+##  1. res://tiles/vertical_slice_tileset.tres — collision TileSet of 16x16 tiles (tiles.png: stone,
+##     top, stoneAlt, ceiling; cracked.png: barrier), each with a full-square collision polygon. The
+##     World 1 art (world1_terrain.png, 32x32 dual-grid tiles) is a separate layer in the scene.
 ##  2. res://scenes/vertical_slice.tscn — the complete room from scripts/data/test_room.gd: 3 parallax
 ##     layers (344x192 art at 2x), tile layout, cracked barrier, decor, dummies, Distortion pedal,
 ##     checkpoints, exit gate, Metronome Knights, Snare Crawlers, the player (64x64 PNG poses + run

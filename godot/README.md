@@ -10,13 +10,21 @@ Port 1:1 prototypu Vertical Slice (TypeScript + Phaser 3) do Godot 4.3+ (rendere
 3. Uruchom projekt (`F5`). Scena startowa `scenes/main.tscn` ładuje `vertical_slice.tscn`; jeśli jej jeszcze nie ma,
    buduje ten sam pokój w pamięci, więc gra startuje także bez kroku 2.
 
-Skrypt z kroku 2 uruchom ponownie po zmianie mapy (`scripts/data/test_room.gd`), grafik bohatera lub klatek biegu.
+Skrypt z kroku 2 uruchom ponownie po zmianie mapy (`scripts/data/test_room.gd`), grafik bohatera lub klatek animacji
+(`assets/hero_running/east/`, `assets/hero_idle_annimation/`).
 
 ## Kafle platform
-Kafle Świata 1 pochodzą z arkusza PixelLab `assets/world_1_assets/floor_tileset.png`. Skrypt
-`python3 tools/make_world1_tiles.py` (w katalogu głównym repozytorium) wycina z niego ścianę z cegieł, krawędź platformy,
-sufit i popękaną barierę i zapisuje `world1_tiles.png` + `world1_cracked.png` (tu i w `public/assets/world_1_assets/`).
-Po zmianie kafli uruchom ponownie `tools/build_vertical_slice.gd` (Ctrl+Shift+X), żeby odświeżyć TileSet.
+Teren Świata 1 pochodzi z dwóch arkuszy PixelLab w `assets/world_1_assets/`: `floor_1_tileset.png` (podłoga;
+zamiennik `floor_tileset.png` — zmień `FLOOR_SHEET` w skrypcie)
+i `wall_tileset.png` (ściana) — „dual-grid”, 4×4 kafle 32×32. `python3 tools/make_world1_tiles.py` (w katalogu
+głównym repozytorium) składa z nich `world1_terrain.png` (atlas 81 kafli: każda ćwiartka podłoga albo ściana, plus 6 wariantów wierzchu podłogi i 7 wariantów cegieł)
+i `world1_cracked.png` (bariera 32×32), tu i w `public/assets/world_1_assets/`.
+
+W scenie: warstwa `World/Terrain` rysuje grafikę (kafle 32×32 w skali 0,5, przesunięte o pół komórki), a kolizje
+zostają w `World/Tiles` i `World/Cracked` na siatce 16×16 — przezroczyste (`modulate` alfa 0), gdy grafika istnieje.
+Bloki bariery to sprite'y w `World/BarrierArt`. Która komórka jest podłogą, a która ścianą, decyduje
+`SliceBuilder.terrain_class()` — ta sama reguła co `terrainClass()` w `src/data/terrain.ts`.
+Po zmianie kafli uruchom ponownie `tools/build_vertical_slice.gd` (Ctrl+Shift+X).
 
 ## Co odpowiada czemu
 | Prototyp (Phaser) | Godot |

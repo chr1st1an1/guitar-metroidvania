@@ -69,6 +69,8 @@ const HERO_ART := {
 	"scale": 0.5,
 	"body": Vector2(12, 30),
 	"run_fps": 13.0,
+	## Idle (breathing) animation from assets/hero_idle_annimation/.
+	"idle_fps": 6.0,
 	## Hitbox for the procedural fallback sprite (16x24 frames, drawn at scale 1).
 	"fallback_body": Vector2(8, 21),
 }

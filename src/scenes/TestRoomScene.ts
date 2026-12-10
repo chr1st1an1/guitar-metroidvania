@@ -10,7 +10,7 @@ import { TEST_ROOM, TEST_ROOM_SIGNS } from '../data/testRoom';
 import { Crawler } from '../entities/Crawler';
 import { Knight } from '../entities/Knight';
 import { Player } from '../entities/Player';
-import { TILES } from '../gfx/Textures';
+import { fallbackTile, terrainTile } from '../data/terrain';
 import { pixelText } from '../gfx/PixelFont';
 import { ParallaxBackground } from '../gfx/Parallax';
 import { Hud } from './ui/Hud';
@@ -162,22 +162,37 @@ export class TestRoomScene extends Phaser.Scene {
   }
 
   private buildTilemap(): void {
-    const data = TEST_ROOM.map((row, r) =>
-      [...row].map((ch, c) => {
-        if (ch !== '#') return -1;
-        if (r > 0 && !this.isSolid(r - 1, c)) return TILES.top;
-        if (r < TEST_ROOM.length - 1 && !this.isSolid(r + 1, c) && TEST_ROOM[r + 1][c] !== 'C') return TILES.ceiling;
-        return (c * 7 + r * 13) % 11 === 0 ? TILES.stoneAlt : TILES.stone;
-      }),
-    );
+    // Collision layer on the 16x16 cell grid (procedural tiles, visible only as the fallback).
+    const data = TEST_ROOM.map((row, r) => [...row].map((ch, c) => (ch === '#' ? fallbackTile(TEST_ROOM, r, c) : -1)));
     const map = this.make.tilemap({ data, tileWidth: TILE, tileHeight: TILE });
     const tiles = map.addTilesetImage('tiles', 'tiles', TILE, TILE, 0, 0);
     if (!tiles) throw new Error('tileset missing');
     const layer = map.createLayer(0, tiles, 0, 0);
     if (!layer) throw new Error('layer missing');
     layer.setDepth(10);
-    layer.setCollision([TILES.stone, TILES.top, TILES.stoneAlt, TILES.ceiling]);
+    layer.setCollisionByExclusion([-1]);
     this.layer = layer;
+    if (this.textures.exists('terrain')) {
+      layer.setVisible(false);
+      this.buildTerrainArt();
+    }
+  }
+
+  /** World 1 art: 32x32 dual-grid tiles at scale 0.5 on the cell corners (see data/terrain.ts). */
+  private buildTerrainArt(): void {
+    const art = TILE * 2;
+    const data: number[][] = [];
+    for (let vr = 0; vr <= TEST_ROOM.length; vr++) {
+      const row: number[] = [];
+      for (let vc = 0; vc <= TEST_ROOM[0].length; vc++) row.push(terrainTile(TEST_ROOM, vr, vc) || -1);
+      data.push(row);
+    }
+    const map = this.make.tilemap({ data, tileWidth: art, tileHeight: art });
+    const tiles = map.addTilesetImage('terrain', 'terrain', art, art, 0, 0);
+    if (!tiles) throw new Error('terrain tileset missing');
+    const layer = map.createLayer(0, tiles, -TILE / 2, -TILE / 2);
+    if (!layer) throw new Error('terrain layer missing');
+    layer.setScale(TILE / art).setDepth(10);
   }
 
   private buildObjects(): void {
@@ -193,9 +208,11 @@ export class TestRoomScene extends Phaser.Scene {
           case 'S':
             spawn = { x: x + TILE / 2, y: y + TILE };
             break;
-          case 'C':
-            this.cracked.create(x + TILE / 2, y + TILE / 2, 'cracked').setDepth(12);
+          case 'C': {
+            const block = this.cracked.create(x + TILE / 2, y + TILE / 2, 'cracked') as Phaser.Physics.Arcade.Image;
+            block.setScale(TILE / block.width).setDepth(12).refreshBody(); // 32x32 World 1 art or 16x16 fallback
             break;
+          }
           case 'D': {
             const d = this.dummies.create(x + TILE / 2, y + TILE, 'dummy') as Phaser.Physics.Arcade.Sprite;
             d.setOrigin(0.5, 1).refreshBody();

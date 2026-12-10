@@ -176,8 +176,6 @@ function mirrorLegs(map: PixelMap): PixelMap {
 
 // ------------------------------------------------------------------ tiles
 
-/** Tileset indices used by the tilemap. */
-export const TILES = { stone: 0, top: 1, stoneAlt: 2, ceiling: 3 } as const;
 
 function brick(ctx: CanvasRenderingContext2D, ox: number, seed: number, alt: boolean): void {
   const r = rng(seed);
@@ -219,8 +217,8 @@ export function preloadWorldTiles(scene: Phaser.Scene): void {
 }
 
 function tileset(scene: Phaser.Scene): void {
-  // PNG tiles from preloadWorldTiles() win; the procedural ones are only drawn when they are missing.
-  if (!scene.textures.exists('tiles')) canvasTexture(scene, 'tiles', TILE * 4, TILE, (ctx) => {
+  // Collision / fallback tiles: always procedural (the World 1 art is the separate 'terrain' texture).
+  canvasTexture(scene, 'tiles', TILE * 4, TILE, (ctx) => {
     brick(ctx, 0, 7, false);
     // top: brick + steel plate surface with rivets
     brick(ctx, TILE, 11, false);

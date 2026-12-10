@@ -1,5 +1,9 @@
 # AGENTS.md — instrukcje techniczne dla agentów
 
+> **Od teraz gra rozwijana jest wyłącznie w Godot 4 (`godot/`).** Prototyp w Phaserze (`src/`, `public/`) jest
+> zamrożony jako wzorzec i demo w przeglądarce — nie przenoś do niego zmian ani nie utrzymuj zgodności 1:1.
+> Nowe grafiki trafiają do `godot/assets/` (pliki wrzucone do `public/assets/` kopiuj do Godota).
+
 ## Stack
 - **TypeScript** (strict) + **Vite** + **Phaser 3**.
 - Konfiguracja Phasera: `pixelArt: true` (ostre piksele 16-bit), widoczny obszar świata 320×180 jednostek
@@ -28,8 +32,8 @@ public/
   assets/                 # grafiki PNG (serwowane jako /assets/...): hero_idle, hero_run, hero_jump (opc.), hero_attack
     hero_run_annimation/  # klatki animacji biegu (dowolne nazwy, odtwarzane w kolejności naturalnej)
     bg_layer/             # tło paralaksy: bg_layer_1_sky.png, bg_layer_2_far.png, bg_layer_3_near.png
-    world_1_assets/       # kafle platform Świata 1: world1_tiles.png (64x16), world1_cracked.png (16x16)
-tools/make_world1_tiles.py  # składa kafle z arkusza PixelLab godot/assets/world_1_assets/floor_tileset.png
+    world_1_assets/       # grafika terenu Świata 1: world1_terrain.png (atlas kafli 32x32, 9 w rzędzie), world1_cracked.png (32x32)
+tools/make_world1_tiles.py  # składa atlas terenu z arkuszy PixelLab godot/assets/world_1_assets/{floor_1,wall}_tileset.png
 vite.config.ts            # plugin `virtual:hero-assets`: lista PNG bohatera generowana w czasie budowania
 src/
   main.ts                 # konfiguracja Phaser.Game
@@ -47,6 +51,7 @@ src/
     GuitarSynth.ts        # Web Audio API: perkusja + syntetyczna gitara (Karplus-Strong + WaveShaper)
   data/
     testRoom.ts           # mapy pokojów jako tablice znaków (czyste dane, legenda w pliku)
+    terrain.ts            # reguły terenu: podłoga/ściana, indeks kafla dual-grid, kafle zastępcze
   entities/
     Player.ts             # bohater: fizyka platformówki (coyote time, jump buffer, zmienny skok, odrzut po trafieniu)
     Knight.ts             # widok Phasera dla MetronomeKnight (sprite, tarcza, wahadło, strefa ciosu)
@@ -71,7 +76,7 @@ src/
 godot/
   project.godot            # 640x360, stretch canvas_items + keep (+ integer), filtr Nearest, Input Map, Autoload RhythmManager
   assets/                  # kopia public/assets + assets/generated/ (proceduralne tekstury wyeksportowane z Phasera do PNG)
-                           # world_1_assets/: arkusz PixelLab floor_tileset.png + kafle z tools/make_world1_tiles.py
+                           # world_1_assets/: arkusze PixelLab floor_1_ (lub floor_) i wall_tileset.png + atlas z tools/make_world1_tiles.py
   scenes/main.tscn         # scena startowa: ładuje vertical_slice.tscn albo buduje ją w pamięci (SliceBuilder)
   tools/build_vertical_slice.gd  # @tool EditorScript (Ctrl+Shift+X): TileSet .tres + scenes/vertical_slice.tscn
   scripts/
@@ -85,8 +90,11 @@ godot/
     data/test_room.gd      # mapa i napisy (kopia src/data/testRoom.ts)
   shaders/tint_fill.gdshader  # odpowiednik setTintFill()
 ```
-- Zmiana tuningu, mapy lub zachowania w prototypie = ta sama zmiana w `godot/` (stałe w `scripts/config.gd`, mapa w
-  `scripts/data/test_room.gd`), a potem ponowne uruchomienie `tools/build_vertical_slice.gd` w edytorze.
+- Zmiany robimy tylko tutaj (stałe w `scripts/config.gd`, mapa w `scripts/data/test_room.gd`), a potem ponownie
+  uruchamiamy `tools/build_vertical_slice.gd` w edytorze.
+- Bohater w Godocie: pozy `assets/hero_idle.png`, `hero_run.png`, `hero_attack.png` (64×64), animacja biegu
+  `assets/hero_running/east/` i animacja spoczynku `assets/hero_idle_annimation/` (klatki 96×96, kolejność naturalna,
+  tempo `HERO_ART.run_fps` / `idle_fps`); wszystko w skali 0,5, kotwica na linii stóp.
 - Kamera ma zoom 2, więc jednostki świata = jednostki Phasera; HUD i tło są w `CanvasLayer` ze skalą 2 (współrzędne 320×180).
 - Czas rytmu tylko z `RhythmManager.now()` (pozycja pętli perkusji na `AudioServer`), nigdy z `delta`.
 - Klasy nie mogą nazywać się jak klasy wbudowane Godota (stąd `ParallaxBackdrop`, nie `ParallaxBackground`).
@@ -115,11 +123,18 @@ godot/
    od góry); przesunięcie w pikselach grafiki `scrollX * scrollFactor / scale`. Warstwa to kilka kopii `Image`
    obok siebie (pętla w X), **nie `TileSprite`** — w Phaser 3.90 TileSprite z teksturą NPOT (np. 344×192) jest
    przeskalowywany z wygładzaniem do POT i rozmywa pixel art. Brakujący plik → tekstura zastępcza z `loaderror`.
-   Trzeci wyjątek: kafle platform Świata 1 (`public/assets/world_1_assets/`, ścieżki w `WORLD_TILES` w `config.ts`),
-   ładowane pod kluczami `tiles` i `cracked`, układ jak `TILES` w `Textures.ts` (stone, top, stoneAlt, ceiling).
-   Robi je `python3 tools/make_world1_tiles.py` z arkusza PixelLab (komórki arkusza są przesunięte o 1 px i mają
-   przezroczysty brzeg, więc skrypt dopełnia brzegi) — po zmianie arkusza uruchom go ponownie. Proceduralne kafle
-   zostają jako fallback.
+   Trzeci wyjątek: teren Świata 1 (`public/assets/world_1_assets/`, ścieżki w `WORLD_TILES` w `config.ts`).
+   Źródło to dwa arkusze PixelLab „dual-grid” 4×4 kafli 32×32: `floor_1_tileset.png` (podłoga; `FLOOR_SHEET` w skrypcie,
+   alternatywa `floor_tileset.png`) i `wall_tileset.png` (ściana) w `godot/assets/world_1_assets/`. `python3 tools/make_world1_tiles.py` rozpoznaje maskę rogów każdego
+   kafla po przezroczystości i składa `world1_terrain.png` — atlas 81 kafli, indeks = s(TL) + 3·s(TR) + 9·s(BL) + 27·s(BR),
+   s = 0 pusto / 1 podłoga / 2 ściana, plus 6 wariantów wierzchu podłogi (81–86) i 7 wariantów cegieł (87–93),
+   wybieranych stałym hashem pozycji — oraz `world1_cracked.png` (32×32). Po zmianie arkuszy uruchom go ponownie.
+   Grafika jest tylko warstwą wizualną: kafle 32×32 w skali 0,5 na rogach komórek (przesunięcie o pół kafla).
+   **Kolizje zostają na siatce 16×16** (proceduralne kafle `tiles`, ukryte, gdy grafika jest dostępna — wtedy są
+   też fallbackiem). Klasa komórki: masa ściany, gdy ciągła kolumna `#` jest wyższa niż ciągły wiersz, inaczej podłoga;
+   w masie ściany tylko środkowa kolumna jest ścianą, reszta to wypełnienie podłogą; kolumna ściany biegnie dalej
+   w górę i w dół przez stykające się komórki `#` (podłogę, sufit) aż do krawędzi mapy
+   (`src/data/terrain.ts`; ta sama reguła w `godot/scripts/world/slice_builder.gd` — zmieniaj obie razem).
    Każdy nowy plik graficzny ładuj w `preload()`, z filtrem NEAREST i z fallbackiem. Innych plików graficznych
    nie dodawaj, dopóki nie zostanie to uzgodnione.
 5. **Wrogowie w rytmie:** logikę wroga trzymaj w `src/core/` jako klasę bez Phasera, wywoływaną zdarzeniami

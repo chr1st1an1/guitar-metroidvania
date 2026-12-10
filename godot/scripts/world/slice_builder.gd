@@ -9,14 +9,29 @@ extends RefCounted
 ## non-tool scripts cannot be instantiated with .new().
 
 const TILE := Cfg.TILE
+## Procedural 16x16 tiles (collision layer; visible only when the World 1 art is missing).
 const TILES := {"stone": 0, "top": 1, "stoneAlt": 2, "ceiling": 3}
+## Terrain classes of a map cell — same as TERRAIN in src/data/terrain.ts.
+const EMPTY := 0
+const FLOOR := 1
+const WALL := 2
+## World 1 dual-grid art: atlas of 32x32 tiles, 9 per row, drawn at scale 0.5 (tools/make_world1_tiles.py).
+const TERRAIN_ART := 32
+const TERRAIN_ATLAS_COLUMNS := 9
+## Variants of the walkable floor surface (atlas 81..86) and of the brick fill (87..93), as in
+## src/data/terrain.ts.
+const FLOOR_TOP := 9 + 27
+const FLOOR_TOP_VARIANTS := 6
+const FLOOR_FILL := 1 + 3 + 9 + 27
+const FLOOR_FILL_VARIANTS := 7
 const SOURCE_STONE := 0
 const SOURCE_CRACKED := 1
 const GEN := "res://assets/generated/"
-## Platform tiles built from the PixelLab sheet (64x16: stone, top, stoneAlt, ceiling + 16x16 cracked).
+## World 1 terrain art: world1_terrain.png (288x352 dual-grid atlas), world1_cracked.png (32x32).
 const WORLD_TILES := "res://assets/world_1_assets/"
 const HERO_DIR := "res://assets/"
-const RUN_DIR := "res://assets/hero_run_annimation/"
+const RUN_DIR := "res://assets/hero_running/east/"
+const IDLE_DIR := "res://assets/hero_idle_annimation/"
 
 const S_SLICE := "res://scripts/world/vertical_slice.gd"
 const S_PARALLAX := "res://scripts/world/parallax_backdrop.gd"
@@ -31,25 +46,123 @@ const S_GLOW := "res://scripts/ui/glow.gd"
 
 # ------------------------------------------------------------------ tileset
 
-## 16x16 TileSet: source 0 = stone (tiles.png: stone, top, stoneAlt, ceiling), source 1 = cracked
-## barrier (cracked.png). Every tile has a full-square collision polygon on physics layer 0.
+## 16x16 collision TileSet: source 0 = stone (tiles.png: stone, top, stoneAlt, ceiling), source 1 =
+## cracked barrier (cracked.png). Every tile has a full-square collision polygon on physics layer 0.
+## These procedural tiles are hidden when the World 1 art (terrain_tileset) is available.
 static func build_tileset() -> TileSet:
 	var ts := TileSet.new()
 	ts.tile_size = Vector2i(TILE, TILE)
 	ts.add_physics_layer()
 	ts.set_physics_layer_collision_layer(0, 1)
 	ts.set_physics_layer_collision_mask(0, 0)
-	_add_atlas(ts, SOURCE_STONE, _tile_texture(WORLD_TILES + "world1_tiles.png", "tiles.png"))
-	_add_atlas(ts, SOURCE_CRACKED, _tile_texture(WORLD_TILES + "world1_cracked.png", "cracked.png"))
+	_add_atlas(ts, SOURCE_STONE, load(GEN + "tiles.png"))
+	_add_atlas(ts, SOURCE_CRACKED, load(GEN + "cracked.png"))
 	return ts
 
 
-## World 1 tiles (tools/make_world1_tiles.py), or the procedural ones exported from Phaser if missing.
-static func _tile_texture(path: String, fallback: String) -> Texture2D:
-	if ResourceLoader.exists(path):
-		return load(path)
-	push_warning("[tiles] Missing %s — using %s." % [path, fallback])
-	return load(GEN + fallback)
+## 32x32 art-only TileSet (no collision) from world1_terrain.png, or null if the file is missing.
+static func terrain_tileset() -> TileSet:
+	var path := WORLD_TILES + "world1_terrain.png"
+	if not ResourceLoader.exists(path):
+		push_warning("[tiles] Missing %s — showing the procedural tiles." % path)
+		return null
+	var tex: Texture2D = load(path)
+	var ts := TileSet.new()
+	ts.tile_size = Vector2i(TERRAIN_ART, TERRAIN_ART)
+	var src := TileSetAtlasSource.new()
+	src.texture = tex
+	src.texture_region_size = Vector2i(TERRAIN_ART, TERRAIN_ART)
+	ts.add_source(src, 0)
+	for i in range(1, 81 + FLOOR_TOP_VARIANTS + FLOOR_FILL_VARIANTS):
+		src.create_tile(Vector2i(i % TERRAIN_ATLAS_COLUMNS, i / TERRAIN_ATLAS_COLUMNS))
+	return ts
+
+
+## Empty, floor or wall — same rule as terrainClass() in src/data/terrain.ts: a wall column
+## continues up and down through the solid cells it touches, to the edge of the map. Cells outside
+## the map repeat the nearest edge cell.
+static func terrain_class(room: Array, r: int, c: int) -> int:
+	var rr := clampi(r, 0, room.size() - 1)
+	var cc := clampi(c, 0, (room[rr] as String).length() - 1)
+	var own := _base_class(room, rr, cc)
+	if own != FLOOR:
+		return own
+	for dr in [-1, 1]:
+		var y: int = rr + dr
+		while _in_room(room, y, cc) and _room_at(room, y, cc) == "#":
+			if _base_class(room, y, cc) == WALL:
+				return WALL
+			y += dr
+	return FLOOR
+
+
+## Class of a solid cell on its own: wall when its solid run is taller than it is wide, but only
+## the middle column of such a mass (no identical columns side by side); otherwise floor.
+static func _base_class(room: Array, r: int, c: int) -> int:
+	var row: String = room[r]
+	if row[c] != "#":
+		return EMPTY
+	if _run(room, r, c, 1, 0) <= _run(room, r, c, 0, 1):
+		return FLOOR
+	var lo := c
+	var hi := c
+	while lo > 0 and row[lo - 1] == "#":
+		lo -= 1
+	while hi < row.length() - 1 and row[hi + 1] == "#":
+		hi += 1
+	return WALL if c == (lo + hi) / 2 else FLOOR
+
+
+## Atlas index of the dual-grid tile on the corner above-left of cell (vr, vc); 0 = nothing.
+static func terrain_tile(room: Array, vr: int, vc: int) -> int:
+	var i := terrain_class(room, vr - 1, vc - 1) + 3 * terrain_class(room, vr - 1, vc) \
+		+ 9 * terrain_class(room, vr, vc - 1) + 27 * terrain_class(room, vr, vc)
+	# Variants picked by a fixed hash of the position (same as src/data/terrain.ts).
+	if i == FLOOR_TOP:
+		var h := (vc * vc * 7 + vr * 5 + vc * 3) % 13
+		return 81 + h if h < FLOOR_TOP_VARIANTS else i
+	if i == FLOOR_FILL:
+		var h := (vc * vc * 7 + vr * vr * 11 + vc * vr * 3 + vr) % 17
+		return 81 + FLOOR_TOP_VARIANTS + h if h < FLOOR_FILL_VARIANTS else i
+	return i
+
+
+## Procedural tile of a solid cell — same as fallbackTile() in src/data/terrain.ts.
+static func fallback_tile(room: Array, r: int, c: int) -> int:
+	if r > 0 and _room_at(room, r - 1, c) != "#":
+		return TILES.top
+	if r < room.size() - 1 and _room_at(room, r + 1, c) != "#" and _room_at(room, r + 1, c) != "C":
+		return TILES.ceiling
+	return TILES.stoneAlt if (c * 7 + r * 13) % 11 == 0 else TILES.stone
+
+
+## Length of the run of solid '#' cells through (r, c) along one axis.
+static func _run(room: Array, r: int, c: int, dr: int, dc: int) -> int:
+	var n := 0
+	var rr := r
+	var cc := c
+	while _in_room(room, rr, cc) and _room_at(room, rr, cc) == "#":
+		n += 1
+		rr += dr
+		cc += dc
+	rr = r - dr
+	cc = c - dc
+	while _in_room(room, rr, cc) and _room_at(room, rr, cc) == "#":
+		n += 1
+		rr -= dr
+		cc -= dc
+	return n
+
+
+static func _in_room(room: Array, r: int, c: int) -> bool:
+	return r >= 0 and r < room.size() and c >= 0 and c < (room[r] as String).length()
+
+
+## Map character; outside the map counts as solid.
+static func _room_at(room: Array, r: int, c: int) -> String:
+	if not _in_room(room, r, c):
+		return "#"
+	return (room[r] as String)[c]
 
 
 static func _add_atlas(ts: TileSet, id: int, tex: Texture2D) -> void:
@@ -104,6 +217,11 @@ static func _is_solid(r: int, c: int) -> bool:
 	return r >= 0 and r < m.size() and c >= 0 and c < m[r].length() and m[r][c] == "#"
 
 
+## Node name of the barrier art sprite on a cracked cell (World/BarrierArt/<name>).
+static func barrier_block_name(cell: Vector2i) -> String:
+	return "Crack_%d_%d" % [cell.x, cell.y]
+
+
 ## Patrol range (world x of the outermost tile centres) along the floor an enemy stands on.
 static func patrol_range(r: int, c: int, max_tiles: int) -> Dictionary:
 	var m := TestRoom.MAP
@@ -120,9 +238,18 @@ static func patrol_range(r: int, c: int, max_tiles: int) -> Dictionary:
 
 ## Hero run-cycle frames: every PNG in the folder, in natural name order (replaces the Vite plugin).
 static func run_frames() -> Array[Texture2D]:
+	return frames_in(RUN_DIR)
+
+
+## Hero idle (breathing) frames, same rules as run_frames().
+static func idle_frames() -> Array[Texture2D]:
+	return frames_in(IDLE_DIR)
+
+
+static func frames_in(folder: String) -> Array[Texture2D]:
 	var out: Array[Texture2D] = []
 	var names: Array[String] = []
-	var dir := DirAccess.open(RUN_DIR)
+	var dir := DirAccess.open(folder)
 	if dir == null:
 		return out
 	for f in dir.get_files():
@@ -131,7 +258,7 @@ static func run_frames() -> Array[Texture2D]:
 			names.append(f)
 	names.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
 	for n in names:
-		var t: Texture2D = load(RUN_DIR + n)
+		var t: Texture2D = load(folder + n)
 		if t:
 			out.append(t)
 	return out
@@ -171,6 +298,29 @@ static func build(tileset: TileSet) -> Node2D:
 	var enemies: Node2D = _node(Node2D.new(), "Enemies", world)
 	var spawn := Vector2(64, 13 * TILE)
 
+	# World 1 art: dual-grid terrain (32x32 at scale 0.5, half a cell up-left) + barrier sprites.
+	# The 16x16 collision layers above stay, made transparent (alpha 0 keeps their collision).
+	var terrain_ts := terrain_tileset()
+	var crack_tex: Texture2D = null
+	if terrain_ts != null:
+		tiles.modulate = Color(1, 1, 1, 0)
+		cracked.modulate = Color(1, 1, 1, 0)
+		var terrain := TileMapLayer.new()
+		terrain.tile_set = terrain_ts
+		terrain.scale = Vector2.ONE * TILE / TERRAIN_ART
+		terrain.position = -Vector2.ONE * TILE / 2.0
+		terrain.z_index = 10
+		_node(terrain, "Terrain", world)
+		for vr in map.size() + 1:
+			for vc in (map[0] as String).length() + 1:
+				var i := terrain_tile(map, vr, vc)
+				if i > 0:
+					terrain.set_cell(Vector2i(vc, vr), 0, Vector2i(i % TERRAIN_ATLAS_COLUMNS, i / TERRAIN_ATLAS_COLUMNS))
+		if ResourceLoader.exists(WORLD_TILES + "world1_cracked.png"):
+			crack_tex = load(WORLD_TILES + "world1_cracked.png")
+		else:
+			cracked.modulate = Color.WHITE
+	var barrier_art: Node2D = _node(Node2D.new(), "BarrierArt", world)
 	for r in map.size():
 		var row: String = map[r]
 		for c in row.length():
@@ -179,16 +329,16 @@ static func build(tileset: TileSet) -> Node2D:
 			var y := float(r * TILE)
 			match ch:
 				"#":
-					var t: int
-					if r > 0 and not _is_solid(r - 1, c):
-						t = TILES.top
-					elif r < map.size() - 1 and not _is_solid(r + 1, c) and map[r + 1][c] != "C":
-						t = TILES.ceiling
-					else:
-						t = TILES.stoneAlt if (c * 7 + r * 13) % 11 == 0 else TILES.stone
-					tiles.set_cell(Vector2i(c, r), SOURCE_STONE, Vector2i(t, 0))
+					tiles.set_cell(Vector2i(c, r), SOURCE_STONE, Vector2i(fallback_tile(map, r, c), 0))
 				"C":
 					cracked.set_cell(Vector2i(c, r), SOURCE_CRACKED, Vector2i(0, 0))
+					if crack_tex != null:
+						var block := Sprite2D.new()
+						block.texture = crack_tex
+						block.scale = Vector2.ONE * TILE / crack_tex.get_width()
+						block.position = Vector2(x, y) + Vector2.ONE * TILE / 2.0
+						block.z_index = 12
+						_node(block, barrier_block_name(Vector2i(c, r)), barrier_art)
 				"S":
 					spawn = Vector2(x + TILE / 2.0, y + TILE)
 				"D":
@@ -264,6 +414,7 @@ static func build(tileset: TileSet) -> Node2D:
 	player.set("pose_jump", _pose("hero_jump.png"))
 	player.set("pose_attack", _pose("hero_attack.png"))
 	player.set("run_frames", run_frames())
+	player.set("idle_frames", idle_frames())
 	var hero := Sprite2D.new()
 	var idle: Texture2D = _pose("hero_idle.png")
 	hero.texture = idle if idle else load(GEN + "hero.png")
