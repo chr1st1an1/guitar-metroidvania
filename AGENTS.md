@@ -77,8 +77,8 @@ godot/
   project.godot            # 640x360, stretch canvas_items + keep (+ integer), filtr Nearest, Input Map, Autoload RhythmManager
   assets/                  # kopia public/assets + assets/generated/ (proceduralne tekstury wyeksportowane z Phasera do PNG)
                            # world_1_assets/: arkusze PixelLab floor_1_ (lub floor_) i wall_tileset.png + atlas z tools/make_world1_tiles.py
-  scenes/main.tscn         # scena startowa: ładuje vertical_slice.tscn albo buduje ją w pamięci (SliceBuilder)
-  tools/build_vertical_slice.gd  # @tool EditorScript (Ctrl+Shift+X): TileSet .tres + scenes/vertical_slice.tscn
+  scenes/main.tscn         # scena startowa: buduje bieżący pokój GameState w pamięci (SliceBuilder)
+  tools/build_vertical_slice.gd  # @tool EditorScript (Ctrl+Shift+X): TileSet .tres + podgląd pokojów scenes/rooms/<id>.tscn
   scripts/
     config.gd              # Cfg — kopia 1:1 src/config.ts (nazwy w snake_case)
     rhythm_manager.gd      # Autoload: zegar z AudioServer, judge, poll_beats, StepPoller (port RhythmEngine)
@@ -86,12 +86,12 @@ godot/
     audio/dsp.gd, guitar_synth.gd  # synteza offline (oscylatory, Karplus-Strong, biquady, waveshaper) -> AudioStreamWAV
     entities/              # player (CharacterBody2D), knight, crawler — tylko animują decyzje z core/
     ui/                    # pixel_text, glow, hud, rhythm_bar, key_debug
-    world/                 # vertical_slice (logika TestRoomScene), slice_builder (budowa drzewa), parallax_backdrop
-    data/test_room.gd      # mapa i napisy (kopia src/data/testRoom.ts)
+    world/                 # vertical_slice (logika pokoju), slice_builder (budowa drzewa), parallax_backdrop
+    data/world_1.gd, data/rooms/*.gd  # rejestr pokojów Świata 1 i ich mapy, napisy, drzwi
   shaders/tint_fill.gdshader  # odpowiednik setTintFill()
 ```
-- Zmiany robimy tylko tutaj (stałe w `scripts/config.gd`, mapa w `scripts/data/test_room.gd`), a potem ponownie
-  uruchamiamy `tools/build_vertical_slice.gd` w edytorze.
+- Zmiany robimy tylko tutaj (stałe w `scripts/config.gd`, mapy w `scripts/data/rooms/`). Gra buduje pokoje w pamięci
+  przy każdym wejściu; `tools/build_vertical_slice.gd` zapisuje TileSet i sceny pokojów tylko do podglądu w edytorze.
 - Bohater w Godocie: pozy `assets/hero_idle.png`, `hero_run.png`, `hero_jumping.png`, `hero_attack.png` (64×64) oraz
   animacje (kolejność naturalna klatek): bieg `assets/hero_running/east/` i spoczynek `assets/hero_idle_annimation/`
   w pętli (`HERO_ART.run_fps` / `idle_fps`), skok `assets/hero_jumping_annimation/east/` — klatka zależy od prędkości
@@ -118,17 +118,18 @@ godot/
   2 px podłogi to ciemny obrys — bez tego stopy wyglądają, jakby wisiały nad ziemią.
 - Tło Godota: dwie warstwy `assets/world_1_forge/` (`world_1_forge_bg.png` 0.15, `world_1_forge_mid.png` 0.5) w
   `Cfg.PARALLAX_LAYERS`; scena zapisana ze starymi warstwami przebudowuje je przy starcie (`ParallaxBackdrop._ready`).
-- Pokoje świata: dane w `scripts/data/test_room.gd` i `scripts/data/rooms/*.gd` (`ID`, `TITLE`, `MAP`, `SIGNS`,
+- Pokoje świata: dane w `scripts/data/rooms/*.gd` (`ID`, `TITLE`, `MAP`, `SIGNS`,
   `DOORS`), rejestr w `scripts/data/world_1.gd` (`World1.ROOMS`, `START_ROOM`, `WARP_ORDER`). Drzwi to cyfry `1`–`9`
   przy krawędzi mapy (komórki niesolidne); `DOORS` mapuje cyfrę na `{"room", "door"}` pokoju docelowego, bohater
   pojawia się 1,5 kafla w głąb od drzwi. `main.gd` podmienia pokój na sygnał `GameState.room_requested`
-  (pokój startowy z zapisanej sceny, pozostałe budowane w pamięci przez `SliceBuilder.build(tileset, room_id)`).
+  (każdy pokój budowany w pamięci przez `SliceBuilder.build(tileset, room_id)`). Gra zaczyna się w Bramie Kuźni
+  (`START_ROOM = "forge_gate"`); dawna plansza testowa została usunięta.
   Autoload `GameState` trzyma stan między pokojami: kostka Distortion, rozbite bariery, HP i Gain; muzyka nie
   zatrzymuje się przy przejściu. R resetuje cały stan, F3 (debug) przenosi do następnego pokoju z `WARP_ORDER`.
 - Kamera ma zoom 2, więc jednostki świata = jednostki Phasera; HUD i tło są w `CanvasLayer` ze skalą 2 (współrzędne 320×180).
 - Czas rytmu tylko z `RhythmManager.now()` (pozycja pętli perkusji na `AudioServer`), nigdy z `delta`.
 - Klasy nie mogą nazywać się jak klasy wbudowane Godota (stąd `ParallaxBackdrop`, nie `ParallaxBackground`).
-- Skrypty używane przez narzędzie w edytorze (`config`, `fx`, `test_room`, `slice_builder`, `pixel_text`, `glow`,
+- Skrypty używane przez narzędzie w edytorze (`config`, `fx`, `world_1`, pokoje, `slice_builder`, `pixel_text`, `glow`,
   `parallax_backdrop`) mają `@tool`; skrypty węzłów są podpinane przez `set_script()`.
 
 ### Agenci

@@ -1,23 +1,23 @@
 @tool
 class_name World1
 extends RefCounted
-## World 1 — room registry. Each room is a data script with MAP and SIGNS (see test_room.gd for the
-## legend) and optionally DOORS: a digit 1-9 in MAP marks a door (cells with the same digit form one
+## World 1 — room registry. Each room is a data script with MAP and SIGNS (see rooms/forge_gate.gd for
+## the legend) and optionally DOORS: a digit 1-9 in MAP marks a door (cells with the same digit form one
 ## opening in the left or right edge), DOORS maps it to {"room": id, "door": digit} — the hero
 ## leaves through it and appears at that digit's door in the target room.
 
-## Room the run starts in. The forge rooms are reached with F3 (test warp) until the altar
-## sanctuary (A0) leads into them.
-const START_ROOM := "test_room"
+## Room the run starts in: the Forge Gate, right after the hero takes the guitar from the altar
+## (the altar sanctum A0 comes later, behind its west wall). F3 warps through WARP_ORDER for testing.
+const START_ROOM := "forge_gate"
 
 const ROOMS := {
-	"test_room": preload("res://scripts/data/test_room.gd"),
 	"forge_gate": preload("res://scripts/data/rooms/forge_gate.gd"),
 	"foundry": preload("res://scripts/data/rooms/foundry.gd"),
+	"anvil_halls": preload("res://scripts/data/rooms/anvil_halls.gd"),
 }
 
 ## Order of the F3 test warp.
-const WARP_ORDER := ["test_room", "forge_gate", "foundry"]
+const WARP_ORDER := ["forge_gate", "foundry", "anvil_halls"]
 
 
 static func has_room(id: String) -> bool:

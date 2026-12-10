@@ -2,7 +2,7 @@
 class_name SliceBuilder
 extends RefCounted
 ## Builds a room's scene tree from its map (World1.ROOMS; the test room by default) — used by
-## tools/build_vertical_slice.gd (which saves the test room as res://scenes/vertical_slice.tscn) and
+## tools/build_vertical_slice.gd (which saves every room as res://scenes/rooms/<id>.tscn) and
 ## by scripts/main.gd, which builds every other room (and the test room, if not generated) in memory.
 ##
 ## Node scripts are attached with set_script(), so this also works inside the editor, where
@@ -10,7 +10,7 @@ extends RefCounted
 
 const TILE := Cfg.TILE
 ## Map of the room being built (set by build()).
-static var _map: Array = TestRoom.MAP
+static var _map: Array = []
 ## Procedural 16x16 tiles (collision layer; visible only when the World 1 art is missing).
 const TILES := {"stone": 0, "top": 1, "stoneAlt": 2, "ceiling": 3}
 ## Terrain classes of a map cell — same as TERRAIN in src/data/terrain.ts.

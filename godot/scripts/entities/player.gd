@@ -88,7 +88,7 @@ func _ready() -> void:
 
 
 ## Reads the hero art from the asset folders at start-up, so new PNGs show up even when
-## scenes/vertical_slice.tscn was generated before they were added (it stores the old frame lists).
+## a saved room scene was generated before they were added (it stores the old frame lists).
 func _reload_art() -> void:
 	var run := SliceBuilder.run_frames()
 	if not run.is_empty():
