@@ -82,6 +82,9 @@ const HERO_ART := {
 	## (measured at start-up), at most max_lift times; brighter art is left as it is.
 	"match_brightness": true,
 	"max_lift": 1.5,
+	## false: in the air show the still pose hero_jumping.png (guitar clearly visible) instead of the
+	## jump animation (hero_jumping_annimation/east/), whose later frames hide the guitar.
+	"jump_animation": false,
 	## Hitbox for the procedural fallback sprite (16x24 frames, drawn at scale 1).
 	"fallback_body": Vector2(8, 21),
 }
@@ -177,7 +180,8 @@ const CHECKPOINT := {"respawn_enemies": true}
 
 const DUMMY_HP := 40
 ## Hero tint while the guitar is jammed after a miss.
-const MISS_TINT := 0xff8080
+## Jam tint (multiplicative). Light, so the dark hero art stays readable; not used on the jammed pose.
+const MISS_TINT := 0xffb0b0
 
 
 ## 0xRRGGBB -> Color (optionally with alpha).
