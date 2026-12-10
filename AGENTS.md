@@ -122,6 +122,10 @@ godot/
 - Skrypty używane przez narzędzie w edytorze (`config`, `fx`, `test_room`, `slice_builder`, `pixel_text`, `glow`,
   `parallax_backdrop`) mają `@tool`; skrypty węzłów są podpinane przez `set_script()`.
 
+### Agenci
+- `.claude/agents/world-builder.md` — projektant mapy i świata (plansze, teren, tło, rozmieszczenie wrogów i obiektów).
+  Zadania dotyczące świata deleguj do niego; nie zmienia logiki bohatera, wrogów, rytmu ani dźwięku i nie commituje.
+
 ### Zasady
 1. **Logika gry i zegar rytmu są oddzielone od Phasera.** `src/core/` nie może importować `phaser`.
    `RhythmEngine` operuje na czasie w sekundach pobieranym z funkcji zegara (w grze: `AudioContext.currentTime`),
