@@ -4,7 +4,7 @@ extends CharacterBody2D
 ## Platforming feel only (acceleration, coyote time, jump buffering, variable jump height, hurt
 ## knockback); combat lives in the world script. The node's origin is the centre of the feet.
 ##
-## Art: 64x64 PNG poses + run-animation frames (assigned by tools/build_vertical_slice.gd), drawn
+## Art: 64x64 PNG poses + run and idle animation frames (assigned by tools/build_vertical_slice.gd), drawn
 ## at Cfg.HERO_ART.scale (0.5) so they render 1:1 under the 2x camera. The sprite is anchored on
 ## the foot line measured from the image's alpha, not on the bottom edge of the file. Any missing
 ## pose falls back along a chain, ending at the procedural sheet (assets/generated/hero.png).
@@ -15,8 +15,10 @@ signal landed(impact_speed: float)
 @export var pose_run: Texture2D
 @export var pose_jump: Texture2D
 @export var pose_attack: Texture2D
-## Frames of the run cycle, in name order (res://assets/hero_run_annimation/).
+## Frames of the run cycle, in name order (res://assets/hero_running/east/).
 @export var run_frames: Array[Texture2D] = []
+## Frames of the idle (breathing) loop, in name order (res://assets/hero_idle_annimation/).
+@export var idle_frames: Array[Texture2D] = []
 ## Procedural fallback sheet: 9 frames of 16x24.
 @export var fallback_sheet: Texture2D = preload("res://assets/generated/hero.png")
 
@@ -43,6 +45,10 @@ var _anim_time := 0.0
 var _anim_frame := -1
 var _foot_cache := {}
 var _run_foot := 0
+var _idle_foot := 0
+## Frames and fps of the animation playing now (run or idle); empty when a still pose is shown.
+var _anim_frames: Array[Texture2D] = []
+var _anim_fps := 0.0
 var _body_h := 30.0
 
 @onready var sprite: Sprite2D = $Sprite
@@ -51,9 +57,10 @@ var _body_h := 30.0
 
 func _ready() -> void:
 	sprite.material = Fx.tint_material()
-	if not run_frames.is_empty():
-		for f in run_frames:
-			_run_foot = maxi(_run_foot, _foot_line(f))
+	for f in run_frames:
+		_run_foot = maxi(_run_foot, _foot_line(f))
+	for f in idle_frames:
+		_idle_foot = maxi(_idle_foot, _foot_line(f))
 	floor_snap_length = 2.0
 	_apply_look(_resolve("idle", "idle0"))
 
@@ -204,9 +211,9 @@ func _snap_sprite() -> void:
 
 ## Picks the art for a pose: {tex, anim, scale, body, foot, frame}.
 func _resolve(pose: String, fallback_frame: String) -> Dictionary:
-	var png := {"scale": Cfg.HERO_ART.scale, "body": Cfg.HERO_ART.body, "anim": false, "frame": -1}
+	var png := {"scale": Cfg.HERO_ART.scale, "body": Cfg.HERO_ART.body, "anim": "", "frame": -1}
 	var chain: Array = {
-		"idle": ["idle"],
+		"idle": ["idle_anim", "idle"],
 		"run": ["anim", "run", "idle"],
 		"jump": ["jump", "run", "first_run_frame", "idle"],
 		"attack": ["attack", "idle"],
@@ -227,14 +234,21 @@ func _resolve(pose: String, fallback_frame: String) -> Dictionary:
 					var look := png.duplicate()
 					look.tex = run_frames[0]
 					look.foot = _run_foot
-					look.anim = c == "anim"
+					look.anim = "run" if c == "anim" else ""
+					return look
+			"idle_anim":
+				if not idle_frames.is_empty():
+					var look := png.duplicate()
+					look.tex = idle_frames[0]
+					look.foot = _idle_foot
+					look.anim = "idle"
 					return look
 		if tex:
 			var look := png.duplicate()
 			look.tex = tex
 			look.foot = _foot_line(tex)
 			return look
-	return {"tex": fallback_sheet, "scale": 1.0, "body": Cfg.HERO_ART.fallback_body, "anim": false,
+	return {"tex": fallback_sheet, "scale": 1.0, "body": Cfg.HERO_ART.fallback_body, "anim": "",
 		"frame": FALLBACK_FRAMES[fallback_frame], "foot": FALLBACK_FOOT}
 
 
@@ -253,11 +267,17 @@ func _apply_look(look: Dictionary) -> void:
 	sprite.scale = Vector2(look.scale, look.scale)
 	var frame_h: float = look.tex.get_height()
 	sprite.offset = Vector2(0, frame_h / 2.0 - look.foot)
-	if look.anim:
-		_anim_time = 0.0
-		_anim_frame = 0
-	else:
-		_anim_frame = -1
+	match look.anim:
+		"run":
+			_anim_frames = run_frames
+			_anim_fps = Cfg.HERO_ART.run_fps
+		"idle":
+			_anim_frames = idle_frames
+			_anim_fps = Cfg.HERO_ART.idle_fps
+		_:
+			_anim_frames = []
+	_anim_time = 0.0
+	_anim_frame = 0 if not _anim_frames.is_empty() else -1
 	var body: Vector2 = look.body
 	_body_h = body.y
 	var rs := shape.shape as RectangleShape2D
@@ -267,13 +287,13 @@ func _apply_look(look: Dictionary) -> void:
 
 
 func _animate(dt: float) -> void:
-	if _anim_frame < 0 or run_frames.is_empty():
+	if _anim_frame < 0 or _anim_frames.is_empty():
 		return
 	_anim_time += dt
-	var f := int(_anim_time * Cfg.HERO_ART.run_fps) % run_frames.size()
+	var f := int(_anim_time * _anim_fps) % _anim_frames.size()
 	if f != _anim_frame:
 		_anim_frame = f
-		sprite.texture = run_frames[f]
+		sprite.texture = _anim_frames[f]
 
 
 ## Row just below the feet (last row with alpha > 16), measured once per texture.

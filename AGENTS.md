@@ -1,5 +1,9 @@
 # AGENTS.md — instrukcje techniczne dla agentów
 
+> **Od teraz gra rozwijana jest wyłącznie w Godot 4 (`godot/`).** Prototyp w Phaserze (`src/`, `public/`) jest
+> zamrożony jako wzorzec i demo w przeglądarce — nie przenoś do niego zmian ani nie utrzymuj zgodności 1:1.
+> Nowe grafiki trafiają do `godot/assets/` (pliki wrzucone do `public/assets/` kopiuj do Godota).
+
 ## Stack
 - **TypeScript** (strict) + **Vite** + **Phaser 3**.
 - Konfiguracja Phasera: `pixelArt: true` (ostre piksele 16-bit), widoczny obszar świata 320×180 jednostek
@@ -86,8 +90,11 @@ godot/
     data/test_room.gd      # mapa i napisy (kopia src/data/testRoom.ts)
   shaders/tint_fill.gdshader  # odpowiednik setTintFill()
 ```
-- Zmiana tuningu, mapy lub zachowania w prototypie = ta sama zmiana w `godot/` (stałe w `scripts/config.gd`, mapa w
-  `scripts/data/test_room.gd`), a potem ponowne uruchomienie `tools/build_vertical_slice.gd` w edytorze.
+- Zmiany robimy tylko tutaj (stałe w `scripts/config.gd`, mapa w `scripts/data/test_room.gd`), a potem ponownie
+  uruchamiamy `tools/build_vertical_slice.gd` w edytorze.
+- Bohater w Godocie: pozy `assets/hero_idle.png`, `hero_run.png`, `hero_attack.png` (64×64), animacja biegu
+  `assets/hero_running/east/` i animacja spoczynku `assets/hero_idle_annimation/` (klatki 96×96, kolejność naturalna,
+  tempo `HERO_ART.run_fps` / `idle_fps`); wszystko w skali 0,5, kotwica na linii stóp.
 - Kamera ma zoom 2, więc jednostki świata = jednostki Phasera; HUD i tło są w `CanvasLayer` ze skalą 2 (współrzędne 320×180).
 - Czas rytmu tylko z `RhythmManager.now()` (pozycja pętli perkusji na `AudioServer`), nigdy z `delta`.
 - Klasy nie mogą nazywać się jak klasy wbudowane Godota (stąd `ParallaxBackdrop`, nie `ParallaxBackground`).

@@ -30,7 +30,8 @@ const GEN := "res://assets/generated/"
 ## World 1 terrain art: world1_terrain.png (288x352 dual-grid atlas), world1_cracked.png (32x32).
 const WORLD_TILES := "res://assets/world_1_assets/"
 const HERO_DIR := "res://assets/"
-const RUN_DIR := "res://assets/hero_run_annimation/"
+const RUN_DIR := "res://assets/hero_running/east/"
+const IDLE_DIR := "res://assets/hero_idle_annimation/"
 
 const S_SLICE := "res://scripts/world/vertical_slice.gd"
 const S_PARALLAX := "res://scripts/world/parallax_backdrop.gd"
@@ -237,9 +238,18 @@ static func patrol_range(r: int, c: int, max_tiles: int) -> Dictionary:
 
 ## Hero run-cycle frames: every PNG in the folder, in natural name order (replaces the Vite plugin).
 static func run_frames() -> Array[Texture2D]:
+	return frames_in(RUN_DIR)
+
+
+## Hero idle (breathing) frames, same rules as run_frames().
+static func idle_frames() -> Array[Texture2D]:
+	return frames_in(IDLE_DIR)
+
+
+static func frames_in(folder: String) -> Array[Texture2D]:
 	var out: Array[Texture2D] = []
 	var names: Array[String] = []
-	var dir := DirAccess.open(RUN_DIR)
+	var dir := DirAccess.open(folder)
 	if dir == null:
 		return out
 	for f in dir.get_files():
@@ -248,7 +258,7 @@ static func run_frames() -> Array[Texture2D]:
 			names.append(f)
 	names.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
 	for n in names:
-		var t: Texture2D = load(RUN_DIR + n)
+		var t: Texture2D = load(folder + n)
 		if t:
 			out.append(t)
 	return out
@@ -404,6 +414,7 @@ static func build(tileset: TileSet) -> Node2D:
 	player.set("pose_jump", _pose("hero_jump.png"))
 	player.set("pose_attack", _pose("hero_attack.png"))
 	player.set("run_frames", run_frames())
+	player.set("idle_frames", idle_frames())
 	var hero := Sprite2D.new()
 	var idle: Texture2D = _pose("hero_idle.png")
 	hero.texture = idle if idle else load(GEN + "hero.png")

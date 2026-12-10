@@ -10,7 +10,8 @@ Port 1:1 prototypu Vertical Slice (TypeScript + Phaser 3) do Godot 4.3+ (rendere
 3. Uruchom projekt (`F5`). Scena startowa `scenes/main.tscn` ładuje `vertical_slice.tscn`; jeśli jej jeszcze nie ma,
    buduje ten sam pokój w pamięci, więc gra startuje także bez kroku 2.
 
-Skrypt z kroku 2 uruchom ponownie po zmianie mapy (`scripts/data/test_room.gd`), grafik bohatera lub klatek biegu.
+Skrypt z kroku 2 uruchom ponownie po zmianie mapy (`scripts/data/test_room.gd`), grafik bohatera lub klatek animacji
+(`assets/hero_running/east/`, `assets/hero_idle_annimation/`).
 
 ## Kafle platform
 Teren Świata 1 pochodzi z dwóch arkuszy PixelLab w `assets/world_1_assets/`: `floor_1_tileset.png` (podłoga;
