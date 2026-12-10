@@ -244,6 +244,9 @@ func step(dt: float, input: Dictionary, beat_phase: float) -> void:
 		# Head-bang to the beat while idle (fallback sprite only).
 		frame = "idle1" if beat_phase < 0.35 else "idle0"
 	_apply_look(_resolve(pose, frame))
+	# The jammed pose already shows the jam: no darkening tint on it.
+	var tint := Color.WHITE if pose == "jammed" and pose_jammed != null else tint_color
+	sprite.self_modulate = Color(tint.r, tint.g, tint.b, sprite.self_modulate.a)
 	_animate(dt)
 	_snap_sprite()
 
@@ -262,7 +265,7 @@ func _resolve(pose: String, fallback_frame: String) -> Dictionary:
 	var chain: Array = {
 		"idle": ["idle_anim", "idle"],
 		"run": ["anim", "run", "idle"],
-		"jump": ["jump_anim", "jump", "run", "first_run_frame", "idle"],
+		"jump": (["jump_anim"] if Cfg.HERO_ART.jump_animation else []) + ["jump", "jump_anim", "run", "first_run_frame", "idle"],
 		"attack": ["attack_anim", "attack", "idle"],
 		"jammed": ["jammed", "idle_anim", "idle"],
 	}[pose]
