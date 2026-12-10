@@ -8,8 +8,10 @@
 
 **Fabuła wejścia (decyzja użytkownika).** Sala Prób (obecna plansza startowa) zostaje bez zmian, a jej wyjście `E`
 na razie nadal kończy demo. Właściwa gra zaczyna się od sekwencji **„Przeniesienie”** (do zaprojektowania później):
-bohater zostaje przeniesiony do świata gry i w **Sanktuarium Ołtarza (A0)** odnajduje gitarę na ołtarzu. Dopiero
-stamtąd prowadzi droga do Bramy Kuźni (R1). Ten plan opisuje kuźnię od R1 w głąb; A0 to w grafie tylko zaślepka.
+bohater zostaje przeniesiony do świata gry **bez broni** i w **Sanktuarium Ołtarza (A0)** odnajduje na ołtarzu
+**Gitarę Startową** z GDD. W A0 nie ma żadnych przeciwników (tylko ruch i skok). Dopiero stamtąd prowadzi droga do
+Bramy Kuźni (R1), gdzie na postumencie leży **Kostka Distortion** — zdobywana na początku biomu, przed pierwszym
+rycerzem. Ten plan opisuje kuźnię od R1 w głąb; A0 to w grafie tylko zaślepka.
 
 Bohater schodzi z Sanktuarium do starej kuźni, w której stal hartuje się w rytm 120 BPM.
 Kuźnia „gra” w takt: młoty parowe spadają na stopę, z zaworów bucha para na werbel, w kadziach pulsuje lawa
@@ -19,7 +21,7 @@ nowe strefy dostaną własne kafle i tła z PixelLab (lista w punkcie 4a).
 
 Strefy (od wejścia w głąb):
 0. **Sanktuarium Ołtarza** (A0, do zaprojektowania) — miejsce przybycia do świata gry, gitara na ołtarzu.
-1. **Wejście** — Brama Kuźni, przejście z Sanktuarium, pierwsza Stacja Strojenia.
+1. **Wejście** — Brama Kuźni, przejście z Sanktuarium, pierwsza Stacja Strojenia, postument z Kostką Distortion.
 2. **Odlewnia** — kadzie z lawą, suwnice, pierwsze pułapki terenowe (lawa), mieszanka rycerzy i pełzaczy.
 3. **Hale Kowadeł** — młoty parowe w rytm stopy, „korytarz rycerzy”, górne galerie (sekret po bossie).
 4. **Zbiorniki Hartownicze (chłodnie)** — pionowy szyb w dół przez zbiorniki z olejem i parą, Feedback Wispy.
@@ -33,7 +35,7 @@ Strefy (od wejścia w głąb):
 |----|----------------------|-----------------|------|
 | R0 | Sala Prób (`THE REHEARSAL HALL`) | 120×17 (istn.) | Plansza startowa — **bez zmian**, niepołączona z kuźnią; `E` = koniec dema. |
 | A0 | Sanktuarium Ołtarza (roboczo) | do zaprojektowania | Sekwencja „Przeniesienie”: przybycie do świata gry, gitara na ołtarzu. Wyjście → R1. |
-| R1 | Brama Kuźni (`FORGE GATE`) | 40×17 | Przedsionek biomu, Stacja Strojenia, pierwszy widok na żar. 1 pełzacz. Pękająca podłoga C → sekret X1. Wysoka półka nad bramą (6 kafli) — Struna po bossie. |
+| R1 | Brama Kuźni (`FORGE GATE`) | 40×17 | Przedsionek biomu. Od zachodu: Stacja Strojenia przy wejściu, 2 pełzacze (pierwsza walka Gitarą Startową, bez rycerzy), **postument z Kostką Distortion `P`** na podwyższeniu 2–3 kafle, obok kukła `D` do ćwiczenia ładowanego ataku, na wschodzie **bariera C na głównej ścieżce do R2** (jak w R0) i pękająca podłoga C → sekret X1. Wysoka półka nad bramą (6 kafli) — Struna po bossie. |
 | R2 | Odlewnia (`THE FOUNDRY`) | 100×22 | Długi pokój z kadziami lawy (przepaści 3–4 kafle), 2 piętra pomostów. 2 rycerzy, 3 pełzacze. Checkpoint R w połowie. Wylot windy (SC1) przy wschodniej ścianie. Suwnica pod sufitem — sekret po bossie. |
 | R3 | Hale Kowadeł (`ANVIL HALLS`) | 90×17 | Młoty parowe na stopę, 3 rycerzy (jeden na podwyższeniu), 2 pełzacze. Checkpoint R. Szyb w podłodze → R4. Górna galeria (6 kafli nad podłogą) — po bossie. Krata SC2 we wschodniej ścianie (otwierana od komina). |
 | R4 | Zbiorniki Hartownicze (`QUENCH TANKS`) | 30×40 (pion) | Zejście w dół po pomostach (stopnie ≤ 3 kafle, da się wrócić w górę), zawory pary na werbel, 2–3 Feedback Wispy. Checkpoint R w połowie. Wysoka półka zachodnia (6 kafli) → X3 po bossie. Dół: drzwi W → R5, drzwi E → arena R6. |
@@ -57,7 +59,7 @@ Na podglądzie R0 jest narysowana osobno (pod spodem, bez połączenia), a strza
 Połączenia (`—` otwarte w obie strony, `[x]` blokada):
 - R0 ⇢ A0: sekwencja „Przeniesienie” (do zaprojektowania; R0 i jej `E` bez zmian).
 - A0 — R1: drzwi poziome przy podłodze (zachodnia ściana R1).
-- R1 — R2: drzwi poziome przy podłodze.
+- R1 — R2: drzwi poziome przy podłodze, przed nimi bariera `[C]` (Distortion z postumentu w tym samym pokoju).
 - R1 — X1: pękająca podłoga `[C]` (Distortion), powrót półkami w górę.
 - R2 — R3: drzwi poziome (R3 leży 5 kafli niżej — schody/pomosty po stronie R2).
 - R3 — R4: szyb w podłodze R3 (otwór 3 kafle), R4 da się pokonać w górę bez nowych przedmiotów.
@@ -98,21 +100,23 @@ na pomost 2–3 kafle niżej, z którego da się wrócić skokiem.
 ## 3. Progresja metroidvanii
 
 Kolejność zdobywania:
-1. **A0: gitara z ołtarza** (do zaprojektowania). **Kostka Distortion** — dziś zdobywana w R0; to, skąd gracz ma ją
-   w kuźni, jest otwartym pytaniem (punkt 7). Plan zakłada, że gracz ma Distortion najpóźniej przed pierwszym
-   rycerzem w R2 (wariant zapasowy: kostka na postumencie w R1, przed barierą C do X1).
-2. **R1–R5** przechodzi się z samą Distortion. Bariery C w biomie służą już tylko sekretom i skrótom (X1),
-   bo gracz ma kostkę przed nimi — utrwalają naładowany atak ON-BEAT.
-   Opancerzeni rycerze wymagają Distortion (tarcza) — to „blokada miękka” sprawdzająca umiejętność.
-3. **R6: boss Moloch** → **Gitara 7-strunowa + Wah-Wah** (podwójny skok).
-4. Z podwójnym skokiem: strop areny → R7 Komin → R8 Dach → **Świat 2**, plus sekrety: X3, suwnica R2, galeria R3,
+1. **A0: Gitara Startowa z ołtarza** (do zaprojektowania). Bohater przybywa bez broni; w A0 nie ma przeciwników.
+2. **R1, zachodnia część:** tylko pełzacze (bez tarczy — wystarczą zwykłe riffy) — pierwsza walka gitarą.
+3. **R1: Kostka Distortion** na postumencie, przed pierwszym rycerzem i przed każdą barierą C. Kukła obok
+   i bariera C na wyjściu do R2 uczą naładowanego ataku ON-BEAT (to samo zadanie, co bariera w R0).
+4. **R2–R5** przechodzi się z samą Distortion. Pierwszy rycerz z tarczą stoi dopiero w R2 (albo w X1, sekret za C).
+   Dalsze bariery C służą już tylko sekretom (X1). Opancerzeni rycerze wymagają Distortion (tarcza) — „blokada
+   miękka” sprawdzająca umiejętność.
+5. **R6: boss Moloch** → **Gitara 7-strunowa + Wah-Wah** (podwójny skok).
+6. Z podwójnym skokiem: strop areny → R7 Komin → R8 Dach → **Świat 2**, plus sekrety: X3, suwnica R2, galeria R3,
    półka R1 i skrót SC2.
 
 ### Blokady
 
 | Blokada | Gdzie | Wymaga | Reguła projektowa |
 |---------|-------|--------|-------------------|
-| Bariera C | podłoga R1 → X1 | Distortion ON-BEAT | Kostka zawsze osiągalna przed barierą. |
+| Bariera C | wyjście R1 → R2, podłoga R1 → X1 | Distortion ON-BEAT | Postument z kostką w tym samym pokoju, przed obiema barierami. |
+| Rycerz z tarczą | od R2 (i X1) | Distortion ON-BEAT | Żadnego rycerza przed postumentem; przed nim tylko pełzacze. |
 | Wysoka półka „W” | R1, R2, R3, R4 → X3, R6 → R7, cały R7 | podwójny skok | Wysokość 5–6 kafli (pojedynczy skok ~3,8 kafla — bez szans; podwójny ~7 kafli — z zapasem). Nigdy 4 kafle (zbyt blisko granicy). |
 | Szeroka przepaść „W” | lawa w R2 przy suwnicy | podwójny skok | 8–9 kafli (pojedynczy skok w biegu ~6). |
 | Wrota bossa | R4 → R6 | — (zamykają się za graczem) | Otwierają się po pokonaniu bossa; droga powrotna R6 → R4 zawsze otwarta potem. |
@@ -169,7 +173,8 @@ otwierają po walce. Przegrana = odrodzenie przy Stacji Strojenia w R5 (ok. 1 ek
 
 | Pokój | Wrogowie | Pułapki rytmiczne | Uwagi |
 |-------|----------|-------------------|-------|
-| R1 | 1× N | — | rozgrzewka po Gauntlet, bez rycerzy |
+| A0 | — | — | bez broni, bez przeciwników (do zaprojektowania) |
+| R1 | 2× N (przed postumentem), kukła `D` | — | pierwsza walka Gitarą Startową; **żadnych rycerzy przed kostką** |
 | X1 | 1× K | — | rycerz-strażnik na 10 kaflach płaskiej podłogi |
 | R2 | 2× K, 3× N | lawa (stała), pulsuje na downbeat | rycerze na szerokich pomostach (≥ 8 kafli), pełzacze przy kadziach; zawsze da się ominąć górnym pomostem |
 | R3 | 3× K, 2× N | młoty parowe na stopę | młot opada na stopę i podnosi się przed następną — przejście pod młotem między uderzeniami; rycerze między młotami |
@@ -212,11 +217,11 @@ Format zgodny z obecnym pipeline (`tools/make_world1_tiles.py`, `Cfg.PARALLAX_LA
 
 | Strefa (pokoje) | Kafle 128×128 (podłoga + ściana) | Bariera 32×32 | Tła 344×192 (bg + mid) | Uwagi |
 |-----------------|----------------------------------|---------------|------------------------|-------|
-| Brama + Odlewnia (R1, R2, X1) | obecny zestaw `world_1` | obecna | obecne `world_1_forge` | nic nowego |
+| Brama + Odlewnia (R1, R2, X1) | obecny zestaw `world_1` | obecna | obecne `world_1_forge` | nic nowego (postument kostki: grafika `P` jak w R0) |
 | Hale Kowadeł (R3) | płyty stalowe z nitami / ściana z kowadłami i łańcuchami | tak | hala z młotami parowymi w oddali | |
 | Zbiorniki Hartownicze (R4, X3) | kratowe pomosty, mokra stal / nitowane zbiorniki i rury | tak | zbiorniki z olejem, para, chłodny błękit | |
 | Warsztat Mistrza (R5) | deski i płyty / cegła z narzędziami | — | warsztat lutnika: gitary i formy na ścianach | spokojniejsza paleta |
-| Serce Kuźni (R6) | obecny zestaw lub ciemniejsza odmiana | — | wielki piec, łańcuchy, żar | tło areny |
+| Serce Kuźni (R6) | **własny zestaw:** posadzka z płyt kuźniczych z żarzącymi się szczelinami / ściana pieca z nitowanej stali i cegły ogniotrwałej | opcjonalnie (jeśli w arenie pojawi się bariera, np. kratownica stropu) | wielki piec, łańcuchy, żar | decyzja użytkownika: arena dostaje własne kafle |
 | Komin (R7) | sadza i cegła komina / ściana komina | tak | wnętrze komina, iskry w górę | pionowy pokój |
 | Dach (R8) | blacha dachowa / murek | — | nocne niebo, kominy Zakładu Nr 9 | zapowiedź Świata 2 |
 
@@ -259,10 +264,10 @@ w `tools/build_vertical_slice.gd` i `ParallaxBackdrop` (poza moim zakresem).
 11. **Opcjonalnie:** mapa świata w menu pauzy (dane z rejestru pokojów).
 
 ### Proponowana kolejność prac (małe kroki)
-1. `GameState` + globalna Distortion (bez zmian widocznych w grze).
+1. `GameState` + globalna Distortion (bez zmian widocznych w grze); stan startowy bez gitary (na potrzeby A0).
 2. Format pokoju z `DOORS` + rejestr; start testowy w R1 (R0 bez zmian); przejście R1 ↔ R2 (szkic) — test w obie strony.
 3. Stacja Strojenia i zapis/odczyt gry.
-4. Mapy R1 i X1 (tylko istniejące elementy: `#`, `C`, `K`, `N`, `R`); kafle per pokój, gdy przyjdą arkusze PixelLab.
+4. Mapy R1 (postument `P`, kukła `D`, bariera C, pełzacze) i X1 (tylko istniejące elementy: `#`, `C`, `K`, `N`, `R`, `P`, `D`); kafle per pokój, gdy przyjdą arkusze PixelLab.
 5. Lawa (`L`) + R2 Odlewnia; potem młot parowy + R3 Hale Kowadeł.
 6. R4 pionowy (kamera/paralaksa w pionie) + Feedback Wisp.
 7. R5 Warsztat + krata/dźwignia + winda SC1.
@@ -270,7 +275,8 @@ w `tools/build_vertical_slice.gd` i `ParallaxBackdrop` (poza moim zakresem).
 9. Wah (podwójny skok) + pickup; R7 Komin, R8 Dach, skrót SC2, zaślepka Świata 2.
 10. Sekrety W (X3, suwnica, galeria, półka R1), Struny, Złota Kostka; dopracowanie napisów i tła.
 
-Osobno, później: sekwencja „Przeniesienie” i Sanktuarium Ołtarza (A0) z wejściem do R1.
+Osobno, później: sekwencja „Przeniesienie” i Sanktuarium Ołtarza (A0) z wejściem do R1 — wymaga stanu „bez broni”
+(atak zablokowany do podniesienia gitary) i pickupu Gitary Startowej (poza moim zakresem).
 
 Po każdym kroku z mapą: kontrola przechodniości (BFS, obie strony), podgląd PNG, przebudowa sceny w edytorze.
 
@@ -282,12 +288,12 @@ Po każdym kroku z mapą: kontrola przechodniości (BFS, obie strony), podgląd 
 3. Lawa i pułapki zabierają HP i odrzucają na bezpieczny grunt, nie zabijają od razu.
 4. Śmierć na arenie → odrodzenie przy Stacji Strojenia w Warsztacie (R5).
 5. Nowe kafle i tła dla nowych stref zamówi użytkownik w PixelLab (lista w 4a).
+6. Kostka Distortion zdobywana w kuźni, na początku biomu (postument w R1) — przed nią tylko przeciwnicy, którzy jej
+   nie wymagają (pełzacze), bez rycerzy z tarczą.
+7. W A0 bohater jest bez broni i nie spotyka przeciwników; gitara z ołtarza to Gitara Startowa z GDD.
+8. Arena bossa (R6) dostaje własne kafle (arkusze podłoga + ściana 128×128, w 4a).
 
 ## 7. Otwarte pytania do użytkownika
 
-1. Skąd gracz ma Distortion w kuźni: przenosi ją z Sali Prób, czy zdobywa ją od nowa w świecie gry (np. postument
-   w R1 przed barierą do X1)? Plan wymaga jej przed pierwszym rycerzem w R2.
-2. Gitara z ołtarza w A0: czy do tego momentu bohater jest bez broni (A0 bez walki), i czy to ta sama „Gitara
-   Startowa” z GDD?
-3. Czy Brama, Odlewnia i arena (R1, R2, R6) zostają na obecnym zestawie `world_1` (mniej do zamówienia), czy arena
-   ma dostać własne kafle?
+1. Czy Sala Prób (R0, z własną kostką Distortion) zostaje w finalnej grze jako osobny samouczek/demo, czy po
+   powstaniu A0 i R1 ją wycofujemy lub przerabiamy?
