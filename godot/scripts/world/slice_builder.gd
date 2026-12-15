@@ -564,9 +564,9 @@ static func build(tileset: TileSet, room_id: String = World1.START_ROOM) -> Node
 		post.layer = 5
 		post.scale = Vector2(Cfg.RENDER_SCALE, Cfg.RENDER_SCALE)
 		_node(post, "PostFx", root)
-		var rect := ColorRect.new()
-		rect.size = Vector2(Cfg.GAME_WIDTH, Cfg.GAME_HEIGHT)
-		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var grade_rect := ColorRect.new()
+		grade_rect.size = Vector2(Cfg.GAME_WIDTH, Cfg.GAME_HEIGHT)
+		grade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var mat := ShaderMaterial.new()
 		mat.shader = load("res://shaders/post_fx.gdshader")
 		var LT: Dictionary = Cfg.LIGHTING
@@ -574,8 +574,8 @@ static func build(tileset: TileSet, room_id: String = World1.START_ROOM) -> Node
 		mat.set_shader_parameter("vignette_steps", LT.vignette_steps)
 		mat.set_shader_parameter("grade", LT.grade)
 		mat.set_shader_parameter("pulse_strength", LT.beat_pulse)
-		rect.material = mat
-		_node(rect, "Grade", post)
+		grade_rect.material = mat
+		_node(grade_rect, "Grade", post)
 
 	# --- camera: 2x integer zoom onto the 768x432 base resolution
 	var cam := Camera2D.new()
