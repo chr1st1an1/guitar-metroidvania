@@ -46,7 +46,7 @@ var _spawn_point := Vector2.ZERO
 var _waves: Array[Dictionary] = []
 var _dummy_hp := {}
 var _banner_items: Array[CanvasItem] = []
-var _judge_text: PixelText
+var _judge_text: Node2D
 var _cam_center := Vector2.ZERO
 var _shake_time := 0.0
 var _shake_intensity := 0.0
@@ -914,7 +914,51 @@ func _judgement_popup(hit: Dictionary, charged: bool) -> void:
 	_judge_text = _float_text(player.position.x, player.position.y - player.height_px() - 6, text, c)
 
 
-func _float_text(x: float, y: float, text: String, c: Color, text_scale: float = 1.0) -> PixelText:
+## Comic art for a combat word (Cfg.FX_TEXT), or null when there is no file for it.
+static var _word_cache := {}
+
+
+static func _word_texture(text: String) -> Texture2D:
+	if _word_cache.has(text):
+		return _word_cache[text]
+	var key := ""
+	for ch in text.to_lower():
+		key += ch if (ch >= "a" and ch <= "z") or (ch >= "0" and ch <= "9") else "_"
+	while key.contains("__"):
+		key = key.replace("__", "_")
+	key = key.strip_edges().trim_prefix("_").trim_suffix("_")
+	var path: String = Cfg.FX_TEXT.dir + key + ".png"
+	var tex: Texture2D = load(path) if key != "" and ResourceLoader.exists(path) else null
+	_word_cache[text] = tex
+	return tex
+
+
+## A comic word that pops in (small -> overshoot -> normal), then rises and fades.
+func _float_word(x: float, y: float, tex: Texture2D) -> Sprite2D:
+	var F: Dictionary = Cfg.FX_TEXT
+	var s := Sprite2D.new()
+	s.texture = tex
+	s.position = Vector2(roundf(x), roundf(y))
+	s.z_index = 60
+	s.scale = Vector2.ONE * F.scale * F.pop_from
+	fx.add_child(s)
+	var tw := s.create_tween()
+	tw.tween_property(s, "scale", Vector2.ONE * F.scale * F.pop_over, F.pop_sec)
+	tw.tween_property(s, "scale", Vector2.ONE * F.scale, F.settle_sec)
+	var hold: float = F.life_sec * 0.45
+	tw.tween_interval(hold)
+	tw.set_parallel()
+	var rest: float = maxf(0.05, F.life_sec - hold - F.pop_sec - F.settle_sec)
+	Fx.eased(tw.tween_property(s, "position:y", y - F.rise, rest), "Quad.out")
+	Fx.eased(tw.tween_property(s, "modulate:a", 0.0, rest), "Quad.in")
+	tw.chain().tween_callback(s.queue_free)
+	return s
+
+
+func _float_text(x: float, y: float, text: String, c: Color, text_scale: float = 1.0) -> Node2D:
+	var art := _word_texture(text)
+	if art != null:
+		return _float_word(x, y, art)
 	var t := PixelText.make(text, Vector2(roundf(x), roundf(y)), c, Vector2(0.5, 0.5))
 	t.z_index = 60
 	t.scale = Vector2(text_scale, text_scale)
@@ -978,8 +1022,17 @@ func _banner(title_text: String, subtitle: String, c: Color, duration: float = 3
 	band.color = Cfg.pal("black", 0.85)
 	band.position = Vector2(0, cy - 17)
 	band.size = Vector2(w, 34)
-	var a := PixelText.make(title_text, Vector2(w / 2.0, cy - 7), c, Vector2(0.5, 0.5))
-	a.scale = Vector2(2, 2)
+	var art := _word_texture(title_text)
+	var a: Node2D
+	if art != null:
+		var sp := Sprite2D.new()
+		sp.texture = art
+		sp.position = Vector2(w / 2.0, cy - 6)
+		sp.scale = Vector2.ONE * Cfg.FX_TEXT.scale
+		a = sp
+	else:
+		a = PixelText.make(title_text, Vector2(w / 2.0, cy - 7), c, Vector2(0.5, 0.5))
+		a.scale = Vector2(2, 2)
 	var b := PixelText.make(subtitle, Vector2(w / 2.0, cy + 10), Cfg.pal("chrome"), Vector2(0.5, 0.5))
 	# A new banner replaces the previous one.
 	for old in _banner_items:

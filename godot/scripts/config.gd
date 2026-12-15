@@ -94,6 +94,13 @@ const HERO_ART := {
 ## Camera follow. Horizontal lerp must stay 1 (a lagging camera makes the hero jitter by a pixel).
 ## hud_bottom: screen units covered by the rhythm bar at the bottom; the camera may scroll that far
 ## past the bottom of the map, so the lowest floors (pits, vats) stay visible above the bar.
+## Comic combat words (tools/make_fx_text.py -> assets/fx_text/<word>.png, 2x art shown at scale
+## 0.5). A floating text or banner title whose file exists shows the art instead of the pixel font;
+## the file name is the text in lower case with every run of other characters turned into "_"
+## ("ON-BEAT!" -> on_beat.png). pop: start scale and overshoot of the pop-in.
+const FX_TEXT := {"dir": "res://assets/fx_text/", "scale": 0.5, "pop_from": 0.6, "pop_over": 1.2,
+	"pop_sec": 0.08, "settle_sec": 0.08, "life_sec": 0.8, "rise": 18.0}
+
 const CAMERA := {"lerp_x": 1.0, "lerp_y": 0.12, "offset_y": 20.0, "hud_bottom": 26.0}
 
 const PLAYER := {
