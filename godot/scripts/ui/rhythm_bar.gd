@@ -10,6 +10,8 @@ const BAR_H := 20.0
 const SPACING := 56.0
 
 var _label: PixelText
+## Comic-style art for the judgement (assets/fx_text/hud_*), used instead of _label when present.
+var _art: ComicLabel
 var _flash_color := Color.WHITE
 var _flash := 0.0
 var _last_hit := {}
@@ -24,6 +26,14 @@ func _ready() -> void:
 	_label = PixelText.make("", Vector2(_cx, _top - 10), Color.WHITE, Vector2(0.5, 0))
 	_label.z_index = 1
 	add_child(_label)
+	if ComicLabel.has_all(["hud_on_beat", "hud_power_chord", "hud_early", "hud_late"]):
+		_art = ComicLabel.new()
+		_art.align_x = 0.5
+		_art.position = Vector2(_cx, _top - 9)
+		_art.z_index = 1
+		_art.modulate.a = 0.0
+		add_child(_art)
+		_label.visible = false
 
 
 func set_jam(remaining: float) -> void:
@@ -41,6 +51,10 @@ func show_hit(hit: Dictionary, charged: bool = false) -> void:
 	_label.text = ("POWER CHORD!" if charged else "ON-BEAT!") if on else "MISS - %s" % timing
 	_label.color = Cfg.pal("gold") if on else Cfg.pal("blood")
 	_label.modulate.a = 1.0
+	if _art:
+		var piece := ("hud_power_chord" if charged else "hud_on_beat") if on else ("hud_early" if hit.offset_ms < 0.0 else "hud_late")
+		_art.show_pieces([piece])
+		_art.modulate.a = 1.0
 
 
 func _process(dt: float) -> void:
@@ -48,6 +62,8 @@ func _process(dt: float) -> void:
 	_last_hit_age += dt
 	if _last_hit_age > 0.6:
 		_label.modulate.a = maxf(0.0, 1.0 - (_last_hit_age - 0.6) * 3.0)
+		if _art:
+			_art.modulate.a = _label.modulate.a
 	queue_redraw()
 
 

@@ -113,7 +113,8 @@ const LIGHTING := {
 	"vignette": 0.45,
 	"vignette_steps": 5.0,
 	"grade": 0.2,
-	"beat_pulse": 0.05,
+	## Warm full-screen pulse on the beat: off (the picture flickered with the music).
+	"beat_pulse": 0.0,
 	## Stepped light pools of the torches (Glow.bands), radius in world units.
 	"torch_light_radius": 40.0,
 	"torch_light_bands": 3,
