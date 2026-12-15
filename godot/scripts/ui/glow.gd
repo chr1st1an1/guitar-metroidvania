@@ -12,7 +12,14 @@ extends Node2D
 	set(v):
 		color = v
 		queue_redraw()
+## > 1: stepped light pool — that many concentric discs (additive, so the centre is brightest),
+## which reads as pixel-art lighting instead of one flat circle.
+@export var bands := 1:
+	set(v):
+		bands = maxi(1, v)
+		queue_redraw()
 
 
 func _draw() -> void:
-	draw_circle(Vector2.ZERO, radius, color)
+	for i in bands:
+		draw_circle(Vector2.ZERO, roundf(radius * (1.0 - float(i) / bands)), color)
