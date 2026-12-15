@@ -18,18 +18,35 @@ var _time := 0.0
 var _hp_label: PixelText
 var _max_label: PixelText
 var _combo: PixelText
+## Comic-style art versions of the labels (assets/fx_text/hud_*), null when the art is missing.
+var _hp_art: ComicLabel
+var _max_art: ComicLabel
+var _combo_art: ComicLabel
 var _pedal_icon: Sprite2D
 
 
 func _ready() -> void:
 	var w := Cfg.GAME_WIDTH
 	_hp_label = _label("HP", Vector2(6, 5), Cfg.pal("blood"))
-	_label("GAIN", Vector2(6, 15), Cfg.pal("fireLight"))
+	var gain_label := _label("GAIN", Vector2(6, 15), Cfg.pal("fireLight"))
 	_max_label = _label("MAX!", Vector2(136, 15), Cfg.pal("gold"))
 	_max_label.visible = false
 	_combo = _label("", Vector2(6, 27), Cfg.pal("steelLight"))
-	_label("W1 %s" % world_name, Vector2(w - 6, 5), Cfg.pal("purpleLight"), Vector2(1, 0))
-	_label("%d BPM" % int(RhythmManager.bpm), Vector2(w - 16, 15), Cfg.pal("steelLight"), Vector2(1, 0))
+	var world_label := _label("W1 %s" % world_name, Vector2(w - 6, 5), Cfg.pal("purpleLight"), Vector2(1, 0))
+	var bpm_label := _label("%d BPM" % int(RhythmManager.bpm), Vector2(w - 16, 15), Cfg.pal("steelLight"), Vector2(1, 0))
+	_hp_art = _comic(["hud_hp"], Vector2(4, 8.5), 0.0, _hp_label)
+	_comic(["hud_gain"], Vector2(4, 18.5), 0.0, gain_label)
+	_max_art = _comic(["hud_max"], Vector2(135, 18.5), 0.0, _max_label)
+	if _max_art:
+		_max_art.visible = false
+	_combo_art = _comic(["hud_combo", " "] + ComicLabel.digits("steel", "x2"), Vector2(4, 31), 0.0, null)
+	if _combo_art:
+		_combo_art.visible = false
+		_combo.visible = false
+	if world_name == Cfg.WORLD1.name:
+		_comic(["hud_world_1"], Vector2(w - 4, 8.5), 1.0, world_label)
+	_comic(ComicLabel.digits("steel", str(int(RhythmManager.bpm))) + [" ", "hud_bpm"], Vector2(w - 15, 18.5), 1.0,
+			bpm_label)
 	# equipment slot
 	_pedal_icon = Sprite2D.new()
 	_pedal_icon.texture = PEDAL_TEX
@@ -37,6 +54,21 @@ func _ready() -> void:
 	_pedal_icon.z_index = 1
 	add_child(_pedal_icon)
 	set_pedal(false)
+
+
+## Comic art label replacing `fallback` (hidden), or null if some piece has no art.
+func _comic(pieces: Array, pos: Vector2, align: float, fallback: PixelText) -> ComicLabel:
+	if not ComicLabel.has_all(pieces):
+		return null
+	var c := ComicLabel.new()
+	c.align_x = align
+	c.position = pos
+	c.z_index = 1
+	add_child(c)
+	c.show_pieces(pieces)
+	if fallback:
+		fallback.visible = false
+	return c
 
 
 func _label(t: String, pos: Vector2, c: Color, o: Vector2 = Vector2.ZERO) -> PixelText:
@@ -69,11 +101,24 @@ func _process(dt: float) -> void:
 		var low: bool = ratio > 0.0 and ratio <= Cfg.PLAYER_HEALTH.low_ratio
 		var pulse := low and int(floor(_time * 4.0)) % 2 == 0
 		_hp_label.color = Cfg.pal("fire") if pulse else Cfg.pal("blood")
+		if _hp_art:
+			_hp_art.modulate = Color(1.6, 1.3, 1.1) if pulse else Color.WHITE
 	if groove:
 		_shown_gain += (groove.gain_ratio() - _shown_gain) * minf(1.0, dt * 12.0)
-		_max_label.visible = groove.is_gain_full() and int(floor(_time * 6.0)) % 2 == 0
-		_combo.text = "COMBO X%d" % groove.combo if groove.combo > 1 else ""
-		_combo.color = Cfg.pal("gold") if groove.combo >= 8 else Cfg.pal("steelLight")
+		var max_on: bool = groove.is_gain_full() and int(floor(_time * 6.0)) % 2 == 0
+		if _max_art:
+			_max_art.visible = max_on
+		else:
+			_max_label.visible = max_on
+		if _combo_art:
+			_combo_art.visible = groove.combo > 1
+			if groove.combo > 1:
+				var gold: bool = groove.combo >= 8
+				_combo_art.show_pieces(["hud_combo_gold" if gold else "hud_combo", " "]
+						+ ComicLabel.digits("gold" if gold else "steel", "x%d" % groove.combo))
+		else:
+			_combo.text = "COMBO X%d" % groove.combo if groove.combo > 1 else ""
+			_combo.color = Cfg.pal("gold") if groove.combo >= 8 else Cfg.pal("steelLight")
 	queue_redraw()
 
 

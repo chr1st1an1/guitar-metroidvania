@@ -240,13 +240,9 @@ func _on_beat(beat: int) -> void:
 		f.scale = Vector2(0.8, 1.6 if down else 1.3)
 		f.create_tween().tween_property(f, "scale", Vector2.ONE, 0.22)
 	for g in get_tree().get_nodes_in_group("beat_glow"):
-		g.modulate.a = 1.0 if down else 0.8
-		g.create_tween().tween_property(g, "modulate:a", 0.55, 0.3)
-	var grade := get_node_or_null("PostFx/Grade") as ColorRect
-	if grade and grade.material is ShaderMaterial:
-		var mat := grade.material as ShaderMaterial
-		mat.set_shader_parameter("pulse", 1.0 if down else 0.6)
-		create_tween().tween_method(func(v: float) -> void: mat.set_shader_parameter("pulse", v), 1.0 if down else 0.6, 0.0, 0.25)
+		g.modulate.a = 1.0 if down else 0.92
+		g.create_tween().tween_property(g, "modulate:a", 0.8, 0.3)
+	# The full-screen grade does not pulse on the beat any more (the whole picture flickered).
 
 
 ## A short stepped light pool around the hero on an ON-BEAT riff.

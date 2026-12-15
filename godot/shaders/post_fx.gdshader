@@ -1,5 +1,5 @@
 // Full-screen grade over the world (backdrop + room), under the HUD: stepped pixel-art vignette,
-// split toning (cool violet shadows, warm forge highlights) and a faint warm pulse on every beat.
+// split toning (cool violet shadows, warm forge highlights); `pulse` (beat flash) is unused for now.
 // Tuning in Cfg.LIGHTING; the beat pulse is driven by VerticalSlice._on_beat.
 shader_type canvas_item;
 

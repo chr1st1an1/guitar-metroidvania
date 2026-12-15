@@ -126,6 +126,9 @@ godot/
 - Komiksowe napisy walki: `python3 tools/make_fx_text.py` rysuje `assets/fx_text/<słowo>.png` (ON-BEAT!, MISS!...,
   grafika 2× w skali 0,5). `VerticalSlice._float_text` i tytuł `_banner` pokazują grafikę, gdy istnieje plik o nazwie
   tekstu (małe litery, reszta znaków → `_`), inaczej pikselową czcionkę; tuning w `Cfg.FX_TEXT`.
+  Ten sam skrypt rysuje napisy HUD-u (`hud_*.png`: HP, GAIN, MAX!, COMBO, nazwa świata, BPM, ocena na pasku metronomu)
+  i pojedyncze znaki cyfr `hud_glyph_<steel|gold>_<znak>.png`; `scripts/ui/comic_label.gd` (`ComicLabel`) składa je
+  w rząd. Bez grafik HUD wraca do pikselowej czcionki. Obraz nie pulsuje już na beat (`LIGHTING.beat_pulse = 0`).
 - Postacie PixelLab (bohater, rycerz) są rysowane `Cfg.GROUND_SINK_PX` (2 px grafiki) niżej niż linia kolizji, bo górne
   2 px podłogi to ciemny obrys — bez tego stopy wyglądają, jakby wisiały nad ziemią.
 - Światło i efekty (pierwsza wersja, `Cfg.LIGHTING`, każdy element da się wyłączyć): pełnoekranowy shader

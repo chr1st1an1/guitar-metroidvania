@@ -51,6 +51,24 @@ WORDS = {
     'checkpoint':        ('CHECKPOINT', 'purple', 13, False, 'flat'),
 }
 
+# HUD labels in the same style, smaller (shown at scale 0.5 like the combat words).
+HUD_HEIGHT = 11
+HUD_WORDS = {
+    'hud_hp':          ('HP', 'blood', HUD_HEIGHT, False, 'flat'),
+    'hud_gain':        ('GAIN', 'fire', HUD_HEIGHT, False, 'flat'),
+    'hud_max':         ('MAX!', 'gold', HUD_HEIGHT, False, 'bounce'),
+    'hud_combo':       ('COMBO', 'steel', HUD_HEIGHT, False, 'flat'),
+    'hud_combo_gold':  ('COMBO', 'gold', HUD_HEIGHT, False, 'flat'),
+    'hud_bpm':         ('BPM', 'steel', HUD_HEIGHT, False, 'flat'),
+    'hud_world_1':     ('W1 FORGE OF STEEL', 'purple', HUD_HEIGHT, False, 'flat'),
+    'hud_on_beat':     ('ON-BEAT!', 'fire', HUD_HEIGHT, False, 'bounce'),
+    'hud_power_chord': ('POWER CHORD!', 'purple', HUD_HEIGHT, False, 'bounce'),
+    'hud_early':       ('EARLY!', 'blood', HUD_HEIGHT, False, 'broken'),
+    'hud_late':        ('LATE!', 'blood', HUD_HEIGHT, False, 'broken'),
+}
+# Single characters for numbers (combo count, BPM): hud_glyph_<scheme>_<char>.
+HUD_GLYPHS = {'steel': '0123456789X', 'gold': '0123456789X'}
+
 
 def lerp(a, b, t):
     return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
@@ -204,7 +222,12 @@ def render(text, scheme, height, with_burst, style, seed):
 def main():
     os.makedirs(OUT, exist_ok=True)
     made = []
-    for i, (name, spec) in enumerate(WORDS.items()):
+    words = dict(WORDS)
+    words.update(HUD_WORDS)
+    for scheme, chars in HUD_GLYPHS.items():
+        for ch in chars:
+            words['hud_glyph_%s_%s' % (scheme, ch.lower())] = (ch, scheme, HUD_HEIGHT, False, 'flat')
+    for i, (name, spec) in enumerate(words.items()):
         img = render(*spec, seed=100 + i)
         img.save(os.path.join(OUT, name + '.png'))
         made.append((name, img))
