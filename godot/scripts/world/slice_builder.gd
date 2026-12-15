@@ -19,6 +19,9 @@ const FLOOR := 1
 const WALL := 2
 ## World 1 dual-grid art: atlas of 32x32 tiles, 9 per row, drawn at scale 0.5 (tools/make_world1_tiles.py).
 const TERRAIN_ART := 32
+## world1_lips.png: lip height and the row of the floor surface inside it (art px).
+const LIP_H := 16
+const LIP_SURFACE := 12
 const TERRAIN_ATLAS_COLUMNS := 9
 ## Variants of the walkable floor surface (atlas 81..86) and of the brick fill (87..93), as in
 ## src/data/terrain.ts.
@@ -221,6 +224,38 @@ static func _is_solid(r: int, c: int) -> bool:
 	return r >= 0 and r < m.size() and c >= 0 and c < m[r].length() and m[r][c] == "#"
 
 
+## Rubble lips (world1_lips.png from tools/make_world1_tiles.py): art over the top edge of the
+## walkable floor so the ground line is not ruler-straight. Collision stays flat. Only on floor cells
+## whose neighbours left and right are floor too (lips never hang over a platform end); variant by a
+## fixed hash of the position. Drawn in front of the characters, so feet stand among the rubble.
+static func _add_lips(world: Node, map: Array) -> void:
+	var path := WORLD_TILES + "world1_lips.png"
+	if not ResourceLoader.exists(path):
+		return
+	var tex: Texture2D = load(path)
+	var count := int(tex.get_width() / TERRAIN_ART)
+	var root: Node2D = _node(Node2D.new(), "Lips", world)
+	root.z_index = 31
+	var surface := func(r: int, c: int) -> bool:
+		return _is_solid(r, c) and r > 0 and not _is_solid(r - 1, c) and map[r - 1][c] != "C" \
+			and not (map[r - 1][c] as String).is_valid_int()
+	for r in range(1, map.size()):
+		for c in range(1, (map[r] as String).length() - 1):
+			if not (surface.call(r, c) and surface.call(r, c - 1) and surface.call(r, c + 1)):
+				continue
+			var h := (c * c * 13 + r * 7 + c * 5) % 10
+			if h >= count:
+				continue
+			var lip := Sprite2D.new()
+			lip.texture = tex
+			lip.region_enabled = true
+			lip.region_rect = Rect2(h * TERRAIN_ART, 0, TERRAIN_ART, LIP_H)
+			lip.centered = false
+			lip.scale = Vector2.ONE * TILE / TERRAIN_ART
+			lip.position = Vector2(c * TILE, r * TILE - LIP_SURFACE * TILE / float(TERRAIN_ART))
+			_node(lip, "Lip_%d_%d" % [c, r], root)
+
+
 ## Door digit cell: one Marker2D per door (World/Doors/Door<digit>, group "door"), meta "door" =
 ## digit and "rect" = the opening in world units; its position is the bottom cell's floor point.
 static func _add_door_cell(doors_root: Node2D, digit: String, cell: Rect2) -> void:
@@ -357,6 +392,7 @@ static func build(tileset: TileSet, room_id: String = World1.START_ROOM) -> Node
 				var i := terrain_tile(map, vr, vc)
 				if i > 0:
 					terrain.set_cell(Vector2i(vc, vr), 0, Vector2i(i % TERRAIN_ATLAS_COLUMNS, i / TERRAIN_ATLAS_COLUMNS))
+		_add_lips(world, map)
 		if ResourceLoader.exists(WORLD_TILES + "world1_cracked.png"):
 			crack_tex = load(WORLD_TILES + "world1_cracked.png")
 		else:

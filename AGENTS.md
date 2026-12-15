@@ -114,6 +114,10 @@ godot/
   miejscu w rytm (`Knight._render`); klatki, w których metronomu nie da się oddzielić od płonącego miecza, zachowują
   narysowany. Chód zsynchronizowany z beatem (cykl na 2 beaty). Po zmianie grafik uruchom skrypt ponownie.
   Bez tych plików rycerz wraca do proceduralnego `knight.png`.
+- Nierówna krawędź podłogi: `tools/make_world1_tiles.py` generuje też `assets/world_1_assets/world1_lips.png`
+  (6 „warg” gruzu 32×16, powierzchnia w wierszu 12), które `SliceBuilder._add_lips` kładzie na wierzchu podłogi
+  (komórka `#` z pustym nad nią, sąsiedzi po bokach też takie) stałym hashem, przed postaciami (z_index 31).
+  Kolizja zostaje płaska; skrypt zapisuje już tylko do `godot/` (Phaser zamrożony).
 - Postacie PixelLab (bohater, rycerz) są rysowane `Cfg.GROUND_SINK_PX` (2 px grafiki) niżej niż linia kolizji, bo górne
   2 px podłogi to ciemny obrys — bez tego stopy wyglądają, jakby wisiały nad ziemią.
 - Tło Godota: dwie warstwy `assets/world_1_forge/` (`world_1_forge_bg.png` 0.15, `world_1_forge_mid.png` 0.5) w

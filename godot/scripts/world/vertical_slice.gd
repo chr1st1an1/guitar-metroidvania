@@ -57,6 +57,10 @@ var _enemy_templates: Array[Node] = []
 var room_id: String = World1.START_ROOM
 ## Fading out through a door / warping to another room.
 var _leaving := false
+## Clock time of the last jump key press (from the input event, like attacks).
+var _jump_press_time := -INF
+## Beat jump: the current jump took off from an ON-BEAT press -> wider attack window until landing.
+var _beat_jump := false
 
 @onready var world: Node2D = $World
 @onready var tiles: TileMapLayer = $World/Tiles
@@ -108,6 +112,7 @@ func _ready() -> void:
 	player.position = _spawn_point
 	player.facing = _entry_facing()
 	player.landed.connect(_on_player_landed)
+	player.jumped.connect(_on_player_jumped)
 	aura.material = Fx.add_material()
 	aura.visible = false
 	for d in get_tree().get_nodes_in_group("dummy"):
@@ -173,6 +178,8 @@ func _input(event: InputEvent) -> void:
 		var order: Array = World1.WARP_ORDER
 		_leave_room(order[(order.find(room_id) + 1) % order.size()], "")
 		return
+	if key and key.pressed and not key.echo and event.is_action("jump"):
+		_jump_press_time = _rm.now()
 	if key and event.is_action("attack"):
 		if key.echo:
 			return
@@ -449,6 +456,7 @@ func _kill_player() -> void:
 func _respawn_player() -> void:
 	health.reset()
 	hud.flash_health()
+	_beat_jump = false
 	player.respawn(_spawn_point, Cfg.PLAYER_HEALTH.respawn_invuln_sec)
 	attack_gate.reset()
 	if Cfg.CHECKPOINT.respawn_enemies:
@@ -466,7 +474,17 @@ func _respawn_enemies() -> void:
 		enemies_root.add_child(t.duplicate())
 
 
+## A jump whose key press was ON-BEAT (judged without using up the beat) widens the attack window
+## while airborne; a little purple puff at the feet shows it.
+func _on_player_jumped() -> void:
+	var nb: Dictionary = _rm.nearest_beat(_jump_press_time)
+	_beat_jump = _rm.running and absf(nb.offset_sec * 1000.0) <= Cfg.RHYTHM.hit_window_ms
+	if _beat_jump:
+		_sparks(player.position.x, player.position.y, Cfg.pal("purpleLight"), 4, 40)
+
+
 func _on_player_landed(vy: float) -> void:
+	_beat_jump = false
 	if vy > 250.0:
 		_synth.play_thud()
 		_dust(player.position.x, player.position.y, 4)
@@ -524,7 +542,8 @@ func _update_charge() -> void:
 
 
 func _fire_riff(time: float, charged: bool) -> Dictionary:
-	var hit: Dictionary = _rm.judge(time)
+	var air := _beat_jump and not player.grounded()
+	var hit: Dictionary = _rm.judge(time, Cfg.RHYTHM.air_hit_window_ms if air else -1.0)
 	var on: bool = hit.judgement == "ON_BEAT"
 	groove.register(hit, charged)
 	attack_gate.register(hit)

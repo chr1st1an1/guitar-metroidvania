@@ -10,6 +10,8 @@ extends CharacterBody2D
 ## pose falls back along a chain, ending at the procedural sheet (assets/generated/hero.png).
 
 signal landed(impact_speed: float)
+## Takeoff of a jump (not a fall off a ledge).
+signal jumped
 
 @export var pose_idle: Texture2D
 @export var pose_run: Texture2D
@@ -213,6 +215,7 @@ func step(dt: float, input: Dictionary, beat_phase: float) -> void:
 		velocity.y = -P.jump_velocity
 		_jump_buffer = 0.0
 		_coyote = 0.0
+		jumped.emit()
 	if _stun == 0.0 and _jump_held_last and not input.jump_held and velocity.y < 0.0:
 		velocity.y *= P.jump_cut
 	_jump_held_last = input.jump_held

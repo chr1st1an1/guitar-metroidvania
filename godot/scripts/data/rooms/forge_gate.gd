@@ -4,6 +4,7 @@ extends RefCounted
 ## West to east: spawn, control signs and checkpoint, two crawlers (no knights before the pedal), the
 ## Distortion pedal on a 3-tile dais, a training dummy, then a cracked barrier on the main path and
 ## the east door to the Foundry. The west wall stays solid until the Altar Sanctum (A0) exists.
+## The floor rises and drops by single tiles (low humps, a shallow dip around the dummy).
 ## The shelf at row 8 (cols 1-5, 6 tiles above the floor) is a secret for the double jump
 ## (7-string + Wah).
 ##
@@ -34,9 +35,9 @@ const MAP: Array[String] = [
 	"#................................##....#",
 	"#......................P.........CC....#",
 	"#...............N....#####.......CC....2",
-	"#..............####..#####.......CC....2",
-	"#A..S.R...N....####..#####..D.A..CC....2",
-	"########################################",
+	"#.........N....####..#####.......CC....2",
+	"#A..S.R.#####..###########....A..CC....2",
+	"###########################.D.##########",
 	"########################################",
 	"########################################",
 ]
