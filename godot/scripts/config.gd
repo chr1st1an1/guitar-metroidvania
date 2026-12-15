@@ -17,6 +17,8 @@ const TILE := 16
 
 ## Parallax layers, back to front (same data as PARALLAX_LAYERS in the prototype).
 ## scroll_factor: 0 = fixed to the screen, 1 = moves with the world. depth = z order (behind tiles).
+## Each layer repeats as art + mirrored art (ParallaxBackdrop.mirror_wrapped), so PNGs whose edges
+## don't match still loop without a seam; "mirror_wrap": false in a layer turns that off.
 const PARALLAX_LAYERS := [
 	{"key": "world_1_forge_bg", "file": "res://assets/world_1_forge/world_1_forge_bg.png", "scroll_factor": 0.15, "depth": -40},
 	{"key": "world_1_forge_mid", "file": "res://assets/world_1_forge/world_1_forge_mid.png", "scroll_factor": 0.5, "depth": -20},
