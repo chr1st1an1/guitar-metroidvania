@@ -8,7 +8,7 @@ extends Node2D
 ## put into a Parallax2D (scroll_scale.x = scroll_factor, z_index = depth, repeat_size.x = 344).
 ## A custom node is used instead of Parallax2D so the result is pixel-identical to the prototype
 ## under the 2x camera zoom: each layer is a row of Sprite2D copies of the art, scaled by the
-## smallest whole factor that covers the 640x360 screen (344x192 -> 2x, 640x360 -> 1x; the excess
+## smallest whole factor that covers the screen (344x192 -> 2x, 640x360 -> 1x; the excess
 ## is cropped from the top), shifted by camera.x * scroll_factor / scale and snapped to whole
 ## screen pixels, wrapping seamlessly in X.
 
@@ -17,7 +17,7 @@ const PH := Cfg.PARALLAX_PLACEHOLDER
 var _layers: Array[Dictionary] = []
 
 
-## Smallest whole on-screen scale at which the art covers the 640x360 screen
+## Smallest whole on-screen scale at which the art covers the screen
 ## (fractional only for art larger than the screen).
 static func cover_scale(w: float, h: float) -> float:
 	var fill := maxf(Cfg.SCREEN_WIDTH / w, Cfg.SCREEN_HEIGHT / h)

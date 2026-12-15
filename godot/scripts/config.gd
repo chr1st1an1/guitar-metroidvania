@@ -4,15 +4,15 @@ extends RefCounted
 ## Global constants & tuning — 1:1 copy of src/config.ts from the Phaser prototype.
 ## Keep magic numbers here, not in scenes.
 ##
-## Units: "world units" are the Phaser world units. The visible area is 320x180 world units,
-## the Camera2D zooms 2x onto the 640x360 base resolution, so 16 px tiles show as 2x2 blocks and the
+## Units: "world units" are the Phaser world units. The visible area is 384x216 world units
+## (zoomed out 20% from the prototype's 320x180), the Camera2D zooms 2x onto the 768x432 base resolution, so 16 px tiles show as 2x2 blocks and the
 ## 64 px hero PNGs (drawn at scale 0.5) render 1:1.
 
-const GAME_WIDTH := 320
-const GAME_HEIGHT := 180
+const GAME_WIDTH := 384
+const GAME_HEIGHT := 216
 const RENDER_SCALE := 2
-const SCREEN_WIDTH := GAME_WIDTH * RENDER_SCALE   # 640
-const SCREEN_HEIGHT := GAME_HEIGHT * RENDER_SCALE # 360
+const SCREEN_WIDTH := GAME_WIDTH * RENDER_SCALE   # 768
+const SCREEN_HEIGHT := GAME_HEIGHT * RENDER_SCALE # 432
 const TILE := 16
 
 ## Parallax layers, back to front (same data as PARALLAX_LAYERS in the prototype).
@@ -101,6 +101,9 @@ const HERO_ART := {
 const FX_TEXT := {"dir": "res://assets/fx_text/", "scale": 0.5, "pop_from": 0.6, "pop_over": 1.2,
 	"pop_sec": 0.08, "settle_sec": 0.08, "life_sec": 0.8, "rise": 18.0}
 
+## Wall signs from the rooms' SIGNS lists (hidden: they cluttered the backdrop; the data stays).
+const SHOW_WALL_SIGNS := false
+
 const CAMERA := {"lerp_x": 1.0, "lerp_y": 0.12, "offset_y": 20.0, "hud_bottom": 26.0}
 
 const PLAYER := {
@@ -131,6 +134,9 @@ const COMBAT := {
 	"wave_range_on_beat": 120.0,
 	"wave_range_charged": 160.0,
 	"wave_speed_on_beat_mul": 1.25,
+	## A wall stops a riff wave only if its top reaches this far above the wave's centre; lower
+	## steps (1-tile ledges) let the wave carry over them.
+	"wave_step_clearance": 4.0,
 	## Anti-mash: an OFF-BEAT attack jams the guitar for this long.
 	"off_beat_jam_sec": 0.7,
 }
