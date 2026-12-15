@@ -20,7 +20,9 @@ const TILE := 16
 ## Each layer repeats as art + mirrored art (ParallaxBackdrop.mirror_wrapped), so PNGs whose edges
 ## don't match still loop without a seam; "mirror_wrap": false in a layer turns that off.
 const PARALLAX_LAYERS := [
-	{"key": "world_1_forge_bg", "file": "res://assets/world_1_forge/world_1_forge_bg.png", "scroll_factor": 0.15, "depth": -40},
+	{"key": "world_1_forge_bg", "file": "res://assets/world_1_forge/world_1_forge_bg.png", "scroll_factor": 0.15, "depth": -40,
+		## Animated furnaces and molten streams (shaders/forge_glow.gdshader); remove "glow" to turn off.
+		"glow": {"shader": "res://shaders/forge_glow.gdshader", "strength": 0.35, "speed": 1.0, "levels": 3.0}},
 	{"key": "world_1_forge_mid", "file": "res://assets/world_1_forge/world_1_forge_mid.png", "scroll_factor": 0.5, "depth": -20},
 ]
 

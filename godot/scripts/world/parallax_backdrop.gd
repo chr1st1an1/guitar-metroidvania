@@ -24,6 +24,22 @@ static func cover_scale(w: float, h: float) -> float:
 	return ceilf(fill) if fill >= 1.0 else fill
 
 
+## The layer's animated-glow material (def "glow": shader path + uniforms), or null.
+static func _glow_material(def: Dictionary) -> ShaderMaterial:
+	var g: Dictionary = def.get("glow", {})
+	if g.is_empty():
+		return null
+	var sh := load(g.shader) as Shader
+	if sh == null:
+		return null
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	for k in g:
+		if k != "shader":
+			m.set_shader_parameter(k, g[k])
+	return m
+
+
 ## The art followed by its mirror image (twice as wide). Repeating that pair never shows a seam,
 ## even when the PNG's left and right edges don't match.
 static func mirror_wrapped(tex: Texture2D) -> Texture2D:
@@ -66,6 +82,7 @@ static func populate(root: Node2D, owner_node: Node = null) -> void:
 		# Art taller than the screen: keep the bottom (horizon / ground), crop the top.
 		var y := minf(0.0, Cfg.GAME_HEIGHT - tex.get_height() * sc)
 		var count := int(ceil(Cfg.GAME_WIDTH / span)) + 1
+		var glow_mat := _glow_material(def)
 		var layer := Node2D.new()
 		layer.name = def.key
 		layer.z_index = def.depth
@@ -78,6 +95,8 @@ static func populate(root: Node2D, owner_node: Node = null) -> void:
 			s.texture = tex
 			s.centered = false
 			s.scale = Vector2(sc, sc)
+			if glow_mat:
+				s.material = glow_mat
 			s.position = Vector2(i * span, y)
 			layer.add_child(s)
 			if owner_node:
