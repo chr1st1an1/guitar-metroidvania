@@ -30,7 +30,7 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC_DIR = os.path.join(ROOT, 'godot/assets/world_1_assets')
-OUT_DIRS = [SRC_DIR, os.path.join(ROOT, 'public/assets/world_1_assets')]
+OUT_DIRS = [SRC_DIR]   # Godot only (the Phaser prototype in public/ is frozen)
 T = 32   # tile size in the sheets
 Q = 16   # quadrant size
 
@@ -222,8 +222,76 @@ for y, x in enumerate(path):
         for k in range(2, 5):
             px[x + d * k, y + k // 2] = GLOW if k < 4 else EMBER
 
+# Rubble lips: art drawn over the top edge of the walkable floor so the ground line is not ruler-
+# straight (collision stays flat). Each lip is 32x16 art px (one 16x16 cell at scale 0.5); the floor
+# surface (the dark outline row of the floor-top tile) is lip row LIP_SURFACE. Bumps and stones rise
+# up to 7 art px (3.5 world units) above it and never touch the lip's left/right 3 px, so lips and
+# bare floor join anywhere. world1_lips.png holds LIP_VARIANTS lips side by side.
+LIP_SURFACE, LIP_VARIANTS = 12, 6
+
+
+def lips(base):
+    bp = base.load()
+    outline = bp[16, 16] if bp[16, 16][3] else (24, 14, 26, 255)
+    hi = [(144, 69, 52, 255), (135, 67, 53, 255)]
+    fill = [(127, 61, 54, 255), (121, 61, 54, 255), (129, 65, 55, 255), (116, 61, 57, 255)]
+    deep = (101, 56, 60, 255)
+    stone = [(110, 92, 108, 255), (86, 70, 84, 255)]
+    rng = random.Random(41)
+    out = []
+    for v in range(LIP_VARIANTS):
+        lip = Image.new('RGBA', (T, 16), (0, 0, 0, 0))
+        px = lip.load()
+        mask = set()
+        # 1-2 rubble humps: a plateau with ragged shoulders.
+        x = rng.randint(3, 6)
+        for _ in range(rng.choice((1, 2, 2))):
+            w = rng.randint(7, 14)
+            if x + w > T - 3:
+                break
+            top = rng.randint(3, 7)
+            for i in range(w):
+                edge = min(i, w - 1 - i)
+                h = max(1, min(top, 2 * edge + 1 + rng.choice((0, 1)))) if edge < 3 else top - rng.choice((0, 0, 0, 1))
+                for y in range(LIP_SURFACE - h, LIP_SURFACE + 1):
+                    mask.add((x + i, y))
+            x += w + rng.randint(2, 5)
+        for (mx, my) in mask:
+            px[mx, my] = rng.choice(fill) if my < LIP_SURFACE else fill[0]
+        for (mx, my) in mask:
+            if my >= LIP_SURFACE:
+                continue
+            if (mx, my - 1) not in mask:
+                px[mx, my] = outline
+                if (mx, my + 1) in mask and my + 1 < LIP_SURFACE:
+                    px[mx, my + 1] = rng.choice(hi)
+            elif (mx - 1, my) not in mask or (mx + 1, my) not in mask:
+                px[mx, my] = outline
+            elif rng.random() < 0.08:
+                px[mx, my] = deep
+        # Loose stones on the bare stretches: 2-3 px pebbles sitting on the surface.
+        for _ in range(rng.randint(1, 3)):
+            sx = rng.randint(3, T - 6)
+            if any((sx + d, LIP_SURFACE - 1) in mask for d in range(-1, 4)):
+                continue
+            sw = rng.choice((2, 3))
+            c = rng.choice(stone)
+            for d in range(sw):
+                px[sx + d, LIP_SURFACE - 1] = c
+                px[sx + d, LIP_SURFACE] = outline
+            px[sx + rng.randrange(sw), LIP_SURFACE - 2] = outline
+        out.append(lip)
+    sheet = Image.new('RGBA', (T * LIP_VARIANTS, 16), (0, 0, 0, 0))
+    for i, l in enumerate(out):
+        sheet.paste(l, (i * T, 0))
+    return sheet
+
+
+lip_sheet = lips(tiles[FLOOR_TOP])
+
 for out_dir in OUT_DIRS:
     os.makedirs(out_dir, exist_ok=True)
     atlas.save(os.path.join(out_dir, 'world1_terrain.png'))
     cracked.save(os.path.join(out_dir, 'world1_cracked.png'))
+    lip_sheet.save(os.path.join(out_dir, 'world1_lips.png'))
     print('wrote', out_dir)
