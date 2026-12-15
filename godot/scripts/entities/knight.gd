@@ -39,6 +39,8 @@ var _use_art := false
 ## "walking/east" -> {frames: Array[Texture2D], centre_x, foot, anchors}
 var _art := {}
 var _body := BODY
+var _rod_new: Texture2D
+var _rod_legacy: Texture2D
 ## Playing clip: set name ("idle" | "walking" | "attack" | "down"), frames from..to at fps, time t.
 var _clip := {"set": "idle", "from": 0, "to": 0, "fps": 0.0, "t": 0.0}
 var _walk_timer := 0.0
@@ -88,13 +90,8 @@ func kick(player_x: float, player_on_level: bool) -> String:
 	var action := brain.on_kick(player_x, player_on_level)
 	match action:
 		"step":
-			_set_pose("step", 0.12)
+			# No hop: tick() walks the knight smoothly to brain.x until the next kicks.
 			_walk_timer = WALK_HOLD_SEC
-			var tw := create_tween()
-			Fx.eased(tw.tween_property(self, "position:x", brain.x, 0.07), "Quad.out")
-			var hop := create_tween()
-			hop.tween_property(sprite, "position:y", -2.0, 0.035)
-			hop.tween_property(sprite, "position:y", 0.0, 0.035)
 		"leap":
 			_set_pose("leap", LEAP_SEC + 0.05)
 			var tw := create_tween()
@@ -128,6 +125,7 @@ func tick(dt: float, beat_position: float) -> void:
 		return
 	_pose_timer -= dt
 	_strike_timer = maxf(0.0, _strike_timer - dt)
+	_walk_to_brain(dt)
 	if _pose_timer <= 0.0 and _pose != "idle" and not brain.is_staggered():
 		_set_pose("idle", 0.0)
 	if not brain.is_staggered() and _pose == "stagger":
@@ -149,6 +147,18 @@ func tick(dt: float, beat_position: float) -> void:
 
 
 ## Visual feedback when a hit bounces off the shield.
+## Walks at a steady pace toward the position the brain picked on the kicks (it steps in bursts
+## on the drum pattern; the body follows evenly, so the knight walks instead of hopping).
+func _walk_to_brain(dt: float) -> void:
+	var K: Dictionary = Cfg.KNIGHT
+	var per_beat: float = maxf(K.step_px, K.chase_step_px) * K.walk_speed_mul
+	var speed: float = per_beat / RhythmManager.beat_duration()
+	var before := position.x
+	position.x = move_toward(position.x, brain.x, speed * dt)
+	if absf(position.x - before) > 0.0:
+		_walk_timer = maxf(_walk_timer, 0.1)
+
+
 func block_flash() -> void:
 	if _use_art:
 		if _pose in ["idle", "step", "block"]:
@@ -258,6 +268,10 @@ func _load_art() -> void:
 			frames.append(t)
 		_art[key] = {"frames": frames, "centre_x": float(d.centre_x), "foot": float(d.foot), "anchors": d.anchors}
 	var rod := load(KnightArt.METRONOME) as Texture2D
+	_rod_legacy = load(KnightArt.METRONOME_LEGACY) as Texture2D
+	if _rod_legacy == null:
+		_rod_legacy = rod
+	_rod_new = rod
 	for key in ["idle/east", "idle/west", "blocking/east", "blocking/west", "walking/east", "walking/west",
 			"jumping/east", "jumping/west", "attack/east", "attack/west", "down/east", "down/west"]:
 		if not _art.has(key):
@@ -271,9 +285,8 @@ func _load_art() -> void:
 	sprite.centered = false
 	sprite.flip_h = false
 	sprite.scale = Vector2(ART_SCALE, ART_SCALE)
-	pendulum.texture = rod
+	_set_rod(rod)
 	pendulum.centered = false
-	pendulum.offset = Vector2(-rod.get_width() / 2.0, -rod.get_height())
 	pendulum.scale = Vector2(ART_SCALE, ART_SCALE)
 	pendulum.z_index = -1
 	shield.visible = false
@@ -310,7 +323,16 @@ func _render(swing: float) -> void:
 	_show(set_name, f, swing)
 
 
+## The new model (idle, walking) and the old one (other sets) have different metronome rods.
+func _set_rod(rod: Texture2D) -> void:
+	if pendulum.texture == rod:
+		return
+	pendulum.texture = rod
+	pendulum.offset = Vector2(-rod.get_width() / 2.0, -rod.get_height())
+
+
 func _show(set_name: String, f: int, swing: float) -> void:
+	_set_rod(_rod_new if set_name in KnightArt.NEW_MODEL_SETS else _rod_legacy)
 	var a: Dictionary = _art["%s/%s" % [set_name, "east" if brain.dir > 0 else "west"]]
 	f = clampi(f, 0, a.frames.size() - 1)
 	sprite.texture = a.frames[f]

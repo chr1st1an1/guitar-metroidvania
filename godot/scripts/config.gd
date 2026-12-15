@@ -161,6 +161,8 @@ const KNIGHT := {
 	"hp": 30,
 	"step_px": 8.0,
 	"chase_step_px": 12.0,
+	## The body walks smoothly to where the kicks put it, at this times the faster step per beat.
+	"walk_speed_mul": 1.25,
 	"aggro_range": 120.0,
 	"strike_range": 42.0,
 	"strikes_per_windup": 2,
@@ -170,7 +172,8 @@ const KNIGHT := {
 	## Leap at the hero: when it is within leap_range but out of strike_range, the knight covers up
 	## to leap_px on one kick (stopping short of the hero), at most once every leap_cooldown_kicks kicks.
 	"leap_range": 96.0,
-	"leap_px": 40.0,
+	## 0 = no leaps (they looked like hopping on the beat); 40 brings them back.
+	"leap_px": 0.0,
 	"leap_cooldown_kicks": 4,
 	"leap_hop": 6.0,
 	"strike_active_sec": 0.15,
