@@ -96,7 +96,8 @@ godot/
   animacje (kolejność naturalna klatek): bieg `assets/hero_running/east/` i spoczynek `assets/hero_idle_annimation/`
   w pętli (`HERO_ART.run_fps` / `idle_fps`), skok `assets/hero_jumping_annimation/east/` — klatka zależy od prędkości
   pionowej (odbicie → szczyt → opadanie; „running jump” z PixelLab, `HERO_ART.jump_animation = false` → statyczna poza
-  `hero_jumping.png`), atak `assets/hero_attack_animation/east/` — raz na cios, `attack_fps`,
+  `hero_jumping.png`), atak `assets/hero_attack_animation/east/` — raz na cios, `attack_fps` (atak w biegu po ziemi: opcjonalne
+  klatki `assets/hero_run_attack/east/`, a bez nich nogi dalej grają cykl biegu),
   poza ataku trwa co najmniej tyle co animacja. Poza `hero_jammed.png` — gdy gitara jest zacięta, a bohater stoi (bez czerwonego
   odcienia `MISS_TINT`, który dotyczy tylko innych póz).
   Czytelność na ciemnym tle: shader `shaders/hero.gdshader` (obrys 1 px + rozjaśnienie, `HERO_ART.outline_color` / `brightness`);

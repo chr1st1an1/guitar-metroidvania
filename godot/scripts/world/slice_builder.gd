@@ -39,6 +39,8 @@ const RUN_DIR := "res://assets/hero_running/east/"
 const IDLE_DIR := "res://assets/hero_idle_annimation/"
 const JUMP_DIR := "res://assets/hero_jumping_annimation/east/"
 const ATTACK_DIR := "res://assets/hero_attack_animation/east/"
+## Optional: attack while running (PixelLab "running attack"); without it the run cycle keeps going.
+const RUN_ATTACK_DIR := "res://assets/hero_run_attack/east/"
 
 const S_SLICE := "res://scripts/world/vertical_slice.gd"
 const S_PARALLAX := "res://scripts/world/parallax_backdrop.gd"
@@ -309,6 +311,11 @@ static func jump_frames() -> Array[Texture2D]:
 ## Hero attack frames, same rules as run_frames().
 static func attack_frames() -> Array[Texture2D]:
 	return frames_in(ATTACK_DIR)
+
+
+## Hero attack-while-running frames (optional folder), same rules as run_frames().
+static func run_attack_frames() -> Array[Texture2D]:
+	return frames_in(RUN_ATTACK_DIR)   # empty when the folder does not exist
 
 
 static func frames_in(folder: String) -> Array[Texture2D]:
