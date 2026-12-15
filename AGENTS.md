@@ -128,6 +128,10 @@ godot/
   tekstu (małe litery, reszta znaków → `_`), inaczej pikselową czcionkę; tuning w `Cfg.FX_TEXT`.
 - Postacie PixelLab (bohater, rycerz) są rysowane `Cfg.GROUND_SINK_PX` (2 px grafiki) niżej niż linia kolizji, bo górne
   2 px podłogi to ciemny obrys — bez tego stopy wyglądają, jakby wisiały nad ziemią.
+- Światło i efekty (pierwsza wersja, `Cfg.LIGHTING`, każdy element da się wyłączyć): pełnoekranowy shader
+  `shaders/post_fx.gdshader` w `CanvasLayer` 5 (nad tłem i światem, pod HUD-em) — schodkowa winieta, tonowanie
+  (fioletowe cienie, ciepłe światła), ciepły błysk na beat; schodkowe plamy światła pochodni (`Glow.bands`);
+  iskry `CPUParticles2D` unoszące się z dołu pokoju i z pochodni; krótkie światło przy bohaterze po riffie ON-BEAT.
 - Pasek metronomu (`scripts/ui/rhythm_bar.gd`) rysowany w `_draw()`: kuta płyta z nitami i kolcami na końcach,
   znaczniki-kostki gitarowe, igła z klejnotem w punkcie uderzenia (podgląd `docs/rhythm_bar_preview.png`).
 - Tło Godota: dwie warstwy `assets/world_1_forge/` (`world_1_forge_bg.png` 0.15, `world_1_forge_mid.png` 0.5) w

@@ -240,8 +240,28 @@ func _on_beat(beat: int) -> void:
 		f.scale = Vector2(0.8, 1.6 if down else 1.3)
 		f.create_tween().tween_property(f, "scale", Vector2.ONE, 0.22)
 	for g in get_tree().get_nodes_in_group("beat_glow"):
-		g.modulate.a = 0.22 if down else 0.15
-		g.create_tween().tween_property(g, "modulate:a", 0.07, 0.3)
+		g.modulate.a = 1.0 if down else 0.8
+		g.create_tween().tween_property(g, "modulate:a", 0.55, 0.3)
+	var grade := get_node_or_null("PostFx/Grade") as ColorRect
+	if grade and grade.material is ShaderMaterial:
+		var mat := grade.material as ShaderMaterial
+		mat.set_shader_parameter("pulse", 1.0 if down else 0.6)
+		create_tween().tween_method(func(v: float) -> void: mat.set_shader_parameter("pulse", v), 1.0 if down else 0.6, 0.0, 0.25)
+
+
+## A short stepped light pool around the hero on an ON-BEAT riff.
+func _hit_light(charged: bool) -> void:
+	var g := Glow.new()
+	g.radius = 46.0 if charged else 34.0
+	g.bands = 3
+	g.color = Cfg.pal("purpleLight" if charged else "fireLight", 0.07)
+	g.material = Fx.add_material()
+	g.z_index = 4
+	g.position = player.position + Vector2(player.facing * 8.0, -16.0)
+	fx.add_child(g)
+	var tw := g.create_tween()
+	tw.tween_property(g, "modulate:a", 0.0, 0.35)
+	tw.tween_callback(g.queue_free)
 
 
 # ------------------------------------------------------------------ camera
@@ -573,6 +593,8 @@ func _fire_riff(time: float, charged: bool) -> Dictionary:
 	player.strike_pose()
 	_spawn_wave(kind, damage, charged and on)
 	bar.show_hit(hit, charged)
+	if Cfg.LIGHTING.hit_light and hit.judgement == "ON_BEAT":
+		_hit_light(charged)
 	_judgement_popup(hit, charged)
 
 	if charged and on:

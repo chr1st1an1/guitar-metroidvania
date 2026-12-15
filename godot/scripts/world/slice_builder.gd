@@ -221,6 +221,33 @@ static func _glow(parent: Node, node_name: String, pos: Vector2, radius: float, 
 	return g
 
 
+## Rising embers: tiny additive squares that fade from gold to dark red (pixel-sized, no texture).
+static func _embers(parent: Node, node_name: String, pos: Vector2, extents: Vector2, amount: int, lifetime: float, z: int) -> CPUParticles2D:
+	var p := CPUParticles2D.new()
+	p.position = pos
+	p.z_index = z
+	p.amount = maxi(1, amount)
+	p.lifetime = lifetime
+	p.preprocess = lifetime
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	p.emission_rect_extents = extents
+	p.direction = Vector2(0, -1)
+	p.spread = 25.0
+	p.gravity = Vector2(0, -6)
+	p.initial_velocity_min = 6.0
+	p.initial_velocity_max = 18.0
+	p.scale_amount_min = 1.0
+	p.scale_amount_max = 2.0
+	var ramp := Gradient.new()
+	ramp.set_color(0, Cfg.pal("gold"))
+	ramp.set_color(1, Cfg.pal("fireDark", 0.0))
+	ramp.add_point(0.4, Cfg.pal("fire", 0.9))
+	p.color_ramp = ramp
+	p.material = Fx.add_material()
+	_node(p, node_name, parent)
+	return p
+
+
 static func _is_solid(r: int, c: int) -> bool:
 	var m := _map
 	return r >= 0 and r < m.size() and c >= 0 and c < m[r].length() and m[r][c] == "#"
@@ -436,8 +463,13 @@ static func build(tileset: TileSet, room_id: String = World1.START_ROOM) -> Node
 					var tx := x + TILE / 2.0
 					var ty := y + TILE / 2.0
 					_sprite(decor, "Sconce%d_%d" % [c, r], "sconce.png", Vector2(tx, ty + 4), 6)
-					var tg := _glow(decor, "TorchGlow%d_%d" % [c, r], Vector2(tx, ty - 4), 22, Cfg.pal("fire", 0.08), 4)
+					var L: Dictionary = Cfg.LIGHTING
+					var tg := _glow(decor, "TorchGlow%d_%d" % [c, r], Vector2(tx, ty - 4), L.torch_light_radius,
+							Cfg.pal("fire", L.torch_light_alpha), 4)
+					tg.set("bands", L.torch_light_bands)
 					tg.add_to_group("beat_glow", true)
+					if L.embers and L.torch_embers > 0:
+						_embers(decor, "TorchEmbers%d_%d" % [c, r], Vector2(tx, ty - 8), Vector2(2, 1), L.torch_embers, 1.2, 8)
 					var flame := _sprite(decor, "Flame%d_%d" % [c, r], "flame.png", Vector2(tx, ty + 1), 7, Vector2(-4, -12))
 					flame.add_to_group("flame", true)
 				"P":
@@ -520,6 +552,30 @@ static func build(tileset: TileSet, room_id: String = World1.START_ROOM) -> Node
 	var aura := _sprite(world, "Aura", "ring.png", Vector2.ZERO, 29)
 	aura.visible = false
 	_node(Node2D.new(), "Fx", world)
+
+	# --- light: embers rising through the room, full-screen grade under the HUD
+	if Cfg.LIGHTING.embers:
+		var room_w := float(map[0].length() * TILE)
+		var room_h := float(map.size() * TILE)
+		var n := int(ceil(Cfg.LIGHTING.embers_per_screen * room_w / Cfg.GAME_WIDTH))
+		_embers(world, "Embers", Vector2(room_w / 2.0, room_h), Vector2(room_w / 2.0, 4), n, 6.0, 5)
+	if Cfg.LIGHTING.post_fx:
+		var post := CanvasLayer.new()
+		post.layer = 5
+		post.scale = Vector2(Cfg.RENDER_SCALE, Cfg.RENDER_SCALE)
+		_node(post, "PostFx", root)
+		var rect := ColorRect.new()
+		rect.size = Vector2(Cfg.GAME_WIDTH, Cfg.GAME_HEIGHT)
+		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://shaders/post_fx.gdshader")
+		var LT: Dictionary = Cfg.LIGHTING
+		mat.set_shader_parameter("vignette", LT.vignette)
+		mat.set_shader_parameter("vignette_steps", LT.vignette_steps)
+		mat.set_shader_parameter("grade", LT.grade)
+		mat.set_shader_parameter("pulse_strength", LT.beat_pulse)
+		rect.material = mat
+		_node(rect, "Grade", post)
 
 	# --- camera: 2x integer zoom onto the 768x432 base resolution
 	var cam := Camera2D.new()

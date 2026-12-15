@@ -106,6 +106,26 @@ const FX_TEXT := {"dir": "res://assets/fx_text/", "scale": 0.5, "pop_from": 0.6,
 ## Wall signs from the rooms' SIGNS lists (hidden: they cluttered the backdrop; the data stays).
 const SHOW_WALL_SIGNS := false
 
+## Light and post effects (first pass). Every part can be switched off on its own.
+const LIGHTING := {
+	## Full-screen grade under the HUD (shaders/post_fx.gdshader).
+	"post_fx": true,
+	"vignette": 0.45,
+	"vignette_steps": 5.0,
+	"grade": 0.2,
+	"beat_pulse": 0.05,
+	## Stepped light pools of the torches (Glow.bands), radius in world units.
+	"torch_light_radius": 40.0,
+	"torch_light_bands": 3,
+	"torch_light_alpha": 0.05,
+	## Embers rising through the room and from each torch (CPUParticles2D).
+	"embers": true,
+	"embers_per_screen": 14,
+	"torch_embers": 4,
+	## A short warm light around the hero on an ON-BEAT riff.
+	"hit_light": true,
+}
+
 const CAMERA := {"lerp_x": 1.0, "lerp_y": 0.12, "offset_y": 20.0, "hud_bottom": 26.0}
 
 const PLAYER := {
