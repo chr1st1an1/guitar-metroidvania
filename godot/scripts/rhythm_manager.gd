@@ -141,8 +141,9 @@ func nearest_beat(time: float) -> Dictionary:
 
 
 ## Judges an action at `time`. Each beat grants only one ON-BEAT, so mashing cannot farm the window.
-## Returns {judgement: "ON_BEAT"|"OFF_BEAT", beat_index, offset_ms, time}.
-func judge(time: float = NAN) -> Dictionary:
+## Returns {judgement: "ON_BEAT"|"OFF_BEAT", beat_index, offset_ms, time}. window_ms > 0 overrides
+## hit_window_ms for this call (e.g. the wider window after an on-beat jump).
+func judge(time: float = NAN, window_ms: float = -1.0) -> Dictionary:
 	if is_nan(time):
 		time = now()
 	if not running:
@@ -150,7 +151,8 @@ func judge(time: float = NAN) -> Dictionary:
 	var nb := nearest_beat(time)
 	var offset_ms: float = nb.offset_sec * 1000.0
 	var judgement := "OFF_BEAT"
-	if absf(offset_ms) <= hit_window_ms and nb.index != _consumed_beat and nb.index >= 0:
+	var window := window_ms if window_ms > 0.0 else hit_window_ms
+	if absf(offset_ms) <= window and nb.index != _consumed_beat and nb.index >= 0:
 		judgement = "ON_BEAT"
 		_consumed_beat = nb.index
 	return {"judgement": judgement, "beat_index": nb.index, "offset_ms": offset_ms, "time": time}

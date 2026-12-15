@@ -56,6 +56,9 @@ const WORLD1 := {"name": "FORGE OF STEEL", "bpm": 120.0}
 const RHYTHM := {
 	## Half-width of the ON-BEAT window in ms (±130 ms).
 	"hit_window_ms": 130.0,
+	## Beat jump: after a jump pressed ON-BEAT (within hit_window_ms), attacks in the air until
+	## landing use this wider half-window (±200 ms), so jump + riff on the beat is forgiving.
+	"air_hit_window_ms": 200.0,
 	"beats_per_bar": 4,
 	## Extra user calibration offset (ms) added to the measured audio output latency.
 	"audio_offset_ms": 0.0,

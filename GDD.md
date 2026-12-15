@@ -51,6 +51,10 @@ Każdy atak jest oceniany względem najbliższego beatu:
 | **ON-BEAT** | ±130 ms | **3× obrażeń** (15), przesterowany riff, fala o ~2× większym zasięgu (120 zamiast 56 jednostek) i szybsza, ładuje pasek **Gain** |
 | **MISS (OFF-BEAT)** | poza oknem | Obrażenia bazowe (5), krótka fala, **stłumiona, fałszująca struna**, przerwane combo i **zacięcie gitary na 0,7 s** |
 
+**Skok w rytm:** jeśli skok został wciśnięty ON-BEAT (w oknie ±130 ms), to aż do lądowania ataki w powietrzu
+mają szersze okno **±200 ms** (`RHYTHM.air_hit_window_ms`). Skok i riff „na raz” są przez to wyrozumiałe.
+Fioletowy błysk pod stopami pokazuje, że skok trafił w beat.
+
 **Zasady przeciw "mashowaniu":**
 - Po trafieniu ON-BEAT kolejny atak odblokowuje się dopiero, gdy otwiera się okno następnego beatu — maksymalnie **jeden atak na beat**.
 - Wciśnięcie ataku w tym czasie ("TOO FAST!") liczy się jak pudło: zacięcie na 0,7 s i przerwane combo.
