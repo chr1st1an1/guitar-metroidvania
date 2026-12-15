@@ -707,15 +707,27 @@ func _collide_wave(w: Dictionary) -> void:
 ## solid tile only on an exposed face it moves into (the neighbour on the side it comes from is
 ## empty). Floor and ceiling tiles it brushes against never stop it — a tall power-chord wave
 ## reaches a little below the hero's feet and would otherwise die on the floor right away.
+## A low step (a wall whose top is below the wave's upper half, e.g. a 1-tile ledge an enemy stands
+## on) does not stop it either: the riff carries over the step and reaches whatever is on it.
 func _wave_hits_wall(r: Rect2, vx: float) -> bool:
+	var block_above: float = r.get_center().y - Cfg.COMBAT.wave_step_clearance
 	var dir := 1 if vx > 0.0 else -1
 	var a := Vector2i((r.position / Cfg.TILE).floor())
 	var b := Vector2i(((r.end - Vector2(0.001, 0.001)) / Cfg.TILE).floor())
 	for y in range(a.y, b.y + 1):
 		for x in range(a.x, b.x + 1):
-			if tiles.get_cell_source_id(Vector2i(x, y)) != -1 and tiles.get_cell_source_id(Vector2i(x - dir, y)) == -1:
+			if tiles.get_cell_source_id(Vector2i(x, y)) != -1 and tiles.get_cell_source_id(Vector2i(x - dir, y)) == -1 \
+					and _column_top(x, y) * Cfg.TILE <= block_above:
 				return true
 	return false
+
+
+## Top row of the solid run of `tiles` that contains (x, y).
+func _column_top(x: int, y: int) -> int:
+	var top := y
+	while tiles.get_cell_source_id(Vector2i(x, top - 1)) != -1:
+		top -= 1
+	return top
 
 
 func _first_cell_hit(r: Rect2, layer: TileMapLayer) -> Vector2i:

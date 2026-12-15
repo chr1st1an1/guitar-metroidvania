@@ -480,7 +480,7 @@ static func build(tileset: TileSet, room_id: String = World1.START_ROOM) -> Node
 				"1", "2", "3", "4", "5", "6", "7", "8", "9":
 					_add_door_cell(doors_root, ch, Rect2(x, y, TILE, TILE))
 
-	for s in World1.signs(room_id):
+	for s in (World1.signs(room_id) if Cfg.SHOW_WALL_SIGNS else []):
 		var label := PixelText.make(s.text, Vector2(s.col * TILE, s.row * TILE), Cfg.pal("steel"))
 		label.z_index = 6
 		label.modulate.a = 0.85
@@ -521,14 +521,14 @@ static func build(tileset: TileSet, room_id: String = World1.START_ROOM) -> Node
 	aura.visible = false
 	_node(Node2D.new(), "Fx", world)
 
-	# --- camera: 2x integer zoom onto the 640x360 base resolution
+	# --- camera: 2x integer zoom onto the 768x432 base resolution
 	var cam := Camera2D.new()
 	cam.zoom = Vector2(Cfg.RENDER_SCALE, Cfg.RENDER_SCALE)
 	cam.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
 	cam.position = spawn
 	_node(cam, "Camera", root)
 
-	# --- HUD (screen space, 2x: the prototype's 320x180 coordinates)
+	# --- HUD (screen space, 2x: 384x216 coordinates)
 	var hud_layer := CanvasLayer.new()
 	hud_layer.layer = 10
 	hud_layer.scale = Vector2(Cfg.RENDER_SCALE, Cfg.RENDER_SCALE)

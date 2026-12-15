@@ -74,7 +74,7 @@ src/
 
 ```
 godot/
-  project.godot            # 640x360, stretch canvas_items + keep (+ integer), filtr Nearest, Input Map, Autoload RhythmManager
+  project.godot            # 768x432 (świat 384x216, kamera oddalona o 20% względem Phasera), stretch canvas_items + keep (+ integer), filtr Nearest, Input Map, Autoload RhythmManager
   assets/                  # kopia public/assets + assets/generated/ (proceduralne tekstury wyeksportowane z Phasera do PNG)
                            # world_1_assets/: arkusze PixelLab floor_1_ (lub floor_) i wall_tileset.png + atlas z tools/make_world1_tiles.py
   scenes/main.tscn         # scena startowa: buduje bieżący pokój GameState w pamięci (SliceBuilder)
@@ -134,7 +134,9 @@ godot/
   (`START_ROOM = "forge_gate"`); dawna plansza testowa została usunięta.
   Autoload `GameState` trzyma stan między pokojami: kostka Distortion, rozbite bariery, HP i Gain; muzyka nie
   zatrzymuje się przy przejściu. R resetuje cały stan, F3 (debug) przenosi do następnego pokoju z `WARP_ORDER`.
-- Kamera ma zoom 2, więc jednostki świata = jednostki Phasera; HUD i tło są w `CanvasLayer` ze skalą 2 (współrzędne 320×180).
+- Kamera ma zoom 2, więc jednostki świata = jednostki Phasera; HUD i tło są w `CanvasLayer` ze skalą 2 (współrzędne `Cfg.GAME_WIDTH`×`GAME_HEIGHT` = 384×216).
+  Napisy z `SIGNS` pokojów są ukryte (`Cfg.SHOW_WALL_SIGNS = false`), dane zostają.
+  Fala riffu przelatuje nad niskimi stopniami (1 kafel, `COMBAT.wave_step_clearance`), więc trafia wrogów na półkach.
 - Czas rytmu tylko z `RhythmManager.now()` (pozycja pętli perkusji na `AudioServer`), nigdy z `delta`.
 - Klasy nie mogą nazywać się jak klasy wbudowane Godota (stąd `ParallaxBackdrop`, nie `ParallaxBackground`).
 - Skrypty używane przez narzędzie w edytorze (`config`, `fx`, `world_1`, pokoje, `slice_builder`, `pixel_text`, `glow`,

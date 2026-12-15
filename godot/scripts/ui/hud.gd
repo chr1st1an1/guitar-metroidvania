@@ -2,7 +2,7 @@ class_name Hud
 extends Node2D
 ## Top-of-screen HUD (port of src/scenes/ui/Hud.ts): health, Gain meter, combo, equipment slot,
 ## world/BPM readout with a metronome LED. Lives in the HUD CanvasLayer (scaled 2x), so it uses
-## the prototype's 320x180 screen coordinates.
+## Cfg.GAME_WIDTH x GAME_HEIGHT screen coordinates.
 
 const PEDAL_TEX := preload("res://assets/generated/pedal.png")
 

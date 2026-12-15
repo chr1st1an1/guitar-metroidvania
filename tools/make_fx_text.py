@@ -33,22 +33,22 @@ BURST = {'fire': (90, 22, 10), 'purple': (52, 20, 78), 'blood': (70, 8, 18), 'st
 
 # name: (text, scheme, letter height in art px, burst behind?, style)
 WORDS = {
-    'on_beat':           ('ON-BEAT!', 'fire', 16, True, 'bounce'),
-    'power_chord':       ('POWER CHORD!', 'purple', 18, True, 'bounce'),
-    'miss':              ('MISS!', 'blood', 18, False, 'broken'),
-    'too_fast':          ('TOO FAST!', 'blood', 16, False, 'smear'),
-    'jammed':            ('JAMMED!', 'blood', 18, False, 'broken'),
-    'blocked':           ('BLOCKED', 'steel', 16, False, 'flat'),
-    'shield_broken':     ('SHIELD BROKEN!', 'purple', 16, True, 'broken'),
-    'knight_down':       ('KNIGHT DOWN!', 'fire', 16, True, 'bounce'),
-    'squashed':          ('SQUASHED!', 'fire', 16, False, 'bounce'),
-    'wrecked':           ('WRECKED!', 'fire', 16, False, 'broken'),
-    'slashed':           ('SLASHED!', 'blood', 18, False, 'slash'),
-    'clang':             ('CLANG!', 'steel', 18, False, 'bounce'),
-    'bitten':            ('BITTEN!', 'blood', 16, False, 'bounce'),
-    'wiped_out':         ('WIPED OUT!', 'blood', 30, True, 'broken'),
-    'barrier_shattered': ('BARRIER SHATTERED!', 'purple', 26, True, 'broken'),
-    'checkpoint':        ('CHECKPOINT', 'purple', 16, False, 'flat'),
+    'on_beat':           ('ON-BEAT!', 'fire', 13, True, 'bounce'),
+    'power_chord':       ('POWER CHORD!', 'purple', 14, True, 'bounce'),
+    'miss':              ('MISS!', 'blood', 14, False, 'broken'),
+    'too_fast':          ('TOO FAST!', 'blood', 13, False, 'smear'),
+    'jammed':            ('JAMMED!', 'blood', 14, False, 'broken'),
+    'blocked':           ('BLOCKED', 'steel', 13, False, 'flat'),
+    'shield_broken':     ('SHIELD BROKEN!', 'purple', 13, True, 'broken'),
+    'knight_down':       ('KNIGHT DOWN!', 'fire', 13, True, 'bounce'),
+    'squashed':          ('SQUASHED!', 'fire', 13, False, 'bounce'),
+    'wrecked':           ('WRECKED!', 'fire', 13, False, 'broken'),
+    'slashed':           ('SLASHED!', 'blood', 14, False, 'slash'),
+    'clang':             ('CLANG!', 'steel', 14, False, 'bounce'),
+    'bitten':            ('BITTEN!', 'blood', 13, False, 'bounce'),
+    'wiped_out':         ('WIPED OUT!', 'blood', 24, True, 'broken'),
+    'barrier_shattered': ('BARRIER SHATTERED!', 'purple', 21, True, 'broken'),
+    'checkpoint':        ('CHECKPOINT', 'purple', 13, False, 'flat'),
 }
 
 
