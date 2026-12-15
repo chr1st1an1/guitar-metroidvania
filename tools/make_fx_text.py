@@ -33,14 +33,14 @@ BURST = {'fire': (90, 22, 10), 'purple': (52, 20, 78), 'blood': (70, 8, 18), 'st
 
 # name: (text, scheme, letter height in art px, burst behind?, style)
 WORDS = {
-    'on_beat':           ('ON-BEAT!', 'fire', 20, True, 'bounce'),
-    'power_chord':       ('POWER CHORD!', 'purple', 22, True, 'bounce'),
+    'on_beat':           ('ON-BEAT!', 'fire', 16, True, 'bounce'),
+    'power_chord':       ('POWER CHORD!', 'purple', 18, True, 'bounce'),
     'miss':              ('MISS!', 'blood', 18, False, 'broken'),
     'too_fast':          ('TOO FAST!', 'blood', 16, False, 'smear'),
     'jammed':            ('JAMMED!', 'blood', 18, False, 'broken'),
     'blocked':           ('BLOCKED', 'steel', 16, False, 'flat'),
-    'shield_broken':     ('SHIELD BROKEN!', 'purple', 18, True, 'broken'),
-    'knight_down':       ('KNIGHT DOWN!', 'fire', 18, True, 'bounce'),
+    'shield_broken':     ('SHIELD BROKEN!', 'purple', 16, True, 'broken'),
+    'knight_down':       ('KNIGHT DOWN!', 'fire', 16, True, 'bounce'),
     'squashed':          ('SQUASHED!', 'fire', 16, False, 'bounce'),
     'wrecked':           ('WRECKED!', 'fire', 16, False, 'broken'),
     'slashed':           ('SLASHED!', 'blood', 18, False, 'slash'),
@@ -195,7 +195,7 @@ def render(text, scheme, height, with_burst, style, seed):
         img = lines
     if not with_burst:
         return img
-    bw, bh = int(W * 1.18), int(H * 1.9)
+    bw, bh = int(W * 1.12), int(H * 1.6)
     canvas = burst(bw, bh, BURST[scheme], rng)
     canvas.alpha_composite(img, ((bw - W) // 2, (bh - H) // 2))
     return canvas

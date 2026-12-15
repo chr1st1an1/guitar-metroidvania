@@ -119,6 +119,9 @@ godot/
   (6 „warg” gruzu 32×16, powierzchnia w wierszu 12), które `SliceBuilder._add_lips` kładzie na wierzchu podłogi
   (komórka `#` z pustym nad nią, sąsiedzi po bokach też takie) stałym hashem, przed postaciami (z_index 31).
   Kolizja zostaje płaska; skrypt zapisuje już tylko do `godot/` (Phaser zamrożony).
+- Komiksowe napisy walki: `python3 tools/make_fx_text.py` rysuje `assets/fx_text/<słowo>.png` (ON-BEAT!, MISS!...,
+  grafika 2× w skali 0,5). `VerticalSlice._float_text` i tytuł `_banner` pokazują grafikę, gdy istnieje plik o nazwie
+  tekstu (małe litery, reszta znaków → `_`), inaczej pikselową czcionkę; tuning w `Cfg.FX_TEXT`.
 - Postacie PixelLab (bohater, rycerz) są rysowane `Cfg.GROUND_SINK_PX` (2 px grafiki) niżej niż linia kolizji, bo górne
   2 px podłogi to ciemny obrys — bez tego stopy wyglądają, jakby wisiały nad ziemią.
 - Tło Godota: dwie warstwy `assets/world_1_forge/` (`world_1_forge_bg.png` 0.15, `world_1_forge_mid.png` 0.5) w
