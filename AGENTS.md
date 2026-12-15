@@ -105,7 +105,7 @@ godot/
   z folderów przy starcie (`Player._reload_art`), więc nowe pliki działają bez przebudowy sceny.
 - Metronom-Rycerz w Godocie: grafiki PixelLab ze źródeł `assets/knight_src/` (ignorowane przez Godota, `.gdignore`):
   poza spoczynku, poza blokowania (gdy tarcza zatrzyma cios), cykl chodu, doskok do bohatera (`jumping`, akcja „leap”
-  w `MetronomeKnight`: `KNIGHT.leap_range` / `leap_px` / `leap_cooldown_kicks`), atak (klatki 0–2 zamach, 3–8 cios)
+  w `MetronomeKnight`: `KNIGHT.leap_range` / `leap_px` / `leap_cooldown_kicks`; wyłączony: `leap_px = 0`), atak (klatki 0–2 zamach, 3–8 cios)
   i „down” (bez tarczy: ogłuszenie po rozbiciu tarczy, potem upadek przy śmierci), osobne klatki east/west, skala 0,5.
   Po rozbiciu tarczy chód, atak i doskok używają wersji bez tarczy (`down_walking`, `down_attack`, `down_jumping`,
   `Knight._shield_set`). Linia stóp zestawu = dół pierwszej klatki. Metronom jest wycinany tylko, gdy pręt styka się
@@ -115,6 +115,10 @@ godot/
   miejscu w rytm (`Knight._render`); klatki, w których metronomu nie da się oddzielić od płonącego miecza, zachowują
   narysowany. Chód zsynchronizowany z beatem (cykl na 2 beaty). Po zmianie grafik uruchom skrypt ponownie.
   Bez tych plików rycerz wraca do proceduralnego `knight.png`.
+  Spoczynek i chód to nowy model (źródło `public/assets/enemy_knight_idle/`, chód z kierunków south-east/south-west),
+  z igłą z żarzącym się czubkiem — jego metronom to `assets/knight/metronome.png`; pozostałe zestawy to stary model
+  z prętem `metronome_legacy.png` (`KnightArt.NEW_MODEL_SETS`). Rycerz nie podskakuje na stopę: logika przesuwa
+  `brain.x` na stopę, a ciało idzie do tego miejsca równym krokiem (`Knight._walk_to_brain`, `KNIGHT.walk_speed_mul`).
 - Nierówna krawędź podłogi: `tools/make_world1_tiles.py` generuje też `assets/world_1_assets/world1_lips.png`
   (6 „warg” gruzu 32×16, powierzchnia w wierszu 12), które `SliceBuilder._add_lips` kładzie na wierzchu podłogi
   (komórka `#` z pustym nad nią, sąsiedzi po bokach też takie) stałym hashem, przed postaciami (z_index 31).
@@ -124,8 +128,10 @@ godot/
   tekstu (małe litery, reszta znaków → `_`), inaczej pikselową czcionkę; tuning w `Cfg.FX_TEXT`.
 - Postacie PixelLab (bohater, rycerz) są rysowane `Cfg.GROUND_SINK_PX` (2 px grafiki) niżej niż linia kolizji, bo górne
   2 px podłogi to ciemny obrys — bez tego stopy wyglądają, jakby wisiały nad ziemią.
+- Pasek metronomu (`scripts/ui/rhythm_bar.gd`) rysowany w `_draw()`: kuta płyta z nitami i kolcami na końcach,
+  znaczniki-kostki gitarowe, igła z klejnotem w punkcie uderzenia (podgląd `docs/rhythm_bar_preview.png`).
 - Tło Godota: dwie warstwy `assets/world_1_forge/` (`world_1_forge_bg.png` 0.15, `world_1_forge_mid.png` 0.5) w
-  `Cfg.PARALLAX_LAYERS`; scena zapisana ze starymi warstwami przebudowuje je przy starcie (`ParallaxBackdrop._ready`).
+  `Cfg.PARALLAX_LAYERS` (każda powtarzana jako obraz + jego lustro, bez szwu; `"mirror_wrap": false` wyłącza); scena zapisana ze starymi warstwami przebudowuje je przy starcie (`ParallaxBackdrop._ready`).
 - Pokoje świata: dane w `scripts/data/rooms/*.gd` (`ID`, `TITLE`, `MAP`, `SIGNS`,
   `DOORS`), rejestr w `scripts/data/world_1.gd` (`World1.ROOMS`, `START_ROOM`, `WARP_ORDER`). Drzwi to cyfry `1`–`9`
   przy krawędzi mapy (komórki niesolidne); `DOORS` mapuje cyfrę na `{"room", "door"}` pokoju docelowego, bohater

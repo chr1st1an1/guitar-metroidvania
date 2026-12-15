@@ -6,7 +6,10 @@ class_name KnightArt
 ## paths of the frames, centre_x and foot (frame pixels the knight stands on),
 ## anchors[i] = Vector3(x, y, rest angle) of the metronome base in frame i, or null.
 
+## The swinging rod of the new model (sets in NEW_MODEL_SETS) and of the old one (all others).
 const METRONOME := "res://assets/knight/metronome.png"
+const METRONOME_LEGACY := "res://assets/knight/metronome_legacy.png"
+const NEW_MODEL_SETS := ["idle", "walking"]
 
 const SETS := {
 	"attack/east": {
@@ -20,12 +23,12 @@ const SETS := {
 		"anchors": [Vector3(65.4, 28.9, 2.193), null, Vector3(57.4, 28.1, 1.722), Vector3(59.1, 29.4, 1.641), Vector3(58.8, 30.7, 1.673), Vector3(58.4, 30.1, 1.875), Vector3(58.4, 30.1, 1.8), Vector3(57.4, 30.1, 1.654), Vector3(58.0, 31.0, 1.466)],
 	},
 	"blocking/east": {
-		"centre_x": 40.0, "foot": 77,
+		"centre_x": 35.0, "foot": 77,
 		"paths": ["res://assets/knight/blocking/east/frame_000.png"],
 		"anchors": [Vector3(36.0, 11.5, -0.068)],
 	},
 	"blocking/west": {
-		"centre_x": 42.0, "foot": 77,
+		"centre_x": 44.5, "foot": 77,
 		"paths": ["res://assets/knight/blocking/west/frame_000.png"],
 		"anchors": [Vector3(42.5, 11.5, 0.189)],
 	},
@@ -70,14 +73,14 @@ const SETS := {
 		"anchors": [Vector3(49.5, 28.5, 1.806), Vector3(49.5, 28.5, 1.859), Vector3(50.5, 28.5, 2.051), Vector3(50.5, 28.5, 1.984), Vector3(49.5, 28.5, 1.834), Vector3(50.5, 28.5, 2.051)],
 	},
 	"idle/east": {
-		"centre_x": 40.0, "foot": 77,
+		"centre_x": 40.0, "foot": 78,
 		"paths": ["res://assets/knight/idle/east/frame_000.png"],
-		"anchors": [Vector3(36.0, 11.5, -0.068)],
+		"anchors": [Vector3(41.0, 11.5, 0.149)],
 	},
 	"idle/west": {
-		"centre_x": 42.0, "foot": 77,
+		"centre_x": 40.0, "foot": 78,
 		"paths": ["res://assets/knight/idle/west/frame_000.png"],
-		"anchors": [Vector3(42.5, 11.5, 0.169)],
+		"anchors": [Vector3(38.0, 11.5, -0.179)],
 	},
 	"jumping/east": {
 		"centre_x": 54.0, "foot": 91,
@@ -90,13 +93,13 @@ const SETS := {
 		"anchors": [Vector3(56.5, 25.5, 0.169), Vector3(54.8, 27.7, 0.618), Vector3(57.0, 26.5, 0.575), Vector3(61.2, 23.8, 0.847), Vector3(62.8, 24.2, 1.332), Vector3(64.0, 26.0, 1.385), Vector3(65.8, 25.2, 1.651), Vector3(63.4, 24.1, 1.173), Vector3(61.8, 24.7, 0.917)],
 	},
 	"walking/east": {
-		"centre_x": 56.0, "foot": 93,
+		"centre_x": 54.0, "foot": 91,
 		"paths": ["res://assets/knight/walking/east/frame_000.png", "res://assets/knight/walking/east/frame_001.png", "res://assets/knight/walking/east/frame_002.png", "res://assets/knight/walking/east/frame_003.png", "res://assets/knight/walking/east/frame_004.png", "res://assets/knight/walking/east/frame_005.png", "res://assets/knight/walking/east/frame_006.png", "res://assets/knight/walking/east/frame_007.png"],
-		"anchors": [Vector3(52.0, 27.5, -0.029), Vector3(52.5, 27.5, 0.022), Vector3(52.0, 27.5, -0.029), Vector3(52.0, 27.5, -0.029), Vector3(52.0, 27.5, -0.029), Vector3(52.0, 27.5, -0.029), Vector3(52.0, 27.5, -0.029), Vector3(52.0, 27.5, -0.029)],
+		"anchors": [Vector3(55.0, 25.5, 0.149), Vector3(55.0, 24.5, 0.142), Vector3(55.0, 23.5, 0.142), Vector3(55.0, 24.5, 0.142), Vector3(55.0, 25.5, 0.142), Vector3(55.0, 24.5, 0.142), Vector3(55.0, 23.5, 0.142), Vector3(55.0, 24.5, 0.142)],
 	},
 	"walking/west": {
-		"centre_x": 56.0, "foot": 92,
+		"centre_x": 54.0, "foot": 91,
 		"paths": ["res://assets/knight/walking/west/frame_000.png", "res://assets/knight/walking/west/frame_001.png", "res://assets/knight/walking/west/frame_002.png", "res://assets/knight/walking/west/frame_003.png", "res://assets/knight/walking/west/frame_004.png", "res://assets/knight/walking/west/frame_005.png", "res://assets/knight/walking/west/frame_006.png", "res://assets/knight/walking/west/frame_007.png"],
-		"anchors": [Vector3(56.5, 27.5, 0.215), Vector3(56.5, 27.5, 0.215), Vector3(56.5, 27.5, 0.215), Vector3(56.5, 27.5, 0.215), Vector3(56.5, 27.5, 0.215), Vector3(56.5, 27.5, 0.215), Vector3(56.5, 27.5, 0.215), Vector3(56.5, 27.5, 0.215)],
+		"anchors": [Vector3(52.0, 24.5, -0.16), Vector3(52.5, 22.5, 0.362), Vector3(54.4, 20.6, 0.318), Vector3(53.0, 21.5, 0.464), Vector3(50.5, 24.5, 0.258), Vector3(50.0, 23.5, -0.202), Vector3(49.5, 21.5, -0.49), Vector3(50.0, 21.5, -0.464)],
 	},
 }

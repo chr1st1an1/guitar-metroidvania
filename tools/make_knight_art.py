@@ -72,11 +72,16 @@ def is_bulb_red(p):
     return p[0] > 200 and p[1] < 90 and p[2] < 40
 
 
+def is_tip_ember(p):
+    """The glowing orange tip of the new model's helmet needle (idle and walking)."""
+    return p[3] > 100 and p[0] > 180 and 60 < p[1] < 200 and p[2] < 110
+
+
 def is_flame_yellow(p):
     return p[0] > 240 and p[1] > 150
 
 
-def find_metronome(im):
+def find_metronome(im, bulb=is_bulb_red):
     """(pixels of the drawn rod and bulb, anchor (x, y, angle)) or (empty set, None).
 
     The rod and bulb are a thin protrusion of the silhouette: what a 7x7 morphological opening
@@ -89,10 +94,10 @@ def find_metronome(im):
     bottom = max(y for _, y in a)
     best = None
     for comp in components(a - body):
-        reds = [p for p in comp if is_bulb_red(px[p])]
+        reds = [p for p in comp if bulb(px[p])]
         if not reds or len(comp) > 90:
             continue
-        if sum(1 for p in comp if is_flame_yellow(px[p])) > 0.15 * len(comp):
+        if bulb is is_bulb_red and sum(1 for p in comp if is_flame_yellow(px[p])) > 0.15 * len(comp):
             continue
         cy = sum(y for _, y in comp) / len(comp)
         if cy > top + 0.35 * (bottom - top):
@@ -125,6 +130,15 @@ def foot_line(images):
     return max(y for _, y in opaque(images[0])) + 1
 
 
+# Sets drawn with the new knight model (needle with a glowing orange tip); the rest still use the
+# old model (rod with a red bulb) and its rod, kept as knight_src/legacy_metronome.png.
+NEW_MODEL_SETS = ('idle', 'walking')
+
+
+def bulb_for(name):
+    return is_tip_ember if name.split('/')[0] in NEW_MODEL_SETS else is_bulb_red
+
+
 def process(name, files):
     """Cuts the metronome out of each frame; returns the set's data for KnightArt."""
     images = [Image.open(f).convert('RGBA') for f in files]
@@ -135,7 +149,7 @@ def process(name, files):
         os.remove(old)
     paths, anchors = [], []
     for i, im in enumerate(images):
-        comp, anchor = find_metronome(im)
+        comp, anchor = find_metronome(im, bulb_for(name))
         clean = im.copy()
         px = clean.load()
         for p in comp:
@@ -182,7 +196,7 @@ def main():
     # The swinging rod: cut from the first walk frame (upright), base at the bottom centre.
     first = sorted(glob.glob(os.path.join(SRC, 'walking', 'east', '*.png')))[0]
     im = Image.open(first).convert('RGBA')
-    comp, _ = find_metronome(im)
+    comp, _ = find_metronome(im, is_tip_ember)
     xs = [x for x, _ in comp]
     ys = [y for _, y in comp]
     rod = Image.new('RGBA', (max(xs) - min(xs) + 1, max(ys) - min(ys) + 1))
@@ -190,6 +204,9 @@ def main():
     for x, y in comp:
         dst[x - min(xs), y - min(ys)] = src[x, y]
     rod.save(os.path.join(OUT, 'metronome.png'))
+    legacy = os.path.join(SRC, 'legacy_metronome.png')
+    if os.path.exists(legacy):
+        Image.open(legacy).save(os.path.join(OUT, 'metronome_legacy.png'))
 
     lines = [
         '@tool',
@@ -200,7 +217,10 @@ def main():
         '## paths of the frames, centre_x and foot (frame pixels the knight stands on),',
         '## anchors[i] = Vector3(x, y, rest angle) of the metronome base in frame i, or null.',
         '',
+        '## The swinging rod of the new model (sets in NEW_MODEL_SETS) and of the old one (all others).',
         'const METRONOME := "res://assets/knight/metronome.png"',
+        'const METRONOME_LEGACY := "res://assets/knight/metronome_legacy.png"',
+        'const NEW_MODEL_SETS := %s' % gd_value(list(NEW_MODEL_SETS)).replace("'", '"'),
         '',
         'const SETS := {',
     ]

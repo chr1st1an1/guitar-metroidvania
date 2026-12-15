@@ -24,6 +24,25 @@ static func cover_scale(w: float, h: float) -> float:
 	return ceilf(fill) if fill >= 1.0 else fill
 
 
+## The art followed by its mirror image (twice as wide). Repeating that pair never shows a seam,
+## even when the PNG's left and right edges don't match.
+static func mirror_wrapped(tex: Texture2D) -> Texture2D:
+	var img := tex.get_image()
+	if img == null:
+		return tex
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	var w := img.get_width()
+	var h := img.get_height()
+	var flipped := img.duplicate() as Image
+	flipped.flip_x()
+	var out := Image.create(w * 2, h, false, Image.FORMAT_RGBA8)
+	out.blit_rect(img, Rect2i(0, 0, w, h), Vector2i.ZERO)
+	out.blit_rect(flipped, Rect2i(0, 0, w, h), Vector2i(w, 0))
+	return ImageTexture.create_from_image(out)
+
+
 ## The layer's PNG, or a generated placeholder in the Blasphemous palette if the file is missing.
 static func layer_texture(def: Dictionary) -> Texture2D:
 	if ResourceLoader.exists(def.file):
@@ -38,6 +57,8 @@ static func layer_texture(def: Dictionary) -> Texture2D:
 static func populate(root: Node2D, owner_node: Node = null) -> void:
 	for def in Cfg.PARALLAX_LAYERS:
 		var tex := layer_texture(def)
+		if def.get("mirror_wrap", true):
+			tex = mirror_wrapped(tex)
 		var screen_scale := cover_scale(tex.get_width(), tex.get_height())
 		# Scale is in world units; the 2x CanvasLayer transform supplies the rest.
 		var sc := screen_scale / Cfg.RENDER_SCALE
