@@ -27,6 +27,8 @@ signal jumped
 @export var jump_frames: Array[Texture2D] = []
 ## Attack frames (res://assets/hero_attack_animation/east/), played once per strike.
 @export var attack_frames: Array[Texture2D] = []
+## Optional attack-while-running frames (assets/hero_run_attack/east/).
+@export var run_attack_frames: Array[Texture2D] = []
 ## Procedural fallback sheet: 9 frames of 16x24.
 @export var fallback_sheet: Texture2D = preload("res://assets/generated/hero.png")
 
@@ -58,6 +60,7 @@ var _run_foot := 0
 var _idle_foot := 0
 var _jump_foot := 0
 var _attack_foot := 0
+var _run_attack_foot := 0
 ## Brightness lift per art source (chain names of _resolve), from _match_brightness().
 var _lift := {}
 ## "run" / "idle" loop by time, "jump" follows velocity.y, "attack" follows the attack timer.
@@ -84,6 +87,8 @@ func _ready() -> void:
 		_jump_foot = maxi(_jump_foot, _foot_line(f))
 	for f in attack_frames:
 		_attack_foot = maxi(_attack_foot, _foot_line(f))
+	for f in run_attack_frames:
+		_run_attack_foot = maxi(_run_attack_foot, _foot_line(f))
 	_match_brightness()
 	floor_snap_length = 2.0
 	_apply_look(_resolve("idle", "idle0"))
@@ -104,6 +109,7 @@ func _reload_art() -> void:
 	var attack := SliceBuilder.attack_frames()
 	if not attack.is_empty():
 		attack_frames = attack
+	run_attack_frames = SliceBuilder.run_attack_frames()
 	for p in [["pose_idle", "hero_idle.png"], ["pose_run", "hero_run.png"], ["pose_jump", "hero_jumping.png"],
 			["pose_attack", "hero_attack.png"], ["pose_jammed", "hero_jammed.png"]]:
 		var tex := SliceBuilder.hero_pose(p[1])
@@ -228,11 +234,16 @@ func step(dt: float, input: Dictionary, beat_phase: float) -> void:
 	# --- animation
 	_attack_pose = maxf(0.0, _attack_pose - dt)
 	sprite.flip_h = facing < 0
-	# Priority: attack > jump (airborne) > run (moving on the ground) > idle.
+	# Priority: attack > jump (airborne) > run (moving on the ground) > idle. Attacking while running
+	# keeps the legs going: the running-attack frames if there are any, else the plain run cycle.
 	# `frame` is only used by the procedural fallback sprite, which has more poses than the PNGs.
 	var pose: String
 	var frame: String
-	if _attack_pose > 0.0:
+	if _attack_pose > 0.0 and on_floor and absf(vx) > 12.0:
+		pose = "run_attack"
+		_run_distance += absf(vx) * dt
+		frame = "run%d" % (int(_run_distance / 9.0) % 4)
+	elif _attack_pose > 0.0:
 		pose = "attack"
 		frame = "attack"
 	elif not on_floor:
@@ -270,6 +281,7 @@ func _resolve(pose: String, fallback_frame: String) -> Dictionary:
 		"run": ["anim", "run", "idle"],
 		"jump": (["jump_anim"] if Cfg.HERO_ART.jump_animation else []) + ["jump", "jump_anim", "run", "first_run_frame", "idle"],
 		"attack": ["attack_anim", "attack", "idle"],
+		"run_attack": ["run_attack_anim", "anim", "run", "idle"],
 		"jammed": ["jammed", "idle_anim", "idle"],
 	}[pose]
 	for c in chain:
@@ -308,6 +320,14 @@ func _resolve(pose: String, fallback_frame: String) -> Dictionary:
 					look.tex = jump_frames[0]
 					look.foot = _jump_foot
 					look.anim = "jump"
+					return look
+			"run_attack_anim":
+				if not run_attack_frames.is_empty():
+					var look := png.duplicate()
+					look.lift = _lift.get(c, 1.0)
+					look.tex = run_attack_frames[0]
+					look.foot = _run_attack_foot
+					look.anim = "run_attack"
 					return look
 			"attack_anim":
 				if not attack_frames.is_empty():
@@ -354,6 +374,8 @@ func _apply_look(look: Dictionary) -> void:
 			_anim_frames = jump_frames
 		"attack":
 			_anim_frames = attack_frames
+		"run_attack":
+			_anim_frames = run_attack_frames
 		_:
 			_anim_frames = []
 	_anim_mode = look.anim
@@ -378,7 +400,7 @@ func _animate(dt: float) -> void:
 			# Take-off at -jump_velocity, apex at 0, last frame when falling at +jump_velocity.
 			var t := (velocity.y / Cfg.PLAYER.jump_velocity + 1.0) / 2.0
 			f = clampi(int(t * n), 0, n - 1)
-		"attack":
+		"attack", "run_attack":
 			var done := 1.0 - _attack_pose / maxf(_attack_len, 0.001)
 			f = clampi(int(done * n), 0, n - 1)
 		_:
@@ -396,7 +418,7 @@ func _match_brightness() -> void:
 		return
 	var sources := {
 		"idle_anim": idle_frames, "idle": [pose_idle], "anim": run_frames, "first_run_frame": run_frames,
-		"run": [pose_run], "jump_anim": jump_frames, "jump": [pose_jump], "attack_anim": attack_frames,
+		"run": [pose_run], "jump_anim": jump_frames, "jump": [pose_jump], "attack_anim": attack_frames, "run_attack_anim": run_attack_frames,
 		"attack": [pose_attack], "jammed": [pose_jammed],
 	}
 	var target := _luma(idle_frames) if not idle_frames.is_empty() else _luma([pose_idle])
