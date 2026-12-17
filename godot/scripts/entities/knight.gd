@@ -14,10 +14,10 @@ const BODY := Vector2(14, 24)
 const ART_BODY := Vector2(16, 32)
 const ART_SCALE := 0.5
 ## Frame rates of the art clips and how long the walk cycle keeps playing after a step.
-const ART_FPS := {"windup": 20.0, "strike": 24.0, "stagger": 20.0, "death": 15.0, "leap": 30.0}
+const ART_FPS := {"windup": 20.0, "strike": 24.0, "stagger": 20.0, "death": 15.0, "leap": 30.0, "block": 36.0}
 ## Leap duration and how long the blocking pose shows after the shield stops a hit.
 const LEAP_SEC := 0.28
-const BLOCK_POSE_SEC := 0.35
+const BLOCK_POSE_SEC := 0.45
 const WALK_HOLD_SEC := 0.6
 ## Metronome swing amplitude (radians) and the furthest the drawn rest angle may lean.
 const SWING := 0.55
@@ -217,19 +217,36 @@ func _set_pose(p: String, hold_sec: float) -> void:
 		return
 	match p:
 		"windup":
-			_play(_shield_set("attack"), 0, 2, ART_FPS.windup)
+			var atk := _shield_set("attack")
+			_play(atk, 0, maxi(0, _strike_frame(atk) - 1), ART_FPS.windup)
 		"strike":
-			_play(_shield_set("attack"), 3, 8, ART_FPS.strike)
+			var swing_set := _shield_set("attack")
+			_play(swing_set, _strike_frame(swing_set), _last_frame(swing_set), ART_FPS.strike)
 		"stagger":
 			if was != "stagger":
 				_play("down", 0, 4, ART_FPS.stagger)
 		"leap":
+			# Leaps are off (KNIGHT.leap_px = 0); without jumping art a leap shows the walk cycle.
 			var leap := _shield_set("jumping")
-			_play(leap, 0, _art[leap + "/east"].frames.size() - 1, ART_FPS.leap)
+			if _art.has(leap + "/east"):
+				_play(leap, 0, _last_frame(leap), ART_FPS.leap)
+			else:
+				_walk_timer = WALK_HOLD_SEC
+				_play("idle", 0, 0, 0.0)
 		"block":
-			_play("blocking", 0, 0, 0.0)
+			# The shield comes up (blocking animation), then holds on its last frame.
+			_play("blocking", mini(1, _last_frame("blocking")), _last_frame("blocking"), ART_FPS.block)
 		_:
 			_play("idle", 0, 0, 0.0)
+
+
+## First frame of the sword swing in an attack set, for the direction the knight faces.
+func _strike_frame(set_name: String) -> int:
+	return _art["%s/%s" % [set_name, "east" if brain.dir > 0 else "west"]].strike
+
+
+func _last_frame(set_name: String) -> int:
+	return _art[set_name + "/east"].frames.size() - 1
 
 
 ## Flipping must keep the body centred on the same x, so the sprite offset flips too.
@@ -266,14 +283,15 @@ func _load_art() -> void:
 			if t == null:
 				return
 			frames.append(t)
-		_art[key] = {"frames": frames, "centre_x": float(d.centre_x), "foot": float(d.foot), "anchors": d.anchors}
+		_art[key] = {"frames": frames, "centre_x": float(d.centre_x), "foot": float(d.foot), "anchors": d.anchors,
+				"strike": int(d.get("strike", 3))}
 	var rod := load(KnightArt.METRONOME) as Texture2D
 	_rod_legacy = load(KnightArt.METRONOME_LEGACY) as Texture2D
 	if _rod_legacy == null:
 		_rod_legacy = rod
 	_rod_new = rod
 	for key in ["idle/east", "idle/west", "blocking/east", "blocking/west", "walking/east", "walking/west",
-			"jumping/east", "jumping/west", "attack/east", "attack/west", "down/east", "down/west"]:
+			"attack/east", "attack/west", "down/east", "down/west"]:
 		if not _art.has(key):
 			return
 	if rod == null:
@@ -318,7 +336,8 @@ func _render(swing: float) -> void:
 			var n: int = _art[set_name + "/east"].frames.size()
 			f = posmod(int(floor(_beat * n / 2.0)), n)
 		elif not brain.shield:
-			set_name = "down" # standing without the shield: first frame of the down animation
+			# Standing without the shield: first frame of the shieldless walk (or of the down animation).
+			set_name = "down_walking" if _art.has("down_walking/east") else "down"
 			f = 0
 	_show(set_name, f, swing)
 
