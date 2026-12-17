@@ -151,8 +151,9 @@ godot/
   (`START_ROOM = "forge_gate"`); dawna plansza testowa została usunięta.
   Autoload `GameState` trzyma stan między pokojami: kostka Distortion, rozbite bariery, HP i Gain; muzyka nie
   zatrzymuje się przy przejściu. R resetuje cały stan, F3 (debug) przenosi do następnego pokoju z `WARP_ORDER`.
-  F11 lub Alt+Enter przełącza pełny ekran (`main.gd`, start w pełnym ekranie: `Cfg.START_FULLSCREEN`); skalowanie
-  zostaje całkowite, więc ekran niebędący wielokrotnością 768×432 ma czarną ramkę.
+  F11 lub Alt+Enter przełącza pełny ekran (`main.gd`, start w pełnym ekranie: `Cfg.START_FULLSCREEN`); w oknie
+  skalowanie jest całkowite, w pełnym ekranie ułamkowe (`Cfg.FULLSCREEN_FRACTIONAL`: obraz wypełnia ekran, piksele nierówne,
+  np. 2,5× na 1920×1080; `false` = całkowite z czarną ramką).
 - Kamera ma zoom 2, więc jednostki świata = jednostki Phasera; HUD i tło są w `CanvasLayer` ze skalą 2 (współrzędne `Cfg.GAME_WIDTH`×`GAME_HEIGHT` = 384×216).
   Napisy z `SIGNS` pokojów są ukryte (`Cfg.SHOW_WALL_SIGNS = false`), dane zostają.
   Fala riffu przelatuje nad niskimi stopniami (1 kafel, `COMBAT.wave_step_clearance`), więc trafia wrogów na półkach.

@@ -115,6 +115,9 @@ const SHOW_WALL_SIGNS := false
 
 ## Start in full screen (F11 / Alt+Enter switches at any time).
 const START_FULLSCREEN := false
+## Full screen fills the whole screen with fractional (uneven) pixel scaling; false = whole-number
+## scaling with a black border. The window always uses whole-number scaling.
+const FULLSCREEN_FRACTIONAL := true
 
 ## Light and post effects (first pass). Every part can be switched off on its own.
 const LIGHTING := {
