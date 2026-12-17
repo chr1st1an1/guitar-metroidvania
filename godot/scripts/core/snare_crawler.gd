@@ -10,6 +10,8 @@ var x: float
 var dir := -1
 var hp: int
 var alive := true
+## True when the last on_snare chased the player (the view then springs instead of walking).
+var chasing := false
 var _o: Dictionary
 
 
@@ -24,7 +26,7 @@ func on_snare(player_x: float, player_on_level: bool) -> String:
 	if not alive:
 		return "none"
 	var dx := player_x - x
-	var chasing: bool = player_on_level and absf(dx) <= _o.aggro_range and absf(dx) > 2.0
+	chasing = player_on_level and absf(dx) <= _o.aggro_range and absf(dx) > 2.0
 	if chasing:
 		dir = 1 if dx > 0.0 else -1
 	var nx: float = x + dir * _o.hop_px

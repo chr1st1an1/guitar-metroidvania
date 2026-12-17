@@ -27,14 +27,14 @@ static func layer_screen_scale(def: Dictionary, tex: Texture2D) -> float:
 	return cover_scale(tex.get_width(), tex.get_height())
 
 
-## Average colour of the art's top row of pixels (fills the gap above short art).
-static func _top_row_color(tex: Texture2D) -> Color:
+## Average colour of one row of the art's pixels (fills the gap next to short art).
+static func _row_color(tex: Texture2D, row: int) -> Color:
 	var img := tex.get_image()
 	if img == null:
 		return _c("void")
 	var sum := Color(0, 0, 0, 0)
 	for x in img.get_width():
-		sum += img.get_pixel(x, 0)
+		sum += img.get_pixel(x, row)
 	var avg := sum / float(img.get_width())
 	avg.a = 1.0
 	return avg
@@ -101,8 +101,13 @@ static func populate(root: Node2D, owner_node: Node = null) -> void:
 		var sc := screen_scale / Cfg.RENDER_SCALE
 		var span := tex.get_width() * sc
 		# Art taller than the screen: keep the bottom (horizon / ground), crop the top.
-		# Shorter art (a fixed "screen_scale"): also bottom-aligned; "fill_top" covers the gap.
-		var y := Cfg.GAME_HEIGHT - tex.get_height() * sc
+		# Shorter art (a fixed "screen_scale"): bottom-aligned too, or top-aligned with "align": "top";
+		# "fill_gap" covers the rest of the screen with the average colour of the art's edge row.
+		var art_h := tex.get_height() * sc
+		var y := Cfg.GAME_HEIGHT - art_h
+		var top_aligned: bool = y > 0.0 and def.get("align", "bottom") == "top"
+		if top_aligned:
+			y = 0.0
 		var count := int(ceil(Cfg.GAME_WIDTH / span)) + 1
 		var glow_mat := _glow_material(def)
 		var layer := Node2D.new()
@@ -123,18 +128,18 @@ static func populate(root: Node2D, owner_node: Node = null) -> void:
 			layer.add_child(s)
 			if owner_node:
 				s.owner = owner_node
-			# Art shorter than the screen: fill above it with the average colour of its top row.
-			if y > 0.0 and def.get("fill_top", false):
-				var gap := ceilf(y / sc)
-				var top := ColorRect.new()
-				top.name = "FillTop"
-				top.color = _top_row_color(tex)
-				top.position = Vector2(0, -gap)
-				top.size = Vector2(tex.get_width(), gap)
-				top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				s.add_child(top)
+			# Art shorter than the screen: fill the gap (in art pixels, the sprite is scaled).
+			if art_h < Cfg.GAME_HEIGHT and def.get("fill_gap", false):
+				var gap := ceilf((Cfg.GAME_HEIGHT - art_h) / sc)
+				var fill := ColorRect.new()
+				fill.name = "FillGap"
+				fill.color = _row_color(tex, tex.get_height() - 1 if top_aligned else 0)
+				fill.position = Vector2(0, tex.get_height() if top_aligned else -gap)
+				fill.size = Vector2(tex.get_width(), gap)
+				fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				s.add_child(fill)
 				if owner_node:
-					top.owner = owner_node
+					fill.owner = owner_node
 
 
 func _ready() -> void:
