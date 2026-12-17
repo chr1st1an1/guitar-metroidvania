@@ -19,6 +19,27 @@ var _layers: Array[Dictionary] = []
 
 ## Smallest whole on-screen scale at which the art covers the screen
 ## (fractional only for art larger than the screen).
+## A layer's on-screen scale (screen pixels per art pixel): def "screen_scale" if set (whole
+## number; smaller = finer pixels, the art may then not reach the top of the screen), else cover_scale.
+static func layer_screen_scale(def: Dictionary, tex: Texture2D) -> float:
+	if def.has("screen_scale"):
+		return float(def.screen_scale)
+	return cover_scale(tex.get_width(), tex.get_height())
+
+
+## Average colour of the art's top row of pixels (fills the gap above short art).
+static func _top_row_color(tex: Texture2D) -> Color:
+	var img := tex.get_image()
+	if img == null:
+		return _c("void")
+	var sum := Color(0, 0, 0, 0)
+	for x in img.get_width():
+		sum += img.get_pixel(x, 0)
+	var avg := sum / float(img.get_width())
+	avg.a = 1.0
+	return avg
+
+
 static func cover_scale(w: float, h: float) -> float:
 	var fill := maxf(Cfg.SCREEN_WIDTH / w, Cfg.SCREEN_HEIGHT / h)
 	return ceilf(fill) if fill >= 1.0 else fill
@@ -75,12 +96,13 @@ static func populate(root: Node2D, owner_node: Node = null) -> void:
 		var tex := layer_texture(def)
 		if def.get("mirror_wrap", true):
 			tex = mirror_wrapped(tex)
-		var screen_scale := cover_scale(tex.get_width(), tex.get_height())
+		var screen_scale := layer_screen_scale(def, tex)
 		# Scale is in world units; the 2x CanvasLayer transform supplies the rest.
 		var sc := screen_scale / Cfg.RENDER_SCALE
 		var span := tex.get_width() * sc
 		# Art taller than the screen: keep the bottom (horizon / ground), crop the top.
-		var y := minf(0.0, Cfg.GAME_HEIGHT - tex.get_height() * sc)
+		# Shorter art (a fixed "screen_scale"): also bottom-aligned; "fill_top" covers the gap.
+		var y := Cfg.GAME_HEIGHT - tex.get_height() * sc
 		var count := int(ceil(Cfg.GAME_WIDTH / span)) + 1
 		var glow_mat := _glow_material(def)
 		var layer := Node2D.new()
@@ -101,12 +123,30 @@ static func populate(root: Node2D, owner_node: Node = null) -> void:
 			layer.add_child(s)
 			if owner_node:
 				s.owner = owner_node
+			# Art shorter than the screen: fill above it with the average colour of its top row.
+			if y > 0.0 and def.get("fill_top", false):
+				var gap := ceilf(y / sc)
+				var top := ColorRect.new()
+				top.name = "FillTop"
+				top.color = _top_row_color(tex)
+				top.position = Vector2(0, -gap)
+				top.size = Vector2(tex.get_width(), gap)
+				top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				s.add_child(top)
+				if owner_node:
+					top.owner = owner_node
 
 
 func _ready() -> void:
-	# A scene saved with other layers (Cfg.PARALLAX_LAYERS changed since): rebuild them.
+	# A scene saved with other layers or scales (Cfg.PARALLAX_LAYERS changed since): rebuild them.
 	for def in Cfg.PARALLAX_LAYERS:
-		if get_node_or_null(NodePath(def.key)) == null:
+		var saved := get_node_or_null(NodePath(def.key))
+		var stale := saved == null or saved.get_child_count() == 0
+		if not stale:
+			var copy := saved.get_child(0) as Sprite2D
+			stale = copy == null or not is_equal_approx(
+				copy.scale.x * Cfg.RENDER_SCALE, layer_screen_scale(def, copy.texture))
+		if stale:
 			for c in get_children():
 				remove_child(c)
 				c.queue_free()
