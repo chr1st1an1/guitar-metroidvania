@@ -373,15 +373,15 @@ func _wave_hits_crawler(w: Dictionary, c: Crawler) -> void:
 		return
 	var big: bool = w.kind != "clean"
 	c.hit_flash()
-	_float_text(c.position.x, c.position.y - 20, "-%d" % w.damage, Cfg.pal("gold") if big else Cfg.pal("steelLight"), 2 if big else 1)
-	_sparks(c.position.x, c.position.y - 6, Cfg.pal("fire") if big else Cfg.pal("steelLight"), 8 if big else 4, 80)
+	_float_text(c.position.x, c.position.y - c.height() - 6, "-%d" % w.damage, Cfg.pal("gold") if big else Cfg.pal("steelLight"), 2 if big else 1)
+	_sparks(c.position.x, c.position.y - c.height() / 2.0, Cfg.pal("fire") if big else Cfg.pal("steelLight"), 8 if big else 4, 80)
 	if w.kind == "clean":
 		_kill_wave(w, false)
 	if result == "killed":
 		_synth.play_clink()
-		_sparks(c.position.x, c.position.y - 6, Cfg.pal("purpleLight"), 12, 110)
+		_sparks(c.position.x, c.position.y - c.height() / 2.0, Cfg.pal("purpleLight"), 12, 110)
 		groove.gain = minf(Cfg.GAIN.max, groove.gain + Cfg.CRAWLER.gain_reward)
-		_float_text(c.position.x, c.position.y - 30, "SQUASHED!", Cfg.pal("fire"))
+		_float_text(c.position.x, c.position.y - c.height() - 14, "SQUASHED!", Cfg.pal("fire"))
 		c.die(func(): pass)
 
 

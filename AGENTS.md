@@ -121,6 +121,12 @@ godot/
   (`strike` w `KnightArt.SETS`) jest wykrywana przez skrypt — pierwsza z największym przyrostem pikseli względem klatki 0;
   wcześniejsze klatki to zamach. Zestawy doskoku zostały usunięte (doskok wyłączony, bez grafik pokazuje chód). Rycerz nie podskakuje na stopę: logika przesuwa
   `brain.x` na stopę, a ciało idzie do tego miejsca równym krokiem (`Knight._walk_to_brain`, `KNIGHT.walk_speed_mul`).
+- Werblowy Pełzacz w Godocie: grafiki PixelLab `assets/enemy_snare/<zestaw>/<east|west>/frame_NNN.png` (68×68, skala 0,5,
+  kopia z `public/assets/enemy_snare/`, south-east/south-west → east/west): `walk` (krok patrolu na werbel; klatka 0 to
+  poza stania), `spring` (skok na bohatera, gdy go ściga — `SnareCrawler.chasing`), `damage` (klatki 0–3 przy trafieniu,
+  całość przy śmierci, potem zanikanie). Linia stóp = dół narysowanej części pierwszej klatki zestawu; hitbox
+  `Crawler.ART_BODY` (14×20). Bez plików wraca proceduralny `crawler.png`. Obroty z `enemy_snar_dying` nie są używane
+  (widok z przodu).
 - Nierówna krawędź podłogi: `tools/make_world1_tiles.py` generuje też `assets/world_1_assets/world1_lips.png`
   (6 „warg” gruzu 32×16, powierzchnia w wierszu 12), które `SliceBuilder._add_lips` kładzie na wierzchu podłogi
   (komórka `#` z pustym nad nią, sąsiedzi po bokach też takie) stałym hashem, przed postaciami (z_index 31).
@@ -140,8 +146,8 @@ godot/
 - Pasek metronomu (`scripts/ui/rhythm_bar.gd`) rysowany w `_draw()`: kuta płyta z nitami i kolcami na końcach,
   znaczniki-kostki gitarowe, igła z klejnotem w punkcie uderzenia (podgląd `docs/rhythm_bar_preview.png`).
 - Tło Godota: dwie warstwy `assets/world_1_forge/` (`world_1_forge_bg.png` 0.15, `world_1_forge_mid.png` 0.5) w
-  `Cfg.PARALLAX_LAYERS` (każda powtarzana jako obraz + jego lustro, bez szwu; `"mirror_wrap": false` wyłącza; skala `"screen_scale": 2` — piksel grafiki = 2 piksele ekranu zamiast 3, obraz wyrównany do dołu, a pas nad nim
-  (`"fill_top"`) wypełnia średni kolor górnego wiersza; podgląd `docs/parallax_scale_preview.png`); dalsza warstwa ma animowane piece i strumienie
+  `Cfg.PARALLAX_LAYERS` (każda powtarzana jako obraz + jego lustro, bez szwu; `"mirror_wrap": false` wyłącza; skala `"screen_scale": 2` — piksel grafiki = 2 piksele ekranu zamiast 3, obraz wyrównany do góry (`"align": "top"`;
+  dół zasłania podłoga i HUD), a pas pod nim (`"fill_gap"`) wypełnia średni kolor skrajnego wiersza; podgląd `docs/parallax_scale_preview.png`); dalsza warstwa ma animowane piece i strumienie
   metalu (`shaders/forge_glow.gdshader`, klucz `"glow"` warstwy; zmienia tylko gorące, pomarańczowe piksele, podgląd `docs/forge_glow_preview.gif`); scena zapisana ze starymi warstwami przebudowuje je przy starcie (`ParallaxBackdrop._ready`).
 - Pokoje świata: dane w `scripts/data/rooms/*.gd` (`ID`, `TITLE`, `MAP`, `SIGNS`,
   `DOORS`), rejestr w `scripts/data/world_1.gd` (`World1.ROOMS`, `START_ROOM`, `WARP_ORDER`). Drzwi to cyfry `1`–`9`
