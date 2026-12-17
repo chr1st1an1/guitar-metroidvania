@@ -115,9 +115,11 @@ godot/
   miejscu w rytm (`Knight._render`); klatki, w których metronomu nie da się oddzielić od płonącego miecza, zachowują
   narysowany. Chód zsynchronizowany z beatem (cykl na 2 beaty). Po zmianie grafik uruchom skrypt ponownie.
   Bez tych plików rycerz wraca do proceduralnego `knight.png`.
-  Spoczynek i chód to nowy model (źródło `public/assets/enemy_knight_idle/`, chód z kierunków south-east/south-west),
-  z igłą z żarzącym się czubkiem — jego metronom to `assets/knight/metronome.png`; pozostałe zestawy to stary model
-  z prętem `metronome_legacy.png` (`KnightArt.NEW_MODEL_SETS`). Rycerz nie podskakuje na stopę: logika przesuwa
+  Nowy model (igła z żarzącym się czubkiem, metronom `assets/knight/metronome.png`, kierunki south-east/south-west → east/west):
+  spoczynek, chód, blokowanie (animacja), atak oraz chód i atak bez tarczy (`down_walking`, `down_attack`); tylko „down”
+  (ogłuszenie/śmierć) to stary model z prętem `metronome_legacy.png` (`KnightArt.NEW_MODEL_SETS`). Klatka ciosu w ataku
+  (`strike` w `KnightArt.SETS`) jest wykrywana przez skrypt — pierwsza z największym przyrostem pikseli względem klatki 0;
+  wcześniejsze klatki to zamach. Zestawy doskoku zostały usunięte (doskok wyłączony, bez grafik pokazuje chód). Rycerz nie podskakuje na stopę: logika przesuwa
   `brain.x` na stopę, a ciało idzie do tego miejsca równym krokiem (`Knight._walk_to_brain`, `KNIGHT.walk_speed_mul`).
 - Nierówna krawędź podłogi: `tools/make_world1_tiles.py` generuje też `assets/world_1_assets/world1_lips.png`
   (6 „warg” gruzu 32×16, powierzchnia w wierszu 12), które `SliceBuilder._add_lips` kładzie na wierzchu podłogi
