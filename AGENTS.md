@@ -116,8 +116,8 @@ godot/
   narysowany. Chód zsynchronizowany z beatem (cykl na 2 beaty). Po zmianie grafik uruchom skrypt ponownie.
   Bez tych plików rycerz wraca do proceduralnego `knight.png`.
   Nowy model (igła z żarzącym się czubkiem, metronom `assets/knight/metronome.png`, kierunki south-east/south-west → east/west):
-  spoczynek, chód, blokowanie (animacja), atak oraz chód i atak bez tarczy (`down_walking`, `down_attack`); tylko „down”
-  (ogłuszenie/śmierć) to stary model z prętem `metronome_legacy.png` (`KnightArt.NEW_MODEL_SETS`). Klatka ciosu w ataku
+  spoczynek, chód, blokowanie (animacja), atak oraz chód i atak bez tarczy (`down_walking`, `down_attack`; ogłuszony po
+  utracie tarczy stoi jak w pierwszej klatce `down_walking`); tylko „down” (upadek przy śmierci) to stary model z prętem `metronome_legacy.png` (`KnightArt.NEW_MODEL_SETS`). Klatka ciosu w ataku
   (`strike` w `KnightArt.SETS`) jest wykrywana przez skrypt — pierwsza z największym przyrostem pikseli względem klatki 0;
   wcześniejsze klatki to zamach. Zestawy doskoku zostały usunięte (doskok wyłączony, bez grafik pokazuje chód). Rycerz nie podskakuje na stopę: logika przesuwa
   `brain.x` na stopę, a ciało idzie do tego miejsca równym krokiem (`Knight._walk_to_brain`, `KNIGHT.walk_speed_mul`).
@@ -151,6 +151,8 @@ godot/
   (`START_ROOM = "forge_gate"`); dawna plansza testowa została usunięta.
   Autoload `GameState` trzyma stan między pokojami: kostka Distortion, rozbite bariery, HP i Gain; muzyka nie
   zatrzymuje się przy przejściu. R resetuje cały stan, F3 (debug) przenosi do następnego pokoju z `WARP_ORDER`.
+  F11 lub Alt+Enter przełącza pełny ekran (`main.gd`, start w pełnym ekranie: `Cfg.START_FULLSCREEN`); skalowanie
+  zostaje całkowite, więc ekran niebędący wielokrotnością 768×432 ma czarną ramkę.
 - Kamera ma zoom 2, więc jednostki świata = jednostki Phasera; HUD i tło są w `CanvasLayer` ze skalą 2 (współrzędne `Cfg.GAME_WIDTH`×`GAME_HEIGHT` = 384×216).
   Napisy z `SIGNS` pokojów są ukryte (`Cfg.SHOW_WALL_SIGNS = false`), dane zostają.
   Fala riffu przelatuje nad niskimi stopniami (1 kafel, `COMBAT.wave_step_clearance`), więc trafia wrogów na półkach.
