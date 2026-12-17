@@ -19,11 +19,16 @@ const TILE := 16
 ## scroll_factor: 0 = fixed to the screen, 1 = moves with the world. depth = z order (behind tiles).
 ## Each layer repeats as art + mirrored art (ParallaxBackdrop.mirror_wrapped), so PNGs whose edges
 ## don't match still loop without a seam; "mirror_wrap": false in a layer turns that off.
+## "screen_scale": screen pixels per art pixel (whole number; default = smallest that covers the
+## screen, 3 for 344x192 art). 2 gives finer pixels; the art is bottom-aligned and "fill_top"
+## fills the gap above it with the average colour of the art's top row.
 const PARALLAX_LAYERS := [
 	{"key": "world_1_forge_bg", "file": "res://assets/world_1_forge/world_1_forge_bg.png", "scroll_factor": 0.15, "depth": -40,
+		"screen_scale": 2, "fill_top": true,
 		## Animated furnaces and molten streams (shaders/forge_glow.gdshader); remove "glow" to turn off.
 		"glow": {"shader": "res://shaders/forge_glow.gdshader", "strength": 0.35, "speed": 1.0, "levels": 3.0}},
-	{"key": "world_1_forge_mid", "file": "res://assets/world_1_forge/world_1_forge_mid.png", "scroll_factor": 0.5, "depth": -20},
+	{"key": "world_1_forge_mid", "file": "res://assets/world_1_forge/world_1_forge_mid.png", "scroll_factor": 0.5, "depth": -20,
+		"screen_scale": 2},
 ]
 
 ## Placeholder palette for missing background layers (void, rust, gold, blood).
@@ -107,6 +112,12 @@ const FX_TEXT := {"dir": "res://assets/fx_text/", "scale": 0.5, "pop_from": 0.6,
 
 ## Wall signs from the rooms' SIGNS lists (hidden: they cluttered the backdrop; the data stays).
 const SHOW_WALL_SIGNS := false
+
+## Start in full screen (F11 / Alt+Enter switches at any time).
+const START_FULLSCREEN := false
+## Full screen fills the whole screen with fractional (uneven) pixel scaling; false = whole-number
+## scaling with a black border. The window always uses whole-number scaling.
+const FULLSCREEN_FRACTIONAL := true
 
 ## Light and post effects (first pass). Every part can be switched off on its own.
 const LIGHTING := {

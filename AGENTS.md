@@ -116,8 +116,8 @@ godot/
   narysowany. Chód zsynchronizowany z beatem (cykl na 2 beaty). Po zmianie grafik uruchom skrypt ponownie.
   Bez tych plików rycerz wraca do proceduralnego `knight.png`.
   Nowy model (igła z żarzącym się czubkiem, metronom `assets/knight/metronome.png`, kierunki south-east/south-west → east/west):
-  spoczynek, chód, blokowanie (animacja), atak oraz chód i atak bez tarczy (`down_walking`, `down_attack`); tylko „down”
-  (ogłuszenie/śmierć) to stary model z prętem `metronome_legacy.png` (`KnightArt.NEW_MODEL_SETS`). Klatka ciosu w ataku
+  spoczynek, chód, blokowanie (animacja), atak oraz chód i atak bez tarczy (`down_walking`, `down_attack`; ogłuszony po
+  utracie tarczy stoi jak w pierwszej klatce `down_walking`); tylko „down” (upadek przy śmierci) to stary model z prętem `metronome_legacy.png` (`KnightArt.NEW_MODEL_SETS`). Klatka ciosu w ataku
   (`strike` w `KnightArt.SETS`) jest wykrywana przez skrypt — pierwsza z największym przyrostem pikseli względem klatki 0;
   wcześniejsze klatki to zamach. Zestawy doskoku zostały usunięte (doskok wyłączony, bez grafik pokazuje chód). Rycerz nie podskakuje na stopę: logika przesuwa
   `brain.x` na stopę, a ciało idzie do tego miejsca równym krokiem (`Knight._walk_to_brain`, `KNIGHT.walk_speed_mul`).
@@ -140,7 +140,8 @@ godot/
 - Pasek metronomu (`scripts/ui/rhythm_bar.gd`) rysowany w `_draw()`: kuta płyta z nitami i kolcami na końcach,
   znaczniki-kostki gitarowe, igła z klejnotem w punkcie uderzenia (podgląd `docs/rhythm_bar_preview.png`).
 - Tło Godota: dwie warstwy `assets/world_1_forge/` (`world_1_forge_bg.png` 0.15, `world_1_forge_mid.png` 0.5) w
-  `Cfg.PARALLAX_LAYERS` (każda powtarzana jako obraz + jego lustro, bez szwu; `"mirror_wrap": false` wyłącza); dalsza warstwa ma animowane piece i strumienie
+  `Cfg.PARALLAX_LAYERS` (każda powtarzana jako obraz + jego lustro, bez szwu; `"mirror_wrap": false` wyłącza; skala `"screen_scale": 2` — piksel grafiki = 2 piksele ekranu zamiast 3, obraz wyrównany do dołu, a pas nad nim
+  (`"fill_top"`) wypełnia średni kolor górnego wiersza; podgląd `docs/parallax_scale_preview.png`); dalsza warstwa ma animowane piece i strumienie
   metalu (`shaders/forge_glow.gdshader`, klucz `"glow"` warstwy; zmienia tylko gorące, pomarańczowe piksele, podgląd `docs/forge_glow_preview.gif`); scena zapisana ze starymi warstwami przebudowuje je przy starcie (`ParallaxBackdrop._ready`).
 - Pokoje świata: dane w `scripts/data/rooms/*.gd` (`ID`, `TITLE`, `MAP`, `SIGNS`,
   `DOORS`), rejestr w `scripts/data/world_1.gd` (`World1.ROOMS`, `START_ROOM`, `WARP_ORDER`). Drzwi to cyfry `1`–`9`
@@ -150,6 +151,9 @@ godot/
   (`START_ROOM = "forge_gate"`); dawna plansza testowa została usunięta.
   Autoload `GameState` trzyma stan między pokojami: kostka Distortion, rozbite bariery, HP i Gain; muzyka nie
   zatrzymuje się przy przejściu. R resetuje cały stan, F3 (debug) przenosi do następnego pokoju z `WARP_ORDER`.
+  F11 lub Alt+Enter przełącza pełny ekran (`main.gd`, start w pełnym ekranie: `Cfg.START_FULLSCREEN`); w oknie
+  skalowanie jest całkowite, w pełnym ekranie ułamkowe (`Cfg.FULLSCREEN_FRACTIONAL`: obraz wypełnia ekran, piksele nierówne,
+  np. 2,5× na 1920×1080; `false` = całkowite z czarną ramką).
 - Kamera ma zoom 2, więc jednostki świata = jednostki Phasera; HUD i tło są w `CanvasLayer` ze skalą 2 (współrzędne `Cfg.GAME_WIDTH`×`GAME_HEIGHT` = 384×216).
   Napisy z `SIGNS` pokojów są ukryte (`Cfg.SHOW_WALL_SIGNS = false`), dane zostają.
   Fala riffu przelatuje nad niskimi stopniami (1 kafel, `COMBAT.wave_step_clearance`), więc trafia wrogów na półkach.
