@@ -1,0 +1,85 @@
+{
+  "group_id": "e809e769-bbaf-47cd-b00e-edddc90f976e",
+  "states": [
+    {
+      "character": {
+        "id": "74a87c6b-e61a-4b18-a03c-13b360981692",
+        "name": "Walking",
+        "prompt": "16-bit pixel art game sprite, side view platformer enemy, 48x48 pixels, walking snare drum on mechanical legs, werbel-maszer, vintage battered snare drum shell made of weathered dark iron and brass with tension lugs, mounted on a pair of springy segmented mechanical metal bird-like legs stepping forward in a bouncy rhythmic march, two tiny clockwork mechanical drumstick arms raised poised over the drumhead, glowing amber sensor slits in the shell, dark steel and rust palette with warm orange rim light, crisp 1px pixel clusters, clean dark outline, no anti-aliasing, transparent background",
+        "size": {
+          "width": 48,
+          "height": 48
+        },
+        "template_id": "custom",
+        "directions": 8,
+        "view": "side",
+        "created_at": "2026-12-15T12:43:05.527225+00:00"
+      },
+      "folder": "Walking",
+      "frames": {
+        "rotations": {
+          "south": "Walking/rotations/south.png",
+          "south-east": "Walking/rotations/south-east.png",
+          "east": "Walking/rotations/east.png",
+          "north-east": "Walking/rotations/north-east.png",
+          "north": "Walking/rotations/north.png",
+          "north-west": "Walking/rotations/north-west.png",
+          "west": "Walking/rotations/west.png",
+          "south-west": "Walking/rotations/south-west.png"
+        },
+        "animations": {
+          "Spring_into_the_air_with_knees_tucked_tight_then_e": {
+            "south-west": [
+              "Walking/animations/Spring_into_the_air_with_knees_tucked_tight_then_e/south-west/frame_000.png",
+              "Walking/animations/Spring_into_the_air_with_knees_tucked_tight_then_e/south-west/frame_001.png",
+              "Walking/animations/Spring_into_the_air_with_knees_tucked_tight_then_e/south-west/frame_002.png",
+              "Walking/animations/Spring_into_the_air_with_knees_tucked_tight_then_e/south-west/frame_003.png",
+              "Walking/animations/Spring_into_the_air_with_knees_tucked_tight_then_e/south-west/frame_004.png",
+              "Walking/animations/Spring_into_the_air_with_knees_tucked_tight_then_e/south-west/frame_005.png",
+              "Walking/animations/Spring_into_the_air_with_knees_tucked_tight_then_e/south-west/frame_006.png",
+              "Walking/animations/Spring_into_the_air_with_knees_tucked_tight_then_e/south-west/frame_007.png",
+              "Walking/animations/Spring_into_the_air_with_knees_tucked_tight_then_e/south-west/frame_008.png"
+            ],
+            "south-east": [
+              "Walking/animations/Spring_into_the_air_with_knees_tucked_tight_then_e/south-east/frame_000.png",
+              "Walking/animations/Spring_into_the_air_with_knees_tucked_tight_then_e/south-east/frame_001.png",
+              "Walking/animations/Spring_into_the_air_with_knees_tucked_tight_then_e/south-east/frame_002.png",
+              "Walking/animations/Spring_into_the_air_with_knees_tucked_tight_then_e/south-east/frame_003.png",
+              "Walking/animations/Spring_into_the_air_with_knees_tucked_tight_then_e/south-east/frame_004.png",
+              "Walking/animations/Spring_into_the_air_with_knees_tucked_tight_then_e/south-east/frame_005.png",
+              "Walking/animations/Spring_into_the_air_with_knees_tucked_tight_then_e/south-east/frame_006.png",
+              "Walking/animations/Spring_into_the_air_with_knees_tucked_tight_then_e/south-east/frame_007.png",
+              "Walking/animations/Spring_into_the_air_with_knees_tucked_tight_then_e/south-east/frame_008.png"
+            ]
+          },
+          "Walk_forward_with_a_heavy_mechanical_stride_liftin": {
+            "south-east": [
+              "Walking/animations/Walk_forward_with_a_heavy_mechanical_stride_liftin/south-east/frame_000.png",
+              "Walking/animations/Walk_forward_with_a_heavy_mechanical_stride_liftin/south-east/frame_001.png",
+              "Walking/animations/Walk_forward_with_a_heavy_mechanical_stride_liftin/south-east/frame_002.png",
+              "Walking/animations/Walk_forward_with_a_heavy_mechanical_stride_liftin/south-east/frame_003.png",
+              "Walking/animations/Walk_forward_with_a_heavy_mechanical_stride_liftin/south-east/frame_004.png",
+              "Walking/animations/Walk_forward_with_a_heavy_mechanical_stride_liftin/south-east/frame_005.png",
+              "Walking/animations/Walk_forward_with_a_heavy_mechanical_stride_liftin/south-east/frame_006.png",
+              "Walking/animations/Walk_forward_with_a_heavy_mechanical_stride_liftin/south-east/frame_007.png",
+              "Walking/animations/Walk_forward_with_a_heavy_mechanical_stride_liftin/south-east/frame_008.png"
+            ],
+            "south-west": [
+              "Walking/animations/Walk_forward_with_a_heavy_mechanical_stride_liftin/south-west/frame_000.png",
+              "Walking/animations/Walk_forward_with_a_heavy_mechanical_stride_liftin/south-west/frame_001.png",
+              "Walking/animations/Walk_forward_with_a_heavy_mechanical_stride_liftin/south-west/frame_002.png",
+              "Walking/animations/Walk_forward_with_a_heavy_mechanical_stride_liftin/south-west/frame_003.png",
+              "Walking/animations/Walk_forward_with_a_heavy_mechanical_stride_liftin/south-west/frame_004.png",
+              "Walking/animations/Walk_forward_with_a_heavy_mechanical_stride_liftin/south-west/frame_005.png",
+              "Walking/animations/Walk_forward_with_a_heavy_mechanical_stride_liftin/south-west/frame_006.png",
+              "Walking/animations/Walk_forward_with_a_heavy_mechanical_stride_liftin/south-west/frame_007.png",
+              "Walking/animations/Walk_forward_with_a_heavy_mechanical_stride_liftin/south-west/frame_008.png"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-17T21:56:39.884141"
+}

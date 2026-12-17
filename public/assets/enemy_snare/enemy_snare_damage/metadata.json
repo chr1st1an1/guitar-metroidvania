@@ -1,0 +1,61 @@
+{
+  "group_id": "e809e769-bbaf-47cd-b00e-edddc90f976e",
+  "states": [
+    {
+      "character": {
+        "id": "d7711900-9b7b-46b4-b618-fb24330c8922",
+        "name": "taking damage",
+        "prompt": "16-bit pixel art game sprite, side view platformer enemy, 48x48 pixels, walking snare drum on mechanical legs, werbel-maszer, vintage battered snare drum shell made of weathered dark iron and brass with dented cracked panels and a torn-loose tension lug, mounted on a pair of springy segmented mechanical metal bird-like legs stepping forward in a bouncy rhythmic march, two tiny clockwork mechanical drumstick arms raised poised over a split drumhead, glowing amber sensor slits in the shell, a few bright sparks spitting from broken wiring, dark steel and rust palette with warm orange rim light, crisp 1px pixel clusters, clean dark outline, no anti-aliasing, transparent background",
+        "size": {
+          "width": 48,
+          "height": 48
+        },
+        "template_id": "custom",
+        "directions": 8,
+        "view": "side",
+        "created_at": "2026-12-15T12:48:04.753232+00:00"
+      },
+      "folder": "taking_damage",
+      "frames": {
+        "rotations": {
+          "south": "taking_damage/rotations/south.png",
+          "south-east": "taking_damage/rotations/south-east.png",
+          "east": "taking_damage/rotations/east.png",
+          "north-east": "taking_damage/rotations/north-east.png",
+          "north": "taking_damage/rotations/north.png",
+          "north-west": "taking_damage/rotations/north-west.png",
+          "west": "taking_damage/rotations/west.png",
+          "south-west": "taking_damage/rotations/south-west.png"
+        },
+        "animations": {
+          "Collapse_the_legs_abruptly_to_sink_the_frame_towar": {
+            "south-west": [
+              "taking_damage/animations/Collapse_the_legs_abruptly_to_sink_the_frame_towar/south-west/frame_000.png",
+              "taking_damage/animations/Collapse_the_legs_abruptly_to_sink_the_frame_towar/south-west/frame_001.png",
+              "taking_damage/animations/Collapse_the_legs_abruptly_to_sink_the_frame_towar/south-west/frame_002.png",
+              "taking_damage/animations/Collapse_the_legs_abruptly_to_sink_the_frame_towar/south-west/frame_003.png",
+              "taking_damage/animations/Collapse_the_legs_abruptly_to_sink_the_frame_towar/south-west/frame_004.png",
+              "taking_damage/animations/Collapse_the_legs_abruptly_to_sink_the_frame_towar/south-west/frame_005.png",
+              "taking_damage/animations/Collapse_the_legs_abruptly_to_sink_the_frame_towar/south-west/frame_006.png",
+              "taking_damage/animations/Collapse_the_legs_abruptly_to_sink_the_frame_towar/south-west/frame_007.png",
+              "taking_damage/animations/Collapse_the_legs_abruptly_to_sink_the_frame_towar/south-west/frame_008.png"
+            ],
+            "south-east": [
+              "taking_damage/animations/Collapse_the_legs_abruptly_to_sink_the_frame_towar/south-east/frame_000.png",
+              "taking_damage/animations/Collapse_the_legs_abruptly_to_sink_the_frame_towar/south-east/frame_001.png",
+              "taking_damage/animations/Collapse_the_legs_abruptly_to_sink_the_frame_towar/south-east/frame_002.png",
+              "taking_damage/animations/Collapse_the_legs_abruptly_to_sink_the_frame_towar/south-east/frame_003.png",
+              "taking_damage/animations/Collapse_the_legs_abruptly_to_sink_the_frame_towar/south-east/frame_004.png",
+              "taking_damage/animations/Collapse_the_legs_abruptly_to_sink_the_frame_towar/south-east/frame_005.png",
+              "taking_damage/animations/Collapse_the_legs_abruptly_to_sink_the_frame_towar/south-east/frame_006.png",
+              "taking_damage/animations/Collapse_the_legs_abruptly_to_sink_the_frame_towar/south-east/frame_007.png",
+              "taking_damage/animations/Collapse_the_legs_abruptly_to_sink_the_frame_towar/south-east/frame_008.png"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-17T21:57:07.054441"
+}

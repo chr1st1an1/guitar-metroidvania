@@ -1,0 +1,36 @@
+{
+  "group_id": "e809e769-bbaf-47cd-b00e-edddc90f976e",
+  "states": [
+    {
+      "character": {
+        "id": "c34ae01c-4b11-4d16-b293-c2084e1307e6",
+        "name": "dying",
+        "prompt": "16-bit pixel art game sprite, side view platformer enemy, 48x48 pixels, walking snare drum on mechanical legs, werbel-maszer, vintage battered snare drum shell made of weathered dark iron and brass with tension lugs, cracked and dented with loose torn rims and heavy rust, mounted on a pair of springy segmented mechanical metal bird-like legs with broken joints and a few sparks, two tiny clockwork mechanical drumstick arms bent and damaged, dim flickering amber sensor slits in the shell, dark steel and rust palette with warm orange rim light, crisp 1px pixel clusters, clean dark outline, no anti-aliasing, transparent background",
+        "size": {
+          "width": 48,
+          "height": 48
+        },
+        "template_id": "custom",
+        "directions": 8,
+        "view": "side",
+        "created_at": "2026-12-15T12:47:42.957059+00:00"
+      },
+      "folder": "dying",
+      "frames": {
+        "rotations": {
+          "south": "dying/rotations/south.png",
+          "south-east": "dying/rotations/south-east.png",
+          "east": "dying/rotations/east.png",
+          "north-east": "dying/rotations/north-east.png",
+          "north": "dying/rotations/north.png",
+          "north-west": "dying/rotations/north-west.png",
+          "west": "dying/rotations/west.png",
+          "south-west": "dying/rotations/south-west.png"
+        },
+        "animations": {}
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-17T21:57:02.745377"
+}
