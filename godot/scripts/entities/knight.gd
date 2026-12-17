@@ -223,7 +223,10 @@ func _set_pose(p: String, hold_sec: float) -> void:
 			var swing_set := _shield_set("attack")
 			_play(swing_set, _strike_frame(swing_set), _last_frame(swing_set), ART_FPS.strike)
 		"stagger":
-			if was != "stagger":
+			# Stunned after losing the shield: stands like the shieldless walk (old "down" art only as fallback).
+			if _art.has("down_walking/east"):
+				_play("down_walking", 0, 0, 0.0)
+			elif was != "stagger":
 				_play("down", 0, 4, ART_FPS.stagger)
 		"leap":
 			# Leaps are off (KNIGHT.leap_px = 0); without jumping art a leap shows the walk cycle.

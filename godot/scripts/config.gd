@@ -113,6 +113,9 @@ const FX_TEXT := {"dir": "res://assets/fx_text/", "scale": 0.5, "pop_from": 0.6,
 ## Wall signs from the rooms' SIGNS lists (hidden: they cluttered the backdrop; the data stays).
 const SHOW_WALL_SIGNS := false
 
+## Start in full screen (F11 / Alt+Enter switches at any time).
+const START_FULLSCREEN := false
+
 ## Light and post effects (first pass). Every part can be switched off on its own.
 const LIGHTING := {
 	## Full-screen grade under the HUD (shaders/post_fx.gdshader).
