@@ -13,6 +13,14 @@ bohater zostaje przeniesiony do świata gry **bez broni** i w **Sanktuarium Ołt
 Bramy Kuźni (R1), gdzie na postumencie leży **Kostka Distortion** — zdobywana na początku biomu, przed pierwszym
 rycerzem. Ten plan opisuje kuźnię od R1 w głąb; A0 to w grafie tylko zaślepka.
 
+**Aktualizacja — sekwencja startowa zbudowana (zastępuje zaślepkę A0).** Gra zaczyna się w **Szczelinie**
+(`arrival`, `THE RIFT`, A1): bohater wychodzi z portalu w miejscu `S` (wschodni płaskowyż, `const INTRO := "portal"`),
+portal znika, bohater idzie **na zachód** przez trzy jaskinie bez przeciwników, barier i przedmiotów:
+A2 `cave_mouth` (CAVE MOUTH, 46×17) → A3 `cave_drop` (THE DROP, 30×34, pionowe zejście półkami co 3 kafle) →
+A4 `cave_tunnel` (FORGE TUNNEL, 44×22, zawrotka: górna galeria na zachód, dolny tunel z pochodniami na wschód) →
+**zachodnie drzwi R1** (Brama Kuźni, wiersze 11–13). Pokoje mają własne motywy grafiki (`THEME`: `intro`, `caves`).
+Gitarę bohater zdobywa dopiero w kuźni (miejsce i stan „bez broni” do zaprojektowania — logika poza mapą).
+
 Bohater schodzi z Sanktuarium do starej kuźni, w której stal hartuje się w rytm 120 BPM.
 Kuźnia „gra” w takt: młoty parowe spadają na stopę, z zaworów bucha para na werbel, w kadziach pulsuje lawa
 na downbeat. Paleta: czerń, stal, purpura, ogień (lawa i żar) plus chłodny błękit w zbiornikach hartowniczych.
@@ -34,7 +42,11 @@ Strefy (od wejścia w głąb):
 | ID | Nazwa (napis w grze) | Rozmiar (kafle) | Rola |
 |----|----------------------|-----------------|------|
 | R0 | Sala Prób (`THE REHEARSAL HALL`) | 120×17 (istn.) | Plansza startowa — **bez zmian**, niepołączona z kuźnią; `E` = koniec dema. |
-| A0 | Sanktuarium Ołtarza (roboczo) | do zaprojektowania | Sekwencja „Przeniesienie”: przybycie do świata gry, gitara na ołtarzu. Wyjście → R1. |
+| A0 | Sanktuarium Ołtarza (roboczo) | — | Zastąpione przez A1–A4 (niżej); gitara w kuźni. |
+| A1 | Szczelina (`THE RIFT`, `arrival`) | 40×17 | Start gry: portal przy `S` (wschód), filary nad lawą, drzwi W → A2. Motyw `intro`. |
+| A2 | Wylot Jaskini (`CAVE MOUTH`, `cave_mouth`) | 46×17 | Grzbiet skalny i kotlina (zejście 6, powrót po filarze 3+3). Motyw `caves`. |
+| A3 | Zejście (`THE DROP`, `cave_drop`) | 30×34 (pion) | Siedem półek zygzakiem co 3 kafle, drzwi E na górze, W na dole. |
+| A4 | Tunel Kuźni (`FORGE TUNNEL`, `cave_tunnel`) | 44×22 | Zawrotka: oba wyjścia na wschodzie, dolne → drzwi W bramy R1. |
 | R1 | Brama Kuźni (`FORGE GATE`) | 40×17 | Przedsionek biomu. Od zachodu: Stacja Strojenia przy wejściu, 2 pełzacze (pierwsza walka Gitarą Startową, bez rycerzy), **postument z Kostką Distortion `P`** na podwyższeniu 2–3 kafle, obok kukła `D` do ćwiczenia ładowanego ataku, na wschodzie **bariera C na głównej ścieżce do R2** (jak w R0) i pękająca podłoga C → sekret X1. Wysoka półka nad bramą (6 kafli) — Struna po bossie. |
 | R2 | Odlewnia (`THE FOUNDRY`) | 100×22 | Długi pokój z kadziami lawy (przepaści 3–4 kafle), 2 piętra pomostów. 2 rycerzy, 3 pełzacze. Checkpoint R w połowie. Wylot windy (SC1) przy wschodniej ścianie. Suwnica pod sufitem — sekret po bossie. |
 | R3 | Hale Kowadeł (`ANVIL HALLS`) | 90×17 | Młoty parowe na stopę, 3 rycerzy (jeden na podwyższeniu), 2 pełzacze. Checkpoint R. Szyb w podłodze → R4. Górna galeria (6 kafli nad podłogą) — po bossie. Krata SC2 we wschodniej ścianie (otwierana od komina). |
@@ -58,7 +70,8 @@ Na podglądzie R0 jest narysowana osobno (pod spodem, bez połączenia), a strza
 
 Połączenia (`—` otwarte w obie strony, `[x]` blokada):
 - R0 ⇢ A0: sekwencja „Przeniesienie” (do zaprojektowania; R0 i jej `E` bez zmian).
-- A0 — R1: drzwi poziome przy podłodze (zachodnia ściana R1).
+- A0 — R1: drzwi poziome przy podłodze (zachodnia ściana R1). **Zbudowane jako:** A1 (W) — A2 (E), A2 (W) — A3 (E, góra),
+  A3 (W, dół) — A4 (E, góra), A4 (E, dół) — R1 (W, drzwi `1`).
 - R1 — R2: drzwi poziome przy podłodze, przed nimi bariera `[C]` (Distortion z postumentu w tym samym pokoju).
 - R1 — X1: pękająca podłoga `[C]` (Distortion), powrót półkami w górę.
 - R2 — R3: drzwi poziome (R3 leży 5 kafli niżej — schody/pomosty po stronie R2).
@@ -173,7 +186,7 @@ otwierają po walce. Przegrana = odrodzenie przy Stacji Strojenia w R5 (ok. 1 ek
 
 | Pokój | Wrogowie | Pułapki rytmiczne | Uwagi |
 |-------|----------|-------------------|-------|
-| A0 | — | — | bez broni, bez przeciwników (do zaprojektowania) |
+| A0 / A1–A4 | — | — | bez broni, bez przeciwników; jaskinie tylko platformowo |
 | R1 | 2× N (przed postumentem), kukła `D` | — | pierwsza walka Gitarą Startową; **żadnych rycerzy przed kostką** |
 | X1 | 1× K | — | rycerz-strażnik na 10 kaflach płaskiej podłogi |
 | R2 | 2× K, 3× N | lawa (stała), pulsuje na downbeat | rycerze na szerokich pomostach (≥ 8 kafli), pełzacze przy kadziach; zawsze da się ominąć górnym pomostem |

@@ -69,9 +69,13 @@ static func build_tileset() -> TileSet:
 	return ts
 
 
-## 32x32 art-only TileSet (no collision) from world1_terrain.png, or null if the file is missing.
-static func terrain_tileset() -> TileSet:
-	var path := WORLD_TILES + "world1_terrain.png"
+## 32x32 art-only TileSet (no collision) from a theme's terrain atlas (Cfg.ROOM_THEMES[..].terrain;
+## default: the forge's world1_terrain.png), or null if the file is missing.
+static func terrain_tileset(terrain: Dictionary = {}) -> TileSet:
+	var t: Dictionary = terrain if not terrain.is_empty() else Cfg.room_theme(Cfg.DEFAULT_THEME).terrain
+	var path: String = t.atlas
+	var columns: int = t.columns
+	var count: int = t.tiles
 	if not ResourceLoader.exists(path):
 		push_warning("[tiles] Missing %s — showing the procedural tiles." % path)
 		return null
@@ -82,8 +86,8 @@ static func terrain_tileset() -> TileSet:
 	src.texture = tex
 	src.texture_region_size = Vector2i(TERRAIN_ART, TERRAIN_ART)
 	ts.add_source(src, 0)
-	for i in range(1, 81 + FLOOR_TOP_VARIANTS + FLOOR_FILL_VARIANTS):
-		src.create_tile(Vector2i(i % TERRAIN_ATLAS_COLUMNS, i / TERRAIN_ATLAS_COLUMNS))
+	for i in range(1, count):
+		src.create_tile(Vector2i(i % columns, i / columns))
 	return ts
 
 
@@ -133,6 +137,28 @@ static func terrain_tile(room: Array, vr: int, vc: int) -> int:
 	if i == FLOOR_FILL:
 		var h := (vc * vc * 7 + vr * vr * 11 + vc * vr * 3 + vr) % 17
 		return 81 + FLOOR_TOP_VARIANTS + h if h < FLOOR_FILL_VARIANTS else i
+	return i
+
+
+## Atlas index for a "solid" terrain theme (one terrain vs empty, e.g. the caves): every '#' is
+## stone; index = 1*TL + 2*TR + 4*BL + 8*BR, the walkable surface (12) and the solid fill (15) get
+## variants by a fixed hash (16.. top variants, then fill variants; tools/make_cave_tiles.py).
+## Cells outside the map repeat the nearest edge cell, as in terrain_class().
+static func terrain_tile_solid(room: Array, vr: int, vc: int, top_variants: int, fill_variants: int) -> int:
+	var i := 0
+	var corners := [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 0)]
+	for k in corners.size():
+		var d: Vector2i = corners[k]
+		var rr := clampi(vr + d.y, 0, room.size() - 1)
+		var cc := clampi(vc + d.x, 0, (room[rr] as String).length() - 1)
+		if (room[rr] as String)[cc] == "#":
+			i += 1 << k
+	if i == 12 and top_variants > 0:
+		var h := (vc * vc * 7 + vr * 5 + vc * 3) % 11
+		return 16 + h if h < top_variants else i
+	if i == 15 and fill_variants > 0:
+		var h := (vc * vc * 7 + vr * vr * 11 + vc * vr * 3 + vr) % 13
+		return 16 + top_variants + h if h < fill_variants else i
 	return i
 
 
@@ -257,9 +283,8 @@ static func _is_solid(r: int, c: int) -> bool:
 ## walkable floor so the ground line is not ruler-straight. Collision stays flat. Only on floor cells
 ## whose neighbours left and right are floor too (lips never hang over a platform end); variant by a
 ## fixed hash of the position. Drawn in front of the characters, so feet stand among the rubble.
-static func _add_lips(world: Node, map: Array) -> void:
-	var path := WORLD_TILES + "world1_lips.png"
-	if not ResourceLoader.exists(path):
+static func _add_lips(world: Node, map: Array, path: String) -> void:
+	if path == "" or not ResourceLoader.exists(path):
 		return
 	var tex: Texture2D = load(path)
 	var count := int(tex.get_width() / TERRAIN_ART)
@@ -381,6 +406,9 @@ static func _pose(file: String) -> Texture2D:
 static func build(tileset: TileSet, room_id: String = World1.START_ROOM) -> Node2D:
 	_map = World1.map(room_id)
 	var map := _map
+	var theme_name := World1.theme(room_id)
+	var theme: Dictionary = Cfg.room_theme(theme_name)
+	var terrain_def: Dictionary = theme.get("terrain", {})
 	var root: Node2D = Node2D.new()
 	root.name = "VerticalSlice"
 	root.set_script(load(S_SLICE))
@@ -392,6 +420,7 @@ static func build(tileset: TileSet, room_id: String = World1.START_ROOM) -> Node
 	plx.scale = Vector2(Cfg.RENDER_SCALE, Cfg.RENDER_SCALE)
 	_node(plx, "Parallax", root)
 	var bg: Node2D = _node(Node2D.new(), "Background", plx, S_PARALLAX)
+	bg.set("room_theme", theme_name)
 	ParallaxBackdrop.populate(bg)
 
 	# --- world
@@ -410,7 +439,7 @@ static func build(tileset: TileSet, room_id: String = World1.START_ROOM) -> Node
 
 	# World 1 art: dual-grid terrain (32x32 at scale 0.5, half a cell up-left) + barrier sprites.
 	# The 16x16 collision layers above stay, made transparent (alpha 0 keeps their collision).
-	var terrain_ts := terrain_tileset()
+	var terrain_ts := terrain_tileset(terrain_def)
 	var crack_tex: Texture2D = null
 	if terrain_ts != null:
 		tiles.modulate = Color(1, 1, 1, 0)
@@ -421,14 +450,20 @@ static func build(tileset: TileSet, room_id: String = World1.START_ROOM) -> Node
 		terrain.position = -Vector2.ONE * TILE / 2.0
 		terrain.z_index = 10
 		_node(terrain, "Terrain", world)
+		var solid_mode: bool = terrain_def.get("mode", "floor_wall") == "solid"
+		var columns: int = terrain_def.get("columns", TERRAIN_ATLAS_COLUMNS)
+		var top_variants: int = terrain_def.get("top_variants", 0)
+		var fill_variants: int = terrain_def.get("fill_variants", 0)
 		for vr in map.size() + 1:
 			for vc in (map[0] as String).length() + 1:
-				var i := terrain_tile(map, vr, vc)
+				var i: int = terrain_tile_solid(map, vr, vc, top_variants, fill_variants) if solid_mode \
+					else terrain_tile(map, vr, vc)
 				if i > 0:
-					terrain.set_cell(Vector2i(vc, vr), 0, Vector2i(i % TERRAIN_ATLAS_COLUMNS, i / TERRAIN_ATLAS_COLUMNS))
-		_add_lips(world, map)
-		if ResourceLoader.exists(WORLD_TILES + "world1_cracked.png"):
-			crack_tex = load(WORLD_TILES + "world1_cracked.png")
+					terrain.set_cell(Vector2i(vc, vr), 0, Vector2i(i % columns, i / columns))
+		_add_lips(world, map, terrain_def.get("lips", ""))
+		var crack_path: String = terrain_def.get("cracked", "")
+		if crack_path != "" and ResourceLoader.exists(crack_path):
+			crack_tex = load(crack_path)
 		else:
 			cracked.modulate = Color.WHITE
 	var barrier_art: Node2D = _node(Node2D.new(), "BarrierArt", world)
@@ -554,7 +589,7 @@ static func build(tileset: TileSet, room_id: String = World1.START_ROOM) -> Node
 	_node(Node2D.new(), "Fx", world)
 
 	# --- light: embers rising through the room, full-screen grade under the HUD
-	if Cfg.LIGHTING.embers:
+	if Cfg.LIGHTING.embers and theme.get("embers", true):
 		var room_w := float(map[0].length() * TILE)
 		var room_h := float(map.size() * TILE)
 		var n := int(ceil(Cfg.LIGHTING.embers_per_screen * room_w / Cfg.GAME_WIDTH))

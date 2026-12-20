@@ -18,6 +18,8 @@ var entry_door := ""
 var transitioning := false
 
 var has_distortion := false
+## The arrival portal sequence (a room with INTRO := "portal") has played this run.
+var intro_done := false
 ## room id -> Array[Vector2i] of cracked cells hit when a barrier was shattered.
 var broken_barriers := {}
 ## Carried between rooms (-1 = not set yet: a fresh Health / Groove).
@@ -30,6 +32,7 @@ func reset() -> void:
 	entry_door = ""
 	transitioning = false
 	has_distortion = false
+	intro_done = false
 	broken_barriers.clear()
 	hp = -1
 	gain = -1.0
