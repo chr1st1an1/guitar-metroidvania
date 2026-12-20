@@ -34,6 +34,7 @@ public/
     bg_layer/             # tło paralaksy: bg_layer_1_sky.png, bg_layer_2_far.png, bg_layer_3_near.png
     world_1_assets/       # grafika terenu Świata 1: world1_terrain.png (atlas kafli 32x32, 9 w rzędzie), world1_cracked.png (32x32)
 tools/make_world1_tiles.py  # składa atlas terenu z arkuszy PixelLab godot/assets/world_1_assets/{floor_1,wall}_tileset.png
+tools/make_cave_tiles.py    # atlas terenu jaskiń godot/assets/caves/cave_terrain.png z arkusza PixelLab cave-stone (jeden teren)
 vite.config.ts            # plugin `virtual:hero-assets`: lista PNG bohatera generowana w czasie budowania
 src/
   main.ts                 # konfiguracja Phaser.Game
@@ -77,6 +78,8 @@ godot/
   project.godot            # 768x432 (świat 384x216, kamera oddalona o 20% względem Phasera), stretch canvas_items + keep (+ integer), filtr Nearest, Input Map, Autoload RhythmManager
   assets/                  # kopia public/assets + assets/generated/ (proceduralne tekstury wyeksportowane z Phasera do PNG)
                            # world_1_assets/: arkusze PixelLab floor_1_ (lub floor_) i wall_tileset.png + atlas z tools/make_world1_tiles.py
+                           # caves/: tło Caves_background.png, arkusz PixelLab pixellab-tileset-cave-stone-ffc57eb0.png + atlas cave_terrain.png (tools/make_cave_tiles.py)
+                           # portal/: tło pokoju startowego bez namalowanego portalu + portal jako sprite (tools/make_portal_art.py)
   scenes/main.tscn         # scena startowa: buduje bieżący pokój GameState w pamięci (SliceBuilder)
   tools/build_vertical_slice.gd  # @tool EditorScript (Ctrl+Shift+X): TileSet .tres + podgląd pokojów scenes/rooms/<id>.tscn
   scripts/
@@ -145,7 +148,19 @@ godot/
   iskry `CPUParticles2D` unoszące się z dołu pokoju i z pochodni; krótkie światło przy bohaterze po riffie ON-BEAT.
 - Pasek metronomu (`scripts/ui/rhythm_bar.gd`) rysowany w `_draw()`: kuta płyta z nitami i kolcami na końcach,
   znaczniki-kostki gitarowe, igła z klejnotem w punkcie uderzenia (podgląd `docs/rhythm_bar_preview.png`).
-- Tło Godota: dwie warstwy `assets/world_1_forge/` (`world_1_forge_bg.png` 0.15, `world_1_forge_mid.png` 0.5) w
+- Motywy pokojów (`Cfg.ROOM_THEMES`, `Cfg.DEFAULT_THEME = "forge"`): pokój wybiera motyw stałą `const THEME := "<nazwa>"`
+  w pliku danych (`World1.theme(id)`; bez niej — kuźnia). Motyw to `"parallax"` (lista warstw w formacie
+  `PARALLAX_LAYERS`; druga warstwa = kolejny wpis), `"terrain"` (`atlas`, `columns`, `tiles`, `mode`, `lips`, `cracked`)
+  i `"embers"`. `SliceBuilder.build` ustawia `ParallaxBackdrop.room_theme` (eksportowane, zapisuje się w podglądzie
+  sceny) i rysuje teren atlasem motywu. `mode: "floor_wall"` = atlas kuźni (3 stany rogów, reguła poniżej, wargi gruzu,
+  `world1_cracked.png`); `mode: "solid"` = jeden rodzaj terenu: każda komórka `#` to kamień, indeks
+  = 1·TL + 2·TR + 4·BL + 8·BR (0–15), dalej `top_variants` wariantów wierzchu (maska 12) i `fill_variants` wypełnienia
+  (maska 15) wybieranych stałym hashem (`SliceBuilder.terrain_tile_solid`). Motywy: `forge` (warstwy kuźni + forge glow),
+  `intro` (`assets/portal/beginning_no_portal.png` — `Beginning_back_ground.png` z zamalowanym portalem, teren jaskiń — klify tła to ten sam ciemny kamień), `caves`
+  (`assets/caves/Caves_background.png`, jedna warstwa, bez iskier). `python3 tools/make_cave_tiles.py` składa
+  `assets/caves/cave_terrain.png` (26 kafli, 8 w rzędzie: 16 masek + 4 warianty wierzchu + 6 wypełnienia) z arkusza
+  PixelLab dual-grid (maska rogów z przezroczystości); po zmianie arkusza uruchom ponownie.
+- Tło Godota (motyw `forge`): dwie warstwy `assets/world_1_forge/` (`world_1_forge_bg.png` 0.15, `world_1_forge_mid.png` 0.5) w
   `Cfg.PARALLAX_LAYERS` (każda powtarzana jako obraz + jego lustro, bez szwu; `"mirror_wrap": false` wyłącza; skala `"screen_scale": 2` — piksel grafiki = 2 piksele ekranu zamiast 3, obraz wyrównany do góry (`"align": "top"`;
   dół zasłania podłoga i HUD), a pas pod nim (`"fill_gap"`) wypełnia średni kolor skrajnego wiersza; podgląd `docs/parallax_scale_preview.png`); dalsza warstwa ma animowane piece i strumienie
   metalu (`shaders/forge_glow.gdshader`, klucz `"glow"` warstwy; zmienia tylko gorące, pomarańczowe piksele, podgląd `docs/forge_glow_preview.gif`); scena zapisana ze starymi warstwami przebudowuje je przy starcie (`ParallaxBackdrop._ready`).
@@ -153,8 +168,12 @@ godot/
   `DOORS`), rejestr w `scripts/data/world_1.gd` (`World1.ROOMS`, `START_ROOM`, `WARP_ORDER`). Drzwi to cyfry `1`–`9`
   przy krawędzi mapy (komórki niesolidne); `DOORS` mapuje cyfrę na `{"room", "door"}` pokoju docelowego, bohater
   pojawia się 1,5 kafla w głąb od drzwi. `main.gd` podmienia pokój na sygnał `GameState.room_requested`
-  (każdy pokój budowany w pamięci przez `SliceBuilder.build(tileset, room_id)`). Gra zaczyna się w Bramie Kuźni
-  (`START_ROOM = "forge_gate"`); dawna plansza testowa została usunięta.
+  (każdy pokój budowany w pamięci przez `SliceBuilder.build(tileset, room_id)`). Gra zaczyna się w Szczelinie
+  (`START_ROOM = "arrival"`, `THE RIFT`, motyw `intro`, `const INTRO := "portal"` — sekwencja portalu w miejscu `S`
+  po prawej stronie, bohater idzie w lewo). Dalej jaskinie bez przeciwników, barier i przedmiotów (motyw `caves`):
+  `cave_mouth` (CAVE MOUTH) → `cave_drop` (THE DROP, pionowy szyb w dół) → `cave_tunnel` (FORGE TUNNEL, zawrotka:
+  górna galeria na zachód, dolny tunel na wschód) → zachodnie drzwi `1` Bramy Kuźni (`forge_gate`; jej `S` służy
+  już tylko F3 i testom). Kolejność F3: `WARP_ORDER`. Dawna plansza testowa została usunięta.
   Autoload `GameState` trzyma stan między pokojami: kostka Distortion, rozbite bariery, HP i Gain; muzyka nie
   zatrzymuje się przy przejściu. R resetuje cały stan, F3 (debug) przenosi do następnego pokoju z `WARP_ORDER`.
   F11 lub Alt+Enter przełącza pełny ekran (`main.gd`, start w pełnym ekranie: `Cfg.START_FULLSCREEN`); w oknie

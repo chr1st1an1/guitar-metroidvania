@@ -35,6 +35,10 @@ coyote time, buforowanie skoku, zmienna wysokość skoku). Jego broń to gitara 
 Każdy świat ma własny podkład perkusyjny (generowany proceduralnie), paletę oraz bossa,
 którego wzorzec ataków jest zapisany w taktach.
 
+**Prolog (przed Światem 1).** Bohater przenosi się ze swojego świata: wychodzi z portalu w Szczelinie (`THE RIFT`),
+portal znika, a on idzie na zachód przez jaskinie (`CAVE MOUTH`, `THE DROP`, `FORGE TUNNEL`) do zachodniej bramy
+Kuźni. W prologu nie ma broni ani przeciwników — tylko ruch i skoki; gitarę bohater zdobywa w Kuźni.
+
 ## 4. Mechanika rytmu
 
 ### 4.1 Metronom (Rhythm Bar)

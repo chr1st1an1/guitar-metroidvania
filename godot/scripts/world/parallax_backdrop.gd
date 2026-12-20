@@ -4,7 +4,8 @@ extends Node2D
 ## 3-layer parallax backdrop — port of src/gfx/Parallax.ts. Lives in a CanvasLayer (layer -1,
 ## scale 2), so its coordinates are the prototype's 320x180 screen units.
 ##
-## Layer data is Cfg.PARALLAX_LAYERS (file, scroll_factor, depth) — the same numbers you would
+## Layer data is the room theme's "parallax" list (Cfg.ROOM_THEMES; the forge uses
+## Cfg.PARALLAX_LAYERS: file, scroll_factor, depth) — the same numbers you would
 ## put into a Parallax2D (scroll_scale.x = scroll_factor, z_index = depth, repeat_size.x = 344).
 ## A custom node is used instead of Parallax2D so the result is pixel-identical to the prototype
 ## under the 2x camera zoom: each layer is a row of Sprite2D copies of the art, scaled by the
@@ -14,7 +15,18 @@ extends Node2D
 
 const PH := Cfg.PARALLAX_PLACEHOLDER
 
+## Room theme (key of Cfg.ROOM_THEMES) whose "parallax" layers this backdrop shows; set by
+## SliceBuilder before populate(). "" = Cfg.DEFAULT_THEME.
+@export var room_theme := ""
+
 var _layers: Array[Dictionary] = []
+
+
+## The layer definitions of a theme (Cfg.ROOM_THEMES[theme].parallax).
+static func theme_layers(theme: String) -> Array:
+	var t: Dictionary = Cfg.room_theme(theme)
+	var layers: Array = t.get("parallax", Cfg.PARALLAX_LAYERS)
+	return layers
 
 
 ## Smallest whole on-screen scale at which the art covers the screen
@@ -91,8 +103,10 @@ static func layer_texture(def: Dictionary) -> Texture2D:
 
 
 ## Creates the Sprite2D copies for every layer (used by the build tool and at runtime).
+## The layers come from the root's `room_theme` (a ParallaxBackdrop), else the default theme.
 static func populate(root: Node2D, owner_node: Node = null) -> void:
-	for def in Cfg.PARALLAX_LAYERS:
+	var theme_name: String = root.get("room_theme") if root.get("room_theme") != null else ""
+	for def in theme_layers(theme_name):
 		var tex := layer_texture(def)
 		if def.get("mirror_wrap", true):
 			tex = mirror_wrapped(tex)
@@ -143,8 +157,13 @@ static func populate(root: Node2D, owner_node: Node = null) -> void:
 
 
 func _ready() -> void:
-	# A scene saved with other layers or scales (Cfg.PARALLAX_LAYERS changed since): rebuild them.
-	for def in Cfg.PARALLAX_LAYERS:
+	# A scene saved with other layers or scales (the theme's layers changed since): rebuild them.
+	var defs := theme_layers(room_theme)
+	if get_child_count() != defs.size():
+		for c in get_children():
+			remove_child(c)
+			c.queue_free()
+	for def in defs:
 		var saved := get_node_or_null(NodePath(def.key))
 		var stale := saved == null or saved.get_child_count() == 0
 		if not stale:
@@ -158,7 +177,7 @@ func _ready() -> void:
 			break
 	if get_child_count() == 0:
 		populate(self)
-	for def in Cfg.PARALLAX_LAYERS:
+	for def in defs:
 		var layer := get_node_or_null(NodePath(def.key)) as Node2D
 		if layer == null or layer.get_child_count() == 0:
 			continue

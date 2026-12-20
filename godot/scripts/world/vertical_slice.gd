@@ -41,6 +41,12 @@ var _barrier_broken := false
 var _finished := false
 var _riff_step := 0
 var _hint_cooldown := 0.0
+## Arrival portal sequence: seconds since it started (-1 = not playing) and its nodes.
+var _intro_t := -1.0
+var _intro_portal: Sprite2D
+var _intro_glow: Glow
+var _intro_hero_shown := false
+var _intro_closed := false
 var _dead_click_cooldown := 0.0
 var _spawn_point := Vector2.ZERO
 var _waves: Array[Dictionary] = []
@@ -146,6 +152,8 @@ func _start() -> void:
 		_rm.start(Cfg.RHYTHM.lead_in_sec)
 	GameState.transitioning = false
 	_poll_drum_steps = _rm.create_step_poller(DrumPattern.STEPS_PER_BEAT)
+	if _wants_intro():
+		_begin_intro()
 
 
 func _exit_tree() -> void:
@@ -181,7 +189,7 @@ func _input(event: InputEvent) -> void:
 	if key and key.pressed and not key.echo and event.is_action("jump"):
 		_jump_press_time = _rm.now()
 	if key and event.is_action("attack"):
-		if key.echo:
+		if key.echo or _intro_t >= 0.0:
 			return
 		_attack_queue.append({"type": "down" if key.pressed else "up", "time": _rm.now()})
 
@@ -193,10 +201,17 @@ func _physics_process(delta: float) -> void:
 		return
 	var dt := minf(delta, 1.0 / 20.0)
 	var dir := int(Input.is_action_pressed("move_right")) - int(Input.is_action_pressed("move_left"))
+	var jump_pressed := Input.is_action_just_pressed("jump")
+	var jump_held := Input.is_action_pressed("jump")
+	if _intro_t >= 0.0:
+		# Arrival sequence: no control; the hero walks out of the portal on their own.
+		dir = _update_intro(dt)
+		jump_pressed = false
+		jump_held = false
 	player.step(dt, {
 		"dir": dir,
-		"jump_pressed": Input.is_action_just_pressed("jump"),
-		"jump_held": Input.is_action_pressed("jump"),
+		"jump_pressed": jump_pressed,
+		"jump_held": jump_held,
 	}, _rm.phase())
 
 	_process_attacks()
@@ -998,6 +1013,103 @@ func _float_text(x: float, y: float, text: String, c: Color, text_scale: float =
 	Fx.eased(tw.tween_property(t, "modulate:a", 0.0, 0.7), "Quad.out")
 	tw.chain().tween_callback(t.queue_free)
 	return t
+
+
+# ------------------------------------------------------------------ arrival portal
+
+## The room's data asks for the portal (INTRO := "portal"), the hero starts at its S spawn (not at a
+## door) and the sequence has not played yet this run.
+func _wants_intro() -> bool:
+	var intro: String = World1._consts(room_id).get("INTRO", "")
+	return intro == "portal" and GameState.entry_door == "" and not GameState.intro_done \
+		and ResourceLoader.exists(Cfg.INTRO.portal_tex)
+
+
+func _begin_intro() -> void:
+	var I: Dictionary = Cfg.INTRO
+	_intro_t = 0.0
+	_intro_hero_shown = false
+	_intro_closed = false
+	player.visible = false
+	player.facing = I.walk_dir
+	var tex: Texture2D = load(I.portal_tex)
+	var sc: float = I.scale
+	# Bottom of the portal on the floor under the hero, centred on them.
+	var centre := player.position + Vector2(0, -tex.get_height() * sc / 2.0)
+	_intro_glow = Glow.new()
+	_intro_glow.radius = 30.0
+	_intro_glow.bands = 3
+	_intro_glow.color = Cfg.pal("purpleLight", 0.18)
+	_intro_glow.material = Fx.add_material()
+	_intro_glow.position = centre
+	_intro_glow.z_index = 19
+	_intro_glow.modulate.a = 0.0
+	world.add_child(_intro_glow)
+	_intro_portal = Sprite2D.new()
+	_intro_portal.name = "IntroPortal"
+	_intro_portal.texture = tex
+	_intro_portal.position = centre
+	_intro_portal.z_index = 20
+	_intro_portal.material = Fx.tint_material()
+	_intro_portal.scale = Vector2(sc * 0.1, sc * 0.1)
+	world.add_child(_intro_portal)
+	var tw := create_tween().set_parallel()
+	Fx.eased(tw.tween_property(_intro_portal, "scale", Vector2(sc, sc), I.open_sec), "Back.out")
+	tw.tween_property(_intro_glow, "modulate:a", 1.0, I.open_sec)
+	_sparks(centre.x, centre.y, Cfg.pal("purpleLight"), 12, 90)
+	_synth.play_pickup()
+
+
+## Advances the sequence; returns the hero's scripted walk direction for this frame.
+func _update_intro(dt: float) -> int:
+	var I: Dictionary = Cfg.INTRO
+	_intro_t += dt
+	var sc: float = I.scale
+	if is_instance_valid(_intro_portal) and not _intro_closed:
+		# The open portal breathes a little.
+		var pulse := 1.0 + sin(_intro_t * 9.0) * 0.03
+		if _intro_t > I.open_sec:
+			_intro_portal.scale = Vector2(sc * pulse, sc * pulse)
+	if not _intro_hero_shown and _intro_t >= I.hero_at:
+		_intro_hero_shown = true
+		player.visible = true
+		Fx.fill(player.sprite, Color.WHITE)
+		get_tree().create_timer(0.12).timeout.connect(_unflash_hero)
+		_sparks(player.position.x, player.position.y - 16.0, Cfg.pal("purpleLight"), 10, 70)
+	if not _intro_closed and _intro_t >= I.close_at:
+		_intro_closed = true
+		_close_intro_portal()
+	if _intro_t >= I.done_at:
+		_intro_t = -1.0
+		GameState.intro_done = true
+		return 0
+	if _intro_hero_shown and _intro_t < I.walk_end:
+		return int(I.walk_dir)
+	return 0
+
+
+func _close_intro_portal() -> void:
+	var I: Dictionary = Cfg.INTRO
+	if not is_instance_valid(_intro_portal):
+		return
+	var sc: float = I.scale
+	var p := _intro_portal
+	var g := _intro_glow
+	var tw := create_tween().set_parallel()
+	# Squeezed into a vertical line of light, then gone.
+	Fx.eased(tw.tween_property(p, "scale", Vector2(0.0, sc * 1.25), I.close_sec), "Quad.in")
+	tw.tween_property(g, "modulate:a", 0.0, I.close_sec)
+	tw.chain().tween_callback(func() -> void:
+		_sparks(p.position.x, p.position.y, Cfg.pal("fire"), 14, 100)
+		p.queue_free()
+		g.queue_free())
+	Fx.fill(p, Color.WHITE)
+	_synth.play_clink()
+
+
+func _unflash_hero() -> void:
+	if is_instance_valid(player):
+		Fx.clear(player.sprite)
 
 
 func _sparks(x: float, y: float, c: Color, count: int, speed: float) -> void:

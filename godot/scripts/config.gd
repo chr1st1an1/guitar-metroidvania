@@ -32,6 +32,55 @@ const PARALLAX_LAYERS := [
 		"screen_scale": 2, "align": "top"},
 ]
 
+## Room themes: a room picks one with `const THEME := "<name>"` in its data script (no THEME =
+## DEFAULT_THEME). A theme sets the parallax layers (same keys as PARALLAX_LAYERS; a second layer is
+## just one more entry) and the terrain art:
+##   "terrain": {"atlas": dual-grid atlas PNG (32x32 tiles), "columns": tiles per atlas row,
+##               "tiles": how many atlas tiles to register,
+##               "mode": "floor_wall" (World 1 forge: 3-state corners empty/floor/wall,
+##                       tools/make_world1_tiles.py) or "solid" (one terrain vs empty: index =
+##                       1*TL + 2*TR + 4*BL + 8*BR, then "top_variants" variants of the walkable
+##                       surface and "fill_variants" of the solid fill; tools/make_cave_tiles.py),
+##               "lips": rubble lips PNG over the floor edge ("" = none),
+##               "cracked": barrier art PNG ("" = procedural cracked tile)}
+##   "embers": embers rising through the room (with LIGHTING.embers).
+const DEFAULT_THEME := "forge"
+const ROOM_THEMES := {
+	"forge": {
+		"parallax": PARALLAX_LAYERS,
+		"terrain": {"atlas": "res://assets/world_1_assets/world1_terrain.png", "columns": 9, "tiles": 94,
+			"mode": "floor_wall", "lips": "res://assets/world_1_assets/world1_lips.png",
+			"cracked": "res://assets/world_1_assets/world1_cracked.png"},
+		"embers": true,
+	},
+	## Arrival room (THE RIFT): painted portal, lava and the factory; cave-stone cliffs.
+	"intro": {
+		"parallax": [
+			{"key": "intro_bg", "file": "res://assets/portal/beginning_no_portal.png", "scroll_factor": 0.15, "depth": -40,
+				"screen_scale": 2, "align": "top", "fill_gap": true},
+		],
+		"terrain": {"atlas": "res://assets/caves/cave_terrain.png", "columns": 8, "tiles": 26, "mode": "solid",
+			"top_variants": 4, "fill_variants": 6, "lips": "", "cracked": ""},
+		"embers": true,
+	},
+	## Caves between the rift and the Forge Gate. Second layer: add e.g.
+	## {"key": "caves_mid", "file": "res://assets/caves/Caves_mid.png", "scroll_factor": 0.5, "depth": -20, "screen_scale": 2, "align": "top"}.
+	"caves": {
+		"parallax": [
+			{"key": "caves_bg", "file": "res://assets/caves/Caves_background.png", "scroll_factor": 0.15, "depth": -40,
+				"screen_scale": 2, "align": "top", "fill_gap": true},
+		],
+		"terrain": {"atlas": "res://assets/caves/cave_terrain.png", "columns": 8, "tiles": 26, "mode": "solid",
+			"top_variants": 4, "fill_variants": 6, "lips": "", "cracked": ""},
+		"embers": false,
+	},
+}
+
+
+## Theme data by name (unknown name -> DEFAULT_THEME).
+static func room_theme(name: String) -> Dictionary:
+	return ROOM_THEMES.get(name, ROOM_THEMES[DEFAULT_THEME])
+
 ## Placeholder palette for missing background layers (void, rust, gold, blood).
 const PARALLAX_PLACEHOLDER := {
 	"void": 0x0b090c, "rust": 0x4d2018, "gold": 0xb58f45, "blood": 0x8c1424,
@@ -113,6 +162,22 @@ const FX_TEXT := {"dir": "res://assets/fx_text/", "scale": 0.5, "pop_from": 0.6,
 
 ## Wall signs from the rooms' SIGNS lists (hidden: they cluttered the backdrop; the data stays).
 const SHOW_WALL_SIGNS := false
+
+## Arrival portal sequence (room data INTRO := "portal"): assets/portal/portal.png at the hero's
+## spawn (art cut out of the Beginning background by tools/make_portal_art.py, drawn at scale 0.5).
+## Times in seconds from the start of the room: portal opens, hero steps out (walking left until
+## walk_end), portal collapses, control is given back.
+const INTRO := {
+	"portal_tex": "res://assets/portal/portal.png",
+	"scale": 0.5,
+	"open_sec": 0.35,
+	"hero_at": 0.6,
+	"walk_end": 1.0,
+	"close_at": 1.5,
+	"close_sec": 0.3,
+	"done_at": 1.9,
+	"walk_dir": -1,
+}
 
 ## Start in full screen (F11 / Alt+Enter switches at any time).
 const START_FULLSCREEN := false
